@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.key
+
+# Dependencies
+vendor/
+node_modules/
+
+# Build & runtime caches
+public/build/
+public/hot
+.phpunit.cache/
+.phpunit.result.cache
+*.log
+
+# Local databases
+*.sqlite
+*.sqlite-journal
+
+# IDE & OS
+.idea/
+.vscode/
+.fleet/
+.DS_Store
+Thumbs.db

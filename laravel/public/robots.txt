@@ -1,0 +1,58 @@
+# LearnVow robots.txt — SEO & GEO Policy
+# Allow AI answer crawlers; block training-only crawlers and private/app routes.
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /reader/
+Disallow: /checkout/
+Disallow: /wallet/
+Disallow: /account/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /reader/
+Disallow: /checkout/
+Disallow: /wallet/
+Disallow: /account/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /reader/
+Disallow: /checkout/
+Disallow: /wallet/
+Disallow: /account/
+Disallow: /admin/
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /reader/
+Disallow: /checkout/
+Disallow: /wallet/
+Disallow: /account/
+Disallow: /admin/
+Disallow: /api/
+
+# Block training-only crawlers
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+# Default rule for search engines
+User-agent: *
+Allow: /
+Disallow: /reader/
+Disallow: /checkout/
+Disallow: /wallet/
+Disallow: /account/
+Disallow: /admin/
+Disallow: /api/

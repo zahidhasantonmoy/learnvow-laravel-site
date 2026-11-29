@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@import './design-tokens.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --color-paper: #FDF8EE;
+    --color-paper-alt: #FAF5EA;
+    --color-surface: #FFFFFF;
+    --color-surface-muted: #F3ECE0;
+    --color-border-warm: #E5DEC9;
+    --color-brand: #1B5E3B;
+    --color-brand-deep: #0D3A26;
+    --color-brand-soft: #E8F3EC;
+    --color-navy: #14304A;
+    --color-cta: #D97706;
+    --color-cta-light: #E9A13B;
+    --color-cta-hover: #B45309;
+
+    --font-sans: 'Hind Siliguri', 'Noto Sans Bengali', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-serif: 'Noto Serif Bengali', 'Literata', Georgia, Cambria, serif;
+}
