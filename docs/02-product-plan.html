@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>LearnVow — পূর্ণ প্রোডাক্ট প্ল্যান (Laravel)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f7f5f0;
+    --surface:#ffffff;
+    --surface-2:#efece4;
+    --ink:#1c2420;
+    --ink-2:#4a554f;
+    --ink-3:#71807a;
+    --line:#ddd8cb;
+    --accent:#0e6b4f;
+    --accent-ink:#0a4f3a;
+    --accent-soft:#e2efe8;
+    --amber:#b97a16;
+    --amber-soft:#f7ecd4;
+    --red:#a63a2e;
+    --red-soft:#f6e3e0;
+    --blue:#2f5d8a;
+    --blue-soft:#e3ecf5;
+    --code-bg:#20302a;
+    --code-ink:#dcebe2;
+    --shadow:0 1px 2px rgba(28,36,32,.06),0 8px 24px -12px rgba(28,36,32,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#131816;
+      --surface:#1b211e;
+      --surface-2:#232a26;
+      --ink:#e8ece9;
+      --ink-2:#b3beb8;
+      --ink-3:#86948c;
+      --line:#333d37;
+      --accent:#4cc79a;
+      --accent-ink:#7adbb6;
+      --accent-soft:#1d2f28;
+      --amber:#e0a83f;
+      --amber-soft:#33290f;
+      --red:#e08a7d;
+      --red-soft:#38201c;
+      --blue:#8db4d9;
+      --blue-soft:#1e2c3a;
+      --code-bg:#0d130f;
+      --code-ink:#cfe4d6;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans Bengali",system-ui,sans-serif;
+    font-size:16.5px;line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:"Noto Serif Bengali","Noto Sans Bengali",serif;line-height:1.35;margin:0}
+  a{color:var(--accent-ink)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.86em}
+  .en{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.82em;letter-spacing:.01em}
+
+  /* ---------- hero ---------- */
+  .hero{padding:52px 0 8px}
+  .hero .tagline{
+    display:inline-block;font-size:13.5px;font-weight:600;color:var(--accent-ink);
+    background:var(--accent-soft);border:1px solid var(--line);
+    padding:4px 12px;border-radius:999px;margin-bottom:18px;
+  }
+  .hero h1{font-size:clamp(30px,5.4vw,46px);font-weight:800;max-width:20ch}
+  .hero p.lede{font-size:18.5px;color:var(--ink-2);max-width:68ch;margin:16px 0 0}
+  .verdict{
+    margin-top:28px;background:var(--surface);border:1px solid var(--line);
+    border-top:4px solid var(--accent);border-radius:10px;padding:22px 24px;box-shadow:var(--shadow);
+  }
+  .verdict h2{font-size:20px;margin-bottom:8px}
+  .verdict p{margin:0;color:var(--ink-2)}
+  .verdict strong{color:var(--ink)}
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 16px 12px}
+  .stat b{display:block;font-family:"Noto Serif Bengali",serif;font-size:26px;line-height:1.2;color:var(--accent-ink)}
+  .stat span{font-size:13.5px;color:var(--ink-2);line-height:1.5;display:block;margin-top:4px}
+  @media(max-width:760px){.stat-row{grid-template-columns:1fr 1fr}}
+
+  /* ---------- nav chips ---------- */
+  nav.toc{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;margin-top:34px}
+  nav.toc .wrap{display:flex;gap:8px;flex-wrap:wrap}
+  nav.toc a{
+    text-decoration:none;color:var(--ink-2);font-size:14px;font-weight:600;
+    border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;white-space:nowrap;
+  }
+  nav.toc a:hover{color:var(--accent-ink);border-color:var(--accent)}
+
+  /* ---------- sections ---------- */
+  section{padding:46px 0 6px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+  .sec-num{
+    font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500;color:var(--accent-ink);
+    border:1px solid var(--accent);border-radius:6px;padding:1px 8px;flex:none;transform:translateY(-2px);
+  }
+  .sec-head h2{font-size:clamp(23px,3.6vw,30px);font-weight:700}
+  .sec-sub{color:var(--ink-2);max-width:72ch;margin:6px 0 20px}
+  h3.sub{font-size:19px;margin:26px 0 10px}
+  p{margin:0 0 12px}
+  ul.tight{margin:0 0 14px;padding-left:20px}
+  ul.tight li{margin-bottom:6px}
+  .note{font-size:14px;color:var(--ink-3)}
+  .warn{
+    background:var(--amber-soft);border:1px solid var(--line);border-radius:10px;
+    padding:14px 18px;margin:16px 0;font-size:15px;
+  }
+  .warn b{color:var(--amber)}
+  .danger{background:var(--red-soft)}
+  .danger b{color:var(--red)}
+
+  /* ---------- tables ---------- */
+  .tbl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.8px;line-height:1.6}
+  th,td{padding:11px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  thead th{background:var(--surface-2);font-weight:700;font-size:14px;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  td b{font-weight:700}
+  .yes{color:var(--accent-ink);font-weight:700}
+  .no{color:var(--red);font-weight:600}
+  .mid{color:var(--amber);font-weight:600}
+
+  /* ---------- cards / grids ---------- */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:860px){.grid-3{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:var(--shadow)}
+  .card h3{font-size:18px;margin-bottom:10px}
+  .card ul{margin:0;padding-left:19px}
+  .card li{margin-bottom:7px;font-size:15.3px}
+  .phase-tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:999px;margin-bottom:10px}
+  .p-must{background:var(--accent-soft);color:var(--accent-ink)}
+  .p-should{background:var(--blue-soft);color:var(--blue)}
+  .p-nice{background:var(--amber-soft);color:var(--amber)}
+
+  /* ---------- complaints ---------- */
+  .quote{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:16px 18px;margin-bottom:12px;
+  }
+  .quote p{margin:0;font-size:15.5px}
+  .quote .who{margin-top:8px;font-size:13.5px;color:var(--ink-3)}
+  .quote .fix{margin-top:8px;font-size:14.5px;color:var(--accent-ink);font-weight:600}
+
+  /* ---------- page list tabs ---------- */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab-btn{
+    font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:7px 16px;
+  }
+  .tab-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media (prefers-color-scheme: dark){.tab-btn[aria-selected="true"]{color:#0d1512}}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+  .page-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:760px){.page-list{grid-template-columns:1fr}}
+  .page-item{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 15px}
+  .page-item .route{font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--accent-ink);word-break:break-all}
+  .page-item b{display:block;font-size:15.5px;margin:2px 0}
+  .page-item span{font-size:14px;color:var(--ink-2);line-height:1.55;display:block}
+
+  /* ---------- flows ---------- */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:14px 0 22px}
+  .flow-step{
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;
+    padding:10px 14px;font-size:14.5px;font-weight:600;line-height:1.5;max-width:230px;
+  }
+  .flow-step small{display:block;font-weight:400;color:var(--ink-2);font-size:13px}
+  .flow-arrow{align-self:center;padding:0 7px;color:var(--accent);font-weight:700;flex:none}
+  @media(max-width:640px){
+    .flow{flex-direction:column}
+    .flow-step{max-width:none}
+    .flow-arrow{transform:rotate(90deg);padding:3px 0;align-self:flex-start;margin-left:16px}
+  }
+
+  /* ---------- code block ---------- */
+  .codeblock{
+    background:var(--code-bg);color:var(--code-ink);border-radius:10px;
+    padding:18px 20px;overflow-x:auto;font-family:"IBM Plex Mono",monospace;
+    font-size:13.2px;line-height:1.7;white-space:pre;margin:12px 0 18px;
+  }
+  @media(max-width:700px){
+    .codeblock{white-space:pre-wrap;word-break:break-word}
+    .tbl-scroll{overflow-x:visible}
+    table.tbl-stack{min-width:0}
+    table.tbl-stack thead{display:none}
+    table.tbl-stack,table.tbl-stack tbody,table.tbl-stack tr,table.tbl-stack td{display:block;width:100%}
+    table.tbl-stack tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+    table.tbl-stack tbody tr:last-child{border-bottom:none}
+    table.tbl-stack td{border-bottom:none;padding:3px 0}
+    table.tbl-stack td::before{
+      content:attr(data-label);display:block;font-size:12px;font-weight:700;
+      color:var(--ink-3);letter-spacing:.02em;margin-bottom:1px;
+    }
+    table.tbl-stack td:first-child{font-size:16.5px;padding-bottom:6px}
+    table.tbl-stack td:first-child::before{display:none}
+  }
+  .db-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.db-grid{grid-template-columns:1fr}}
+  .db-group{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .db-group h4{margin:0 0 8px;font-size:15.5px;font-family:"Noto Serif Bengali",serif}
+  .db-group code{display:inline-block;background:var(--surface-2);border-radius:5px;padding:1px 7px;margin:0 4px 6px 0}
+  @media (prefers-color-scheme: dark){.db-group code{background:var(--surface-2)}}
+
+  /* ---------- roadmap ---------- */
+  .road{position:relative;margin-top:8px}
+  .road-item{
+    display:grid;grid-template-columns:120px 1fr;gap:18px;
+    padding:20px 0;border-bottom:1px solid var(--line);
+  }
+  .road-item:last-child{border-bottom:none}
+  .road-when{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink-3);line-height:1.5;padding-top:3px}
+  .road-when b{display:block;color:var(--accent-ink);font-size:14px}
+  .road-body h3{font-size:18.5px;margin-bottom:6px}
+  .road-body p{color:var(--ink-2);font-size:15.5px;margin-bottom:8px}
+  .gate{font-size:14.5px;background:var(--accent-soft);border-radius:8px;padding:9px 13px;margin-top:8px}
+  .gate b{color:var(--accent-ink)}
+  .nogo{font-size:14.5px;background:var(--red-soft);border-radius:8px;padding:9px 13px;margin-top:8px}
+  .nogo b{color:var(--red)}
+  @media(max-width:640px){.road-item{grid-template-columns:1fr;gap:6px}}
+
+  /* ---------- differentiators ---------- */
+  .diff-list{counter-reset:diff;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.diff-list{grid-template-columns:1fr}}
+  .diff{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px 12px}
+  .diff h3{font-size:16.5px;margin-bottom:5px}
+  .diff h3::before{
+    counter-increment:diff;content:counter(diff);
+    display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;
+    background:var(--accent);color:#fff;border-radius:50%;font-size:13.5px;margin-right:9px;
+    font-family:"IBM Plex Mono",monospace;vertical-align:2px;
+  }
+  @media (prefers-color-scheme: dark){.diff h3::before{color:#0d1512}}
+  .diff p{font-size:14.8px;color:var(--ink-2);margin:0}
+
+  footer{margin-top:50px;border-top:1px solid var(--line);padding:26px 0 46px;color:var(--ink-3);font-size:14px}
+  footer a{word-break:break-all}
+  .src-list{columns:2;column-gap:28px;padding-left:18px}
+  @media(max-width:640px){.src-list{columns:1}}
+  .src-list li{margin-bottom:5px;break-inside:avoid}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tagline">LearnVow প্রোডাক্ট প্ল্যান · গবেষণা ও চূড়ান্ত সিদ্ধান্ত: ১০ নভেম্বর ২০২৬</span>
+    <h1>LearnVow — বাংলাদেশি ইবুক প্ল্যাটফর্মের A–Z প্রোডাক্ট প্ল্যান</h1>
+    <p class="lede">কোন ফিচার আগে, কোনটা পরে — কয়টা পেজ লাগবে, Laravel ব্যাকএন্ড কীভাবে সাজাবে, পেমেন্ট কীভাবে চলবে, আর প্রতিযোগীদের হারাতে ঠিক কোন জায়গায় জিততে হবে। প্রথমে UI/UX ডিজাইন, তারপর ধাপে ধাপে ফাংশনালিটি — সেই ক্রমেই পুরো রোডম্যাপ।</p>
+
+    <div class="verdict">
+      <h2>এক লাইনে সিদ্ধান্ত</h2>
+      <p><strong>ওয়েবসাইট আগে, EPUB আগে, বাংলা আগে।</strong> ব্যাকএন্ড <strong>Laravel 13</strong> (PHP 8.3+, রিলিজ ১৭ মার্চ ২০২৬) — Laravel 12 দিয়ে শুরু কোরো না, কারণ তার বাগ-ফিক্স শেষ হয়ে গেছে ১৩ আগস্ট ২০২৬-এ, সিকিউরিটি ফিক্স শেষ ২৪ ফেব্রুয়ারি ২০২৭-এ। একটাই Laravel API ওয়েব, Android আর iOS — তিনটাকেই সার্ভ করবে। ফাইল থাকবে <strong>Cloudflare R2</strong>-তে (egress ফি $0), পেইড বইয়ে হার্ড DRM নয় — <strong>স্ট্রিমিং + ওয়াটারমার্ক</strong>। লঞ্চে পেমেন্ট <strong>ম্যানুয়াল</strong> (বিকাশ/নগদে টাকা পাঠিয়ে TrxID জমা, অ্যাডমিন যাচাই করে চালু) — <strong>SSLCommerz</strong> গেটওয়ে যোগ হবে ধাপ ২-তে। সাবস্ক্রিপশন <strong>LearnVow Premium — মাসে ৳৯৯</strong>, আর লেখক পাবেন <strong>গেটওয়ে ফি বাদে নেটের ৮০%</strong>। জেতার জায়গা ক্যাটালগের আকার নয় — Boitoi-রই ১০,০০০+ বই আছে। জিততে হবে <strong>কাজ করা বাংলা সার্চ, সত্যিকারের সিঙ্ক, আসল সাবস্ক্রিপশন, আর স্বচ্ছ লেখক-আয় ভাগ</strong> দিয়ে — ঠিক যেগুলো নিয়ে আজকের ব্যবহারকারীরা সবচেয়ে বেশি অভিযোগ করে। <strong>ভাষার সিদ্ধান্ত:</strong> IP দেখে ভাষা বা ডিজাইন বদলানো হবে না — root-এ English fallback, পাশাপাশি পূর্ণ বাংলা সংস্করণ, আর ব্যবহারকারীর নিজের বেছে নেওয়া ভাষাই সবসময় চূড়ান্ত (বিস্তারিত বিভাগ ১২-তে)।</p>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><b>৩০+</b><span>ওয়েব পেজ ও ড্যাশবোর্ড স্ক্রিন (পাবলিক, অ্যাকাউন্ট, লেখক, অ্যাডমিন মিলিয়ে)</span></div>
+      <div class="stat"><b>৫ ধাপ</b><span>UI/UX → MVP ওয়েব (ম্যানুয়াল পেমেন্ট) → SSLCommerz → Flutter Android → iOS ও গ্রোথ — সব একার হাতে</span></div>
+      <div class="stat"><b>$৬–১২</b><span>MVP-তে মাসিক ইনফ্রা খরচ (আনুমানিক) — খরচের আসল চাপ পেমেন্ট ফি আর লেখকের ভাগে</span></div>
+      <div class="stat"><b>৫৯.২%</b><span>বাংলাদেশে ইন্টারনেট ব্যবহারকারী (BBS ICT Survey 2025–26) — কিন্তু কম্পিউটার ব্যবহার করে মাত্র ১১.৮%, তাই মোবাইল-ফার্স্ট বাধ্যতামূলক</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="বিষয়সূচি">
+  <div class="wrap">
+    <a href="#decisions">চূড়ান্ত সিদ্ধান্ত</a>
+    <a href="#competitors">প্রতিযোগীরা</a>
+    <a href="#features">ফিচার অগ্রাধিকার</a>
+    <a href="#pages">পেজের তালিকা</a>
+    <a href="#flows">ব্যবহারকারীর যাত্রা</a>
+    <a href="#laravel">Laravel আর্কিটেকচার</a>
+    <a href="#reader">রিডার প্রযুক্তি</a>
+    <a href="#payments">পেমেন্ট</a>
+    <a href="#ux">বাংলাদেশি UX</a>
+    <a href="#cost">খরচ ও অপ্টিমাইজেশন</a>
+    <a href="#win">কীভাবে জিতবে</a>
+    <a href="#print">প্রিন্ট — দুটো পথ</a>
+    <a href="#language">ভাষা ও আন্তর্জাতিক</a>
+    <a href="#roadmap">রোডম্যাপ</a>
+    <a href="#risks">ঝুঁকি</a>
+    <a href="#seo-geo">SEO ও GEO</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ============ 0. FINAL DECISIONS ============ -->
+<section id="decisions">
+  <div class="sec-head"><span class="sec-num">চূড়ান্ত</span><h2>তোমার চূড়ান্ত সিদ্ধান্ত — ১০টি</h2></div>
+  <p class="sec-sub">এই দশটি সিদ্ধান্ত তুমি নিজে নিয়েছ — পুরো প্ল্যান এখন এগুলোর ওপর দাঁড়িয়ে। যেখানে আগের খসড়ায় অন্য অঙ্ক বা অন্য পথ ছিল (লেখকের ভাগ ৬০–৭০%, সাবস্ক্রিপশন ৳১৪৯–২৪৯, গেটওয়ে দিয়ে লঞ্চ, Flutter না React Native), সেগুলো সব জায়গায় বদলে এই সিদ্ধান্তগুলো বসানো হয়েছে।</p>
+  <div class="card">
+    <ul style="margin:0;padding-left:19px">
+      <li style="margin-bottom:8px"><b>১ · লেখকের ভাগ ৮০%:</b> আপাতত লেখক পাবেন <b>গেটওয়ে ফি বাদে নেট আয়ের ৮০%</b>, প্ল্যাটফর্ম রাখবে ২০%। এই হারটাই <span class="en">/authors</span> পেজে প্রকাশ্যে লেখা থাকবে।</li>
+      <li style="margin-bottom:8px"><b>২ · সাবস্ক্রিপশন ৳৯৯:</b> সাবস্ক্রিপশনের নাম <b>LearnVow Premium</b> — দাম <b>মাসে ৳৯৯</b>, সঙ্গে ৭ দিন ফ্রি ট্রায়াল।</li>
+      <li style="margin-bottom:8px"><b>৩ · তুমি একাই বানাবে:</b> কোনো টিম বা আলাদা ডেভেলপার নেই। তাই রোডম্যাপের (বিভাগ ১৩) সময়কাল একজনের জন্য বাস্তবসম্মত করে লম্বা ধরা হয়েছে, আর বিভাগ ০২-এর Must-have তালিকাটাই একজনের আসল স্কোপ — বাকি সব পরে।</li>
+      <li style="margin-bottom:8px"><b>৪ · প্রথম ১০০ বই:</b> লঞ্চের ক্যাটালগ আসবে দুই উৎস থেকে — <b>পাবলিক-ডোমেইন বই</b> আর <b>তোমার নিজের সংগ্রহ</b>, যা মানুষ দিয়ে লিখিয়ে নেওয়া হয়েছে। কমিশন করা প্রতিটা লেখার জন্য <b>লিখিত চুক্তি / স্বত্ব-হস্তান্তরের কাগজ</b> রাখা বাধ্যতামূলক। বাইরের লেখকদের খোলা সেলফ-পাবলিশিং এই ১০০ বইয়ের পর আসবে।</li>
+      <li style="margin-bottom:8px"><b>৫ · ডোমেইন পরে কেনা হবে:</b> <span class="en">learnvow.com</span> পরে কিনবে। পাবলিক মার্কেটিং বা নাম ছাপানোর <b>আগে</b> ডোমেইনটা কিনে হাতে নেবে — সম্ভব হলে <span class="en">learnvow.com.bd</span>-ও (বিভাগ ১২)।</li>
+      <li style="margin-bottom:8px"><b>৬ · পেমেন্ট পরে, আপাতত ম্যানুয়াল:</b> লঞ্চে কোনো গেটওয়ে নেই — ব্যবহারকারী বিকাশ/নগদ নম্বরে টাকা পাঠিয়ে <b>TrxID জমা</b> দেবে, অ্যাডমিন Filament-এ যাচাই করে অর্ডার/LearnVow Premium চালু করবে। <b>X102 SMS অটো-যাচাই (নিজের অ্যান্ড্রয়েড অ্যাপ, মাসিক ফি ৳০)</b> ম্যানুয়ালের পরের ধাপ — TrxID + অঙ্ক মিলতেই অটো চালু। <b>SSLCommerz গেটওয়ে যোগ হবে ধাপ ২-তে</b> (বিভাগ ০৭)।</li>
+      <li style="margin-bottom:8px"><b>৭ · অ্যাপ Flutter দিয়ে:</b> Android আগে, তারপর একই Flutter কোডবেস থেকে iOS। React Native নয় — সিদ্ধান্ত চূড়ান্ত।</li>
+      <li style="margin-bottom:8px"><b>৮ · অডিওবুক থাকবে:</b> অডিওবুক প্ল্যানে আছেই — শুরুতে লেখকের আপলোড করা অডিও / টেক্সট-টু-স্পিচ দিয়ে, নিজস্ব স্টুডিও রেকর্ডিং পরে (বিভাগ ০২ ও ০৯)।</li>
+      <li style="margin-bottom:8px"><b>৯ · প্রিন্টের পার্টনার দেশি:</b> বাংলাদেশে প্রিন্ট-অন-ডিমান্ড হবে <b>স্থানীয় (দেশি) প্রেস-পার্টনার</b> দিয়ে। আর কেউ চাইলে <b>বেশি দামে লাইসেন্সকৃত, ওয়াটারমার্কসহ প্রিন্ট-রেডি PDF</b> কিনে ডাউনলোড করে নিজে ছাপাতে পারবে (বিভাগ ১১)।</li>
+      <li><b>১০ · কোম্পানি আপাতত প্রাইভেট (লিমিটেড):</b> কোম্পানি <b>প্রাইভেট লিমিটেড</b> হিসেবে থাকবে — ট্রেড লাইসেন্স, TIN ও ব্যাংক অ্যাকাউন্ট এই কোম্পানির নামেই হবে, ধাপ ২-তে গেটওয়ে অনবোর্ডিংয়ের আগে তৈরি থাকতে হবে।</li>
+    </ul>
+  </div>
+  <div class="warn"><b>৳৯৯-এর হিসাবটা মাথায় রেখো:</b> LearnVow Premium-এর ৳৯৯ থেকে গেটওয়ে ফি কেটে নেটের <b>৮০% লেখকদের ভাগে</b> গেলে প্ল্যাটফর্মের হাতে থাকা অংশটা বেশ পাতলা হয়। তাই এই দামে ব্যবসা দাঁড়াবে <b>ভলিউম</b> (অনেক সাবস্ক্রাইবার), বইপ্রতি বিক্রি আর <b>AdSense</b> আয়ের ওপর — কম ভলিউমে শুধু সাবস্ক্রিপশন দিয়ে খরচ উঠবে না।</div>
+</section>
+
+<!-- ============ 1. COMPETITORS ============ -->
+<section id="competitors">
+  <div class="sec-head"><span class="sec-num">০১</span><h2>প্রতিযোগীরা কী দিচ্ছে, আর কোথায় ব্যর্থ হচ্ছে</h2></div>
+  <p class="sec-sub">ছয়টি প্ল্যাটফর্মের ফিচার পাশাপাশি রাখা হলো। ডানদিকের দুটি কলাম — সাবস্ক্রিপশন আর খোলা লেখক-পাবলিশিং — দেখলেই ফাঁকটা চোখে পড়বে: বাংলাদেশি প্ল্যাটফর্মগুলোর একটাতেও দুটোই একসাথে নেই।</p>
+
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead>
+        <tr><th>প্ল্যাটফর্ম</th><th>ক্যাটালগ / মডেল</th><th>রিডার</th><th>লাইব্রেরি / সিঙ্ক</th><th>লেখক পাবলিশিং</th><th>অডিওবুক</th><th>সাবস্ক্রিপশন</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Boitoi</b> (Ridmik)</td>
+          <td>১০,০০০+ বই, ৩০০+ ফ্রি; বইপ্রতি কেনা; গিফট ইবুক</td>
+          <td>বাংলা ফন্ট বদল, ফন্ট সাইজ, নাইট + পেপার মোড, ব্রাইটনেস, বই স্ট্রিমিং, ফোন থেকে নিজের ইবুক ইমপোর্ট</td>
+          <td>ডাউনলোড + অফলাইন; <span class="no">নির্ভরযোগ্য সিঙ্ক নেই</span></td>
+          <td><span class="yes">আছে</span> — সেলফ-পাবলিশ + কভার ডিজাইন; কমিশনের হার প্রকাশ করে না</td>
+          <td><span class="yes">আছে</span></td>
+          <td><span class="no">নেই</span> — ব্যবহারকারীরা সরাসরি চায়</td>
+        </tr>
+        <tr>
+          <td><b>Rokomari ebook</b></td>
+          <td>২০২৩-এ লঞ্চের সময় ৭,০০০+ বই; মূল Rokomari ওয়েব + অ্যাপের ভেতরে একীভূত</td>
+          <td>EPUB রিফ্লোয়েবল: ফন্ট সাইজ, ব্যাকগ্রাউন্ড রঙ, অন্যান্য সেটিংস</td>
+          <td>অ্যাকাউন্ট লাইব্রেরি, যেকোনো ডিভাইসে পড়া যায়</td>
+          <td><span class="no">খোলা পোর্টাল নেই</span> — প্রকাশক-নির্ভর, আলোচনাসাপেক্ষ</td>
+          <td><span class="mid">পরিকল্পিত (২০২৩)</span> — লঞ্চ যাচাই করা যায়নি</td>
+          <td><span class="mid">পরিকল্পিত (২০২৩)</span> — লঞ্চ যাচাই করা যায়নি</td>
+        </tr>
+        <tr>
+          <td><b>SheiBoi</b> (Raven Systems)</td>
+          <td>২,৮০০ বই, ৫০০ ফ্রি স্যাম্পল</td>
+          <td>ফন্ট সাইজ/রঙ, ব্যাকগ্রাউন্ড, ব্রাইটনেস, বুকমার্ক, নোট, হাইলাইট, অটো-সেভ পজিশন, ফ্রি অভিধান</td>
+          <td>ডিভাইসজুড়ে ফ্রি অটো-সিঙ্ক (দাবি অনুযায়ী)</td>
+          <td><span class="no">পাওয়া যায়নি</span></td>
+          <td><span class="no">পাওয়া যায়নি</span></td>
+          <td><span class="no">পাওয়া যায়নি</span></td>
+        </tr>
+        <tr>
+          <td><b>Boighor</b> (E.B. Solutions)</td>
+          <td>সব ধারার বই + ইংরেজি ক্লাসিক; সাপ্তাহিক নতুন বই; ফ্রি বই ও প্রমো</td>
+          <td>ফন্ট টাইপ/সাইজ, ব্যাকগ্রাউন্ড/ব্রাইটনেস, পেপার-ফিল পেজ ট্রানজিশন, বুকমার্ক, হাইলাইট, পেজে নোট, স্মার্ট সার্চ</td>
+          <td>ডাউনলোড + অফলাইন; ব্যক্তিগত বুকশেলফ</td>
+          <td><span class="no">পাওয়া যায়নি</span></td>
+          <td><span class="yes">আছে</span></td>
+          <td><span class="no">পাওয়া যায়নি</span></td>
+        </tr>
+        <tr>
+          <td><b>Google Play Books</b></td>
+          <td>লক্ষ লক্ষ বই; বইপ্রতি কেনা; নিজের EPUB/PDF আপলোড করা যায়</td>
+          <td>ফন্ট/সাইজ/স্পেসিং, নাইট/সেপিয়া, পেজ-ফ্লিপ বা স্ক্রল, অভিধান/অনুবাদ, বইয়ের ভেতরে সার্চ, Skim মোড</td>
+          <td>অফলাইন ডাউনলোড, ডিভাইসজুড়ে প্রগ্রেস সিঙ্ক, নোট Google Drive-এ সিঙ্ক</td>
+          <td>Partner Centre (আলাদা প্রোগ্রাম)</td>
+          <td><span class="yes">আছে</span></td>
+          <td><span class="no">নেই</span></td>
+        </tr>
+        <tr>
+          <td><b>Amazon Kindle / Kindle+</b></td>
+          <td>লক্ষ লক্ষ বই; বইপ্রতি কেনা + Kindle+ সাবস্ক্রিপশন $11.99/মাস (মার্কিন)</td>
+          <td>Whispersync, X-Ray, অভিধান, ফন্ট/লেআউট, Send-to-Kindle, Cloud Reader</td>
+          <td>প্রগ্রেস/বুকমার্ক/নোট/হাইলাইট — পূর্ণ সিঙ্ক</td>
+          <td><span class="yes">KDP</span> — মানদণ্ড: $2.99–$12.99 দামে <b>৭০% রয়্যালটি</b>, ৬০ দিনে পেআউট</td>
+          <td><span class="yes">আছে</span> (Audible)</td>
+          <td><span class="yes">আছে</span> — একসাথে ২০টি বই, ৩০ দিন ফ্রি ট্রায়াল</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:10px">সূত্র: Boitoi — Google Play লিস্টিং (১০ নভে ২০২৬ সরাসরি দেখা), AppBrain, Apple App Store; Rokomari — Future Startup (২০২৩); SheiBoi — Uptodown / APKPure; Boighor — Google Play; Kindle+ ও KDP — Amazon / bestwriting.com। SheiBoi-র iOS লিস্টিং ২০২০ সালের পর আপডেট হয়নি — বর্তমান অবস্থা অনিশ্চিত।</p>
+
+  <h3 class="sub">ব্যবহারকারীরা আসলে কী নিয়ে অভিযোগ করে</h3>
+  <p class="sec-sub" style="margin-bottom:14px">Play Store রিভিউ থেকে নেওয়া অভিযোগের ধরনগুলোই তোমার ফিচার-তালিকার সবচেয়ে মূল্যবান ইনপুট — প্রতিটা অভিযোগের পাশে তোমার প্ল্যাটফর্মে তার উত্তর।</p>
+
+  <div class="quote">
+    <p>“সার্চ সিস্টেমটা খুব খারাপ। বইয়ের হুবহু নাম লিখলেও সম্পূর্ণ অপ্রাসঙ্গিক ফলাফল আসে। মাঝে মাঝে যে বই খুঁজছি সেটা আসেই না।” — ৩,৭৩৩ জন এই রিভিউটিকে সহায়ক বলেছে</p>
+    <div class="who">Boitoi · Google Play রিভিউ</div>
+    <div class="fix">তোমার উত্তর: বাংলা + লিপ্যন্তর দুটোতেই টাইপো-সহনশীল সার্চ — লঞ্চের আগে ১০০টি বাস্তব কোয়েরি দিয়ে পরীক্ষা (ধাপ ০-এর শর্ত)।</div>
+  </div>
+  <div class="quote">
+    <p>“হাইলাইটগুলো হারিয়ে গেছে… কোনো সিঙ্ক অপশন নেই… অন্য ডিভাইসে ব্যাকআপ রিস্টোর করলেও হাইলাইট, বুকমার্ক কিছুই ফিরে আসে না।”</p>
+    <div class="who">Boitoi · Google Play রিভিউ</div>
+    <div class="fix">তোমার উত্তর: বুকমার্ক/হাইলাইট/নোট প্রথম দিন থেকেই সার্ভারে, EPUB CFI দিয়ে বাঁধা — ফন্ট সাইজ বদলালেও হারায় না।</div>
+  </div>
+  <div class="quote">
+    <p>রেজিস্টার/লগইন করা যায় না, কেনা যায় না, নতুন ফোনে অ্যাপ ক্র্যাশ করে, Play Store থেকে আপডেট হয় না, WiFi থাকলেও “তুমি অফলাইনে আছো” দেখায়।</p>
+    <div class="who">Boitoi · লগইন/পেমেন্ট/আপডেট ব্যর্থতার রিভিউসমূহ</div>
+    <div class="fix">তোমার উত্তর: ফোন + OTP লগইন, সার্ভার-সাইড পেমেন্ট যাচাই, প্রতিটা রিলিজের আগে সস্তা ফোন ও দুর্বল নেটওয়ার্কে QA।</div>
+  </div>
+  <div class="quote">
+    <p>“পেজ নম্বর নেই… পড়ার সময় উদ্ধৃতি দিতে পেজ নম্বর দিতে পারি না।” আর: “মাসিক সাবস্ক্রিপশন সিস্টেম থাকা উচিত।”</p>
+    <div class="who">Boitoi · Google Play রিভিউ</div>
+    <div class="fix">তোমার উত্তর: রিডারে পেজ নম্বর + শতাংশ দুটোই, আর প্রথম দিন থেকেই সাবস্ক্রিপশন — LearnVow Premium, মাসে ৳৯৯।</div>
+  </div>
+  <div class="quote">
+    <p>আপডেটের পর পেজ নিচ দিয়ে উপচে পড়ে, পেজ বদলালে কয়েক লাইন হারিয়ে যায়, কোনো ডিভাইসেই ডাউনলোড হয় না। চায়: ভার্টিক্যাল একটানা পড়া আর রিডারের ভেতরে ব্রাইটনেস।</p>
+    <div class="who">Boighor · Google Play রিভিউ</div>
+    <div class="fix">তোমার উত্তর: পেজিনেশন + স্ক্রল দুই মোডই, রিডারের ভেতরে ব্রাইটনেস, রিগ্রেশন টেস্ট ছাড়া রিলিজ নয়।</div>
+  </div>
+  <p class="note">সাধারণ চিত্র: সব বাংলাদেশি অ্যাপেই ক্যাটালগ উপন্যাস-কেন্দ্রিক; পরীক্ষা-প্রস্তুতি, ব্যবহারিক আর ইসলামি বইয়ের গভীরতা চাহিদার তুলনায় কম। দাম ফ্রি PDF-এর তুলনায় বেশি মনে হয়, আর লেখকের আয় কোথাও স্বচ্ছ নয়।</p>
+</section>
+
+<!-- ============ 2. FEATURES ============ -->
+<section id="features">
+  <div class="sec-head"><span class="sec-num">০২</span><h2>ফিচার তালিকা — কী আগে, কী পরে</h2></div>
+  <p class="sec-sub">তিন স্তরে ভাগ করা। MVP মানে শুধু ওয়েবসাইট — অ্যাপ পরে। প্রতিটা স্তর আগেরটার প্রমাণিত সাফল্যের ওপর দাঁড়িয়ে আসবে; সব একসাথে বানাতে গেলে কোনোটাই শেষ হবে না। <b>তুমি একাই বানাবে (সিদ্ধান্ত চূড়ান্ত)</b> — তাই Must-have তালিকাটাই একজনের আসল স্কোপ; Should/Nice তালিকা থেকে কিছুই MVP-তে টেনে আনা যাবে না।</p>
+
+  <div class="grid-3">
+    <div class="card">
+      <span class="phase-tag p-must">Must-have · MVP</span>
+      <h3>প্রথম সংস্করণ — ওয়েবসাইট</h3>
+      <ul>
+        <li><b>রিডার:</b> EPUB রিফ্লোয়েবল রিডার, ফন্ট ফ্যামিলি/সাইজ, লাইন-হাইট, নাইট/সেপিয়া/পেপার থিম, ব্রাইটনেস, সূচিপত্র (TOC), পেজ/শতাংশ প্রগ্রেস, অটো-সেভ পজিশন, বইয়ের ভেতরে সার্চ, বাংলা–ইংরেজি অভিধান, ট্যাপ-টার্ন + স্ক্রল মোড</li>
+        <li><b>লাইব্রেরি:</b> My Library (কেনা / ফ্রি / সাবস্ক্রাইব করা), Continue Reading, ফ্রি ও স্যাম্পল অধ্যায়ের PWA অফলাইন ক্যাশ, বুকমার্ক, হাইলাইট + নোট — <b>প্রথম দিন থেকেই সার্ভারে</b></li>
+        <li><b>স্টোর:</b> বাংলা + ইংরেজি টাইপো-সহনশীল সার্চ, ক্যাটাগরি, লেখকের পেজ, বইয়ের বিবরণ (কভার, স্যাম্পল, দাম, রেটিং, রিভিউ), ফ্রি স্যাম্পল (প্রথম অধ্যায় / ১০%), বইপ্রতি কেনা, ফ্রি পাবলিক-ডোমেইন শেলফ, গিফট বই</li>
+        <li><b>পেমেন্ট (লঞ্চে ম্যানুয়াল):</b> বিকাশ/নগদ নম্বরে টাকা পাঠিয়ে ব্যবহারকারী TrxID জমা দেবে; অ্যাডমিন Filament-এ যাচাই করে অর্ডার/সাবস্ক্রিপশন চালু করবে। <b>X102 — SMS অটো-যাচাই (নিজের অ্যান্ড্রয়েড অ্যাপ):</b> মালিকের ফোনের অ্যাপ বিকাশ/নগদ SMS পড়ে সার্ভারে পাঠাবে, TrxID + অঙ্ক মিলিয়ে পেমেন্ট অটো চালু করবে (মাসিক ফি ৳০, ভুয়া SMS ঠেকাতে ব্যালেন্স যাচাই); না মিললে ম্যানুয়াল কিউতেই থাকবে। ওয়ালেটের কাঠামো (ব্যালেন্স, লেনদেনের ইতিহাস), অর্ডার ইতিহাস + রসিদ, রিফান্ড অনুরোধ। <b>SSLCommerz গেটওয়ে ধাপ ২-তে</b> — তখন চেকআউট অটোমেটিক হবে</li>
+        <li><b>সাবস্ক্রিপশন — LearnVow Premium:</b> মাসে <b>৳৯৯</b> (চূড়ান্ত সিদ্ধান্ত), ৭ দিন ফ্রি ট্রায়াল, সাবস্ক্রাইব/বাতিল/নবায়ন, সাবস্ক্রাইবার ব্যাজ। লঞ্চে কেনা ও নবায়ন দুটোই ম্যানুয়াল পেমেন্টে — TrxID যাচাইয়ের পর চালু</li>
+        <li><b>LearnVow Author Studio (হালকা):</b> লেখক হিসেবে রেজিস্টার, EPUB/PDF + কভার + মেটাডেটা আপলোড, প্রিভিউ, রিভিউয়ের জন্য জমা, বিক্রি/পড়ার হিসাব, পেআউট ব্যালেন্স। লেখকের ভাগ এখানেই দেখা যাবে: <b>গেটওয়ে ফি বাদে নেটের ৮০%</b>। প্রকাশ অ্যাডমিন অনুমোদনের পর</li>
+        <li><b>অ্যাডমিন:</b> Filament প্যানেল — বই অনুমোদন/বাতিল, <b>ম্যানুয়াল পেমেন্ট যাচাই</b> (TrxID মিলিয়ে অর্ডার/LearnVow Premium চালু করা), ব্যবহারকারী/লেখক/অর্ডার ব্যবস্থাপনা, টেকডাউন, ক্যাটাগরি, ব্যানার, কুপন, রিফান্ড, মৌলিক অ্যানালিটিক্স</li>
+        <li><b>অ্যাকাউন্ট ও আবিষ্কার:</b> ফোন (OTP) + ইমেইল + Google লগইন, বাংলা/ইংরেজি UI টগল, ফিল্টারসহ সার্চ, বেস্টসেলার/নতুন/ট্রেন্ডিং রেল, “পাঠকেরা আরও পড়েছে”</li>
+        <li><b>বিজ্ঞাপন:</b> AdSense শুধু ফ্রি/আবিষ্কারের পেজে — <b>রিডারের ভেতরে বা পেইড বইয়ের পেজে কখনো নয়</b>; সাবস্ক্রাইবার = বিজ্ঞাপনমুক্ত</li>
+        <li><b>নোটিফিকেশন:</b> অর্ডার, সাবস্ক্রিপশন মেয়াদ শেষের ৩ দিন/১ দিন আগে, অনুসরণ করা লেখকের নতুন বই, পেআউট — ইমেইল + ইন-অ্যাপ</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="phase-tag p-should">Should-have · ধাপ ২</span>
+      <h3>MVP চলার পর</h3>
+      <ul>
+        <li>Android অ্যাপ <b>Flutter</b> দিয়ে (সিদ্ধান্ত চূড়ান্ত — একটাই Flutter কোডবেস), তারপর একই কোডবেস থেকে iOS</li>
+        <li>পূর্ণ অফলাইন ডাউনলোড (এনক্রিপ্ট করা ক্যাশ, কাঁচা EPUB নয়) ও ডিভাইসজুড়ে প্রগ্রেস/হাইলাইট/বুকমার্ক/নোট সিঙ্ক</li>
+        <li><b>বাংলাদেশে প্রিন্ট-অন-ডিমান্ড (POD):</b> বইয়ের পেজে “প্রিন্ট কপি অর্ডার” — দেশি (স্থানীয়) পার্টনার প্রেসে এক কপি ছেপে কুরিয়ারে ডেলিভারি, স্টক ছাড়াই। শুধু লেখক অনুমতি দিলে সেই বইয়ে অপশন দেখাবে</li>
+        <li>রিডিং স্ট্রিক, লক্ষ্য ও পরিসংখ্যান; কালেকশন/শেলফ; উইশলিস্ট</li>
+        <li>রেটিং + লিখিত রিভিউ (মডারেশনসহ), লেখককে ফলো, সিরিজ/বান্ডল</li>
+        <li>কুপন + রেফারেল</li>
+        <li><b>অডিওবুক থাকবে (সিদ্ধান্ত চূড়ান্ত):</b> আগে স্ট্রিমিং, পরে অফলাইন — শুরুতে লেখকের আপলোড করা অডিও / টেক্সট-টু-স্পিচ দিয়ে, নিজস্ব স্টুডিও রেকর্ডিং পরে। EPUB-এর জন্য টেক্সট-টু-স্পিচ, রিডারে অনুবাদ/লুকআপ</li>
+        <li>ওয়ালেট অটো-টপ-আপ, বার্ষিক সাবস্ক্রিপশন প্ল্যান, পরিবার/শিক্ষার্থী অফার</li>
+        <li>লেখকের বিস্তারিত অ্যানালিটিক্স (অধ্যায় অনুযায়ী পড়া, ভূগোল, কনভার্সন), পেআউট অনুরোধ, বিকাশ/ব্যাংকে পরিশোধ</li>
+        <li>পুশ নোটিফিকেশন (FCM), SEO + Open Graph, সাইটম্যাপ, Facebook/WhatsApp শেয়ার</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <span class="phase-tag p-nice">Nice-to-have · ধাপ ৩</span>
+      <h3>বড় হওয়ার পর</h3>
+      <ul>
+        <li>X-Ray-ধরনের চরিত্র/শব্দ সূচি, রিডিং চ্যালেঞ্জ, অধ্যায়ভিত্তিক বই-ক্লাব/মন্তব্য</li>
+        <li>উদ্ধৃতি ছবি হিসেবে শেয়ার, AI সুপারিশ (“এই বইটি পড়েছ বলে…”), AI ন্যারেশন (পাবলিক-ডোমেইন / লেখকের সম্মতির বইয়ে)</li>
+        <li>পরীক্ষা-প্রস্তুতির মক টেস্ট + ফ্ল্যাশকার্ড</li>
+        <li><b>আন্তর্জাতিক প্রিন্ট-অন-ডিমান্ড:</b> প্রবাসীদের জন্য Amazon KDP / IngramSpark-ধরনের পার্টনারের মাধ্যমে ওই দেশেই ছেপে ডেলিভারি — ফাইল কখনো পাঠকের হাতে যাবে না, এটাই সবচেয়ে নিরাপদ পথ। শুধু লেখক opt-in করলে</li>
+        <li><b>নিজে ছাপানোর লাইসেন্স (প্রিমিয়াম — সিদ্ধান্ত চূড়ান্ত):</b> ওয়াটারমার্কসহ প্রিন্ট-রেডি PDF ডাউনলোড — ক্রেতার নাম + অর্ডার নম্বর প্রতিটা পেজে, শুধু ব্যক্তিগত ব্যবহারের জন্য। ইবুকের চেয়ে বেশি দামে, শুধু লেখক opt-in করা বইয়ে, পাইরেসির ঝুঁকি বেশি বলে সীমিতভাবে</li>
+        <li>প্রতিষ্ঠানিক সাবস্ক্রিপশন (স্কুল, মাদ্রাসা, বিশ্ববিদ্যালয়)</li>
+        <li>প্রবাসীদের জন্য USD দাম (Stripe/Paddle — বিদেশি সত্তা লাগবে)</li>
+        <li>অ্যাফিলিয়েট প্রোগ্রাম, লেখকের লাইভ ইভেন্ট, ব্যাজ/গেমিফিকেশন</li>
+        <li>পূর্ণ স্ক্রিন-রিডার সাপোর্ট, ডিসলেক্সিয়া-বান্ধব ফন্ট অপশন</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. PAGES ============ -->
+<section id="pages">
+  <div class="sec-head"><span class="sec-num">০৩</span><h2>কয়টা পেজ লাগবে — পূর্ণ তালিকা</h2></div>
+  <p class="sec-sub">UI/UX ডিজাইনের সময় এই তালিকাটাই তোমার Figma-র চেকলিস্ট। ওয়েবে ২৮টি মূল পেজ/স্ক্রিন, তার ওপর Filament অ্যাডমিনের মডিউলগুলো, আর ধাপ ২-তে অ্যাপে একই কাঠামো বটম-ট্যাব আকারে। ট্যাব বদলে প্রতিটা গ্রুপ দেখো।</p>
+
+  <div class="tabs" role="tablist" aria-label="পেজের গ্রুপ">
+    <button class="tab-btn" role="tab" aria-selected="true" data-tab="public">পাবলিক (১১)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="account">অ্যাকাউন্ট (১০)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="author">LearnVow Author Studio (৭)</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="admin">অ্যাডমিন</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="app">মোবাইল অ্যাপ</button>
+  </div>
+
+  <div class="tab-panel active" id="panel-public" role="tabpanel">
+    <div class="page-list">
+      <div class="page-item"><span class="route">/</span><b>হোম</b><span>হিরো, সার্চ, রেল (ট্রেন্ডিং, নতুন, ফ্রি, বেস্টসেলার, ক্যাটাগরি অনুযায়ী), সাবস্ক্রিপশন CTA, লেখক CTA, ফুটার।</span></div>
+      <div class="page-item"><span class="route">/search?q=&amp;cat=&amp;price=&amp;lang=&amp;sort=</span><b>সার্চ ফলাফল</b><span>ফিল্টার, সর্ট, টাইপো-সহনশীল ফলাফল; কিছু না মিললে পরামর্শসহ “no results”।</span></div>
+      <div class="page-item"><span class="route">/categories · /category/{slug}</span><b>ক্যাটাগরি ব্রাউজ</b><span>সাব-ক্যাটাগরি, পেজিনেশন।</span></div>
+      <div class="page-item"><span class="route">/authors/{slug}</span><b>লেখকের পেজ</b><span>জীবনী, সব বই, ফলো বোতাম।</span></div>
+      <div class="page-item"><span class="route">/books/{slug}</span><b>বইয়ের বিবরণ</b><span>কভার, শিরোনাম/লেখক, রেটিং/রিভিউ, দাম বনাম সাবস্ক্রিপশন, স্যাম্পল রিডার, সূচিপত্র প্রিভিউ, Buy / Subscribe / Wishlist / Gift, সম্পর্কিত বই।</span></div>
+      <div class="page-item"><span class="route">/books/{slug}/print</span><b>প্রিন্ট কপি</b><span>লেখক অনুমতি দিলে দেখাবে — বাংলাদেশে POD অর্ডার (সাইজ, বাঁধাই, ডেলিভারি ঠিকানা, COD অপশন) অথবা প্রবাসীদের জন্য আন্তর্জাতিক POD / ওয়াটারমার্কসহ প্রিন্ট-রেডি PDF কেনা। দামের ভাগ এখানেই পরিষ্কার দেখাবে।</span></div>
+      <div class="page-item"><span class="route">/books/{slug}/sample</span><b>স্যাম্পল রিডার</b><span>সীমিত অধ্যায়, ওয়াটারমার্কসহ; স্যাম্পলের শেষে কেনার আহ্বান।</span></div>
+      <div class="page-item"><span class="route">/free</span><b>ফ্রি বই</b><span>পাবলিক-ডোমেইন শেলফ — পেমেন্ট ছাড়াই পড়া।</span></div>
+      <div class="page-item"><span class="route">/subscribe · /subscribe/success</span><b>সাবস্ক্রিপশন প্ল্যান</b><span>LearnVow Premium — মাসে ৳৯৯, ৭ দিন ফ্রি ট্রায়াল; শর্ত ও FAQ। লঞ্চে ম্যানুয়াল পেমেন্টে কেনা যাবে।</span></div>
+      <div class="page-item"><span class="route">/authors</span><b>লেখকদের জন্য — LearnVow Author Studio</b><span>কীভাবে প্রকাশ করবে; <b>আয়ের ভাগ এই পেজেই প্রকাশ্যে</b> লেখা থাকবে — গেটওয়ে ফি বাদে নেটের <b>৮০%</b> লেখকের।</span></div>
+      <div class="page-item"><span class="route">/blog</span><b>ব্লগ / পড়ার গাইড</b><span>SEO কনটেন্ট — AdSense-এর জায়গাও এখানেই।</span></div>
+      <div class="page-item"><span class="route">/help · /terms · /privacy · /refund · /copyright</span><b>সাহায্য ও আইনি পেজ</b><span>FAQ, যোগাযোগ, শর্তাবলি, প্রাইভেসি, রিফান্ড নীতি, কপিরাইট/DMCA টেকডাউন।</span></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-account" role="tabpanel">
+    <div class="page-list">
+      <div class="page-item"><span class="route">/login · /register · OTP verify</span><b>লগইন / রেজিস্টার</b><span>ফোন + OTP, ইমেইল, Google — পাসওয়ার্ড ভুলে যাওয়ার প্রবাহসহ।</span></div>
+      <div class="page-item"><span class="route">/library</span><b>My Library</b><span>ট্যাব: সব / কেনা / সাবস্ক্রাইব করা / ফ্রি / শেষ করা / ডাউনলোড; Continue Reading কার্ড।</span></div>
+      <div class="page-item"><span class="route">/read/{book}</span><b>রিডার</b><span>পূর্ণ রিডার — Library, বইয়ের বিবরণ, সার্চ, যেকোনো জায়গা থেকে এখানে আসা যায়।</span></div>
+      <div class="page-item"><span class="route">/wishlist · /collections</span><b>উইশলিস্ট ও কালেকশন</b><span>নিজের শেলফ তৈরি/সম্পাদনা।</span></div>
+      <div class="page-item"><span class="route">/wallet</span><b>ওয়ালেট</b><span>ব্যালেন্স, লেনদেনের ইতিহাস, চেকআউটে ব্যালেন্স ব্যবহার। লঞ্চে টপ-আপ ম্যানুয়াল (বিকাশ/নগদে টাকা পাঠিয়ে TrxID জমা, অ্যাডমিন যাচাই); ধাপ ২-তে SSLCommerz দিয়ে অটো টপ-আপ।</span></div>
+      <div class="page-item"><span class="route">/orders · /orders/{id}</span><b>অর্ডার</b><span>রসিদ, ইনভয়েস ডাউনলোড, রিফান্ড অনুরোধ।</span></div>
+      <div class="page-item"><span class="route">/subscription</span><b>সাবস্ক্রিপশন ব্যবস্থাপনা</b><span>অবস্থা, নবায়নের তারিখ, বাতিল/পুনরায় চালু, প্ল্যান বদল, পেমেন্ট ইতিহাস।</span></div>
+      <div class="page-item"><span class="route">/settings</span><b>প্রোফাইল / সেটিংস</b><span>নাম, ভাষা (বাংলা/English), রিডারের ডিফল্ট, নোটিফিকেশন, ডিভাইস, অ্যাকাউন্ট মুছে ফেলা।</span></div>
+      <div class="page-item"><span class="route">/books/{slug}/review</span><b>রিভিউ লেখা</b><span>বইয়ের পেজে মডাল অথবা আলাদা পেজে রেটিং + রিভিউ লেখা/সম্পাদনা।</span></div>
+      <div class="page-item"><span class="route">/notifications</span><b>নোটিফিকেশন</b><span>অর্ডার, মেয়াদ, নতুন বই, পেআউট — সব এক জায়গায়।</span></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-author" role="tabpanel">
+    <p class="sec-sub" style="margin-bottom:12px">আলাদা লেআউটে <span class="en">/author/*</span> — পাঠকের ইন্টারফেসের সঙ্গে মেশানো নয়।</p>
+    <div class="page-list">
+      <div class="page-item"><span class="route">/author/apply</span><b>লেখক অনবোর্ডিং</b><span>প্রোফাইল, পেআউটের জন্য NID/ব্যাংক/বিকাশ তথ্য, নমুনা কাজ।</span></div>
+      <div class="page-item"><span class="route">/author</span><b>লেখকের হোম</b><span>এই মাসের আয়, বিক্রির চার্ট, সেরা বই, অপেক্ষমাণ কাজ।</span></div>
+      <div class="page-item"><span class="route">/author/books</span><b>আমার বই</b><span>অবস্থাসহ তালিকা: খসড়া / রিভিউতে / প্রকাশিত / বাতিল / তুলে নেওয়া।</span></div>
+      <div class="page-item"><span class="route">/author/books/create · /author/books/{id}/edit</span><b>বই আপলোড / সম্পাদনা</b><span>EPUB/PDF, কভার, শিরোনাম, বিবরণ, ক্যাটাগরি, ট্যাগ, দাম বা “শুধু সাবস্ক্রিপশনে”, স্যাম্পলের শতাংশ; প্রিভিউ রিডার।</span></div>
+      <div class="page-item"><span class="route">/author/books/{id}/print-settings</span><b>প্রিন্ট সেটিংস</b><span>এই বইয়ে প্রিন্ট চালু করবে কিনা — বাংলাদেশ POD, আন্তর্জাতিক POD, ওয়াটারমার্ক PDF — প্রতিটা আলাদা opt-in; প্রিন্ট-রেডি ফাইল আপলোড, ছাপার স্পেসিফিকেশন (সাইজ, কাগজ, বাঁধাই), প্রিন্টের দামে লেখকের ভাগ। opt-in ছাড়া কোনো প্রিন্ট অপশনই দেখাবে না।</span></div>
+      <div class="page-item"><span class="route">/author/analytics</span><b>বিক্রি ও পড়ার অ্যানালিটিক্স</b><span>বই অনুযায়ী বিক্রি, সাবস্ক্রিপশনে পড়া, ভূগোল।</span></div>
+      <div class="page-item"><span class="route">/author/earnings</span><b>আয় ও পেআউট</b><span>ব্যালেন্স, পেআউট অনুরোধ (বিকাশ/ব্যাংক), পেআউট ইতিহাস, স্টেটমেন্ট ডাউনলোড।</span></div>
+      <div class="page-item"><span class="route">/author/profile</span><b>পাবলিক প্রোফাইল সম্পাদনা</b><span>জীবনী, ছবি, অনুসরণকারীর তালিকা।</span></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-admin" role="tabpanel">
+    <p class="sec-sub" style="margin-bottom:12px"><span class="en">/admin</span> — Filament দিয়ে তৈরি, নিজে CMS বানানোর দরকার নেই।</p>
+    <div class="page-list">
+      <div class="page-item"><b>ড্যাশবোর্ড</b><span>GMV, অর্ডার, সাবস্ক্রিপশন, নতুন ব্যবহারকারী, অপেক্ষমাণ রিভিউ, অপেক্ষমাণ ম্যানুয়াল পেমেন্ট যাচাই, টেকডাউন।</span></div>
+      <div class="page-item"><b>বই / লেখক / ব্যবহারকারী</b><span>অনুমোদন, সম্পাদনা, স্থগিত/বাতিল, অধিকার-প্রমাণ যাচাই।</span></div>
+      <div class="page-item"><b>অর্ডার / পেমেন্ট / সাবস্ক্রিপশন</b><span>লেনদেন যাচাই — লঞ্চে <b>ম্যানুয়াল পেমেন্ট যাচাইয়ের কিউ</b> (TrxID মিলিয়ে চালু/বাতিল, একই TrxID দুইবার চলবে না), রিফান্ড, ব্যর্থ নবায়ন সামলানো।</span></div>
+      <div class="page-item"><b>প্রিন্ট অর্ডার (POD) ব্যবস্থাপনা</b><span>বাংলাদেশ ও আন্তর্জাতিক POD অর্ডারের তালিকা, প্রেস/পার্টনারের কাছে পাঠানো, ছাপা ও কুরিয়ার অবস্থা, ডেলিভারি ট্র্যাকিং, প্রিন্ট-PDF ডাউনলোডের হিসাব ও অপব্যবহার হলে প্রত্যাহার।</span></div>
+      <div class="page-item"><b>রিভিউ মডারেশন</b><span>ব্যবহারকারীর রিভিউ অনুমোদন/অপসারণ।</span></div>
+      <div class="page-item"><b>ক্যাটাগরি / কুপন / ব্যানার / পেজ</b><span>স্টোর সাজানো, অফার, CMS পেজ।</span></div>
+      <div class="page-item"><b>রিপোর্ট / টেকডাউন কিউ</b><span>কপিরাইট অভিযোগ — কারণ লগ করে, লেখককে জানিয়ে, ৪৮ ঘণ্টার মধ্যে ব্যবস্থা।</span></div>
+      <div class="page-item"><b>সেটিংস ও অডিট লগ</b><span>কে কখন কী বদলাল — সব পরিবর্তনের হিসাব।</span></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-app" role="tabpanel">
+    <p class="sec-sub" style="margin-bottom:12px">ধাপ ২ — ওয়েবের একই তথ্য-কাঠামো, বটম-ট্যাব নেভিগেশনে। নতুন ফিচার নয়, একই প্ল্যাটফর্ম পকেটে।</p>
+    <div class="flow">
+      <div class="flow-step">Home<small>ট্যাব ১</small></div><span class="flow-arrow">→</span>
+      <div class="flow-step">Search<small>ট্যাব ২</small></div><span class="flow-arrow">→</span>
+      <div class="flow-step">Library<small>ট্যাব ৩</small></div><span class="flow-arrow">→</span>
+      <div class="flow-step">Wallet + Profile<small>ট্যাব ৪</small></div>
+    </div>
+    <div class="page-list">
+      <div class="page-item"><b>বইয়ের বিবরণ → রিডার</b><span>রিডার ফুল-স্ক্রিন; ওয়েবের একই রিডার HTML WebView-তে চলবে।</span></div>
+      <div class="page-item"><b>চেকআউট</b><span>ম্যানুয়াল পেমেন্টের ধাপ (নম্বর দেখানো → টাকা পাঠানো → TrxID জমা → যাচাইয়ের পর Library-তে); গেটওয়ে এলে SSLCommerz WebView।</span></div>
+      <div class="page-item"><b>লেখক অংশ</b><span>ধাপ ২-তে মোবাইল ওয়েবভিউতে <span class="en">/author</span>; নেটিভ আপলোড ধাপ ৩-তে।</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. FLOWS ============ -->
+<section id="flows">
+  <div class="sec-head"><span class="sec-num">০৪</span><h2>মূল ব্যবহারকারীর যাত্রা ও পেজ-ট্রানজিশন</h2></div>
+  <p class="sec-sub">ডিজাইনের সময় প্রতিটা তীর মানে একটা স্ক্রিন থেকে আরেকটায় যাওয়া — কোথাও যেন ব্যবহারকারী আটকে না যায়, বিশেষ করে পেমেন্টের পরে।</p>
+
+  <h3 class="sub">যাত্রা ১ — পাঠক: খোঁজা → নমুনা → কেনা/সাবস্ক্রাইব → পড়া</h3>
+  <div class="flow">
+    <div class="flow-step">হোম / সার্চ<small>লগইন ছাড়াই ঘোরা যায়</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">বইয়ের বিবরণ<small>দাম, রেটিং, সূচিপত্র</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">স্যাম্পল<small>লগইন ছাড়াই প্রথম অধ্যায়</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">কেনা<small>লগইন → চেকআউট → ম্যানুয়াল পেমেন্ট (নম্বরে টাকা পাঠিয়ে TrxID জমা) → অ্যাডমিন যাচাই → Library। ধাপ ২-তে SSLCommerz অটো-চেকআউট</small></div><span class="flow-arrow">অথবা</span>
+    <div class="flow-step">সাবস্ক্রাইব<small>LearnVow Premium (৳৯৯/মাস) → ৭ দিন ট্রায়াল → Library, সাবস্ক্রাইবার ব্যাজ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">রিডার<small>প্রগ্রেস অটো-সেভ, বুকমার্ক/হাইলাইট সিঙ্ক</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">শেষ<small>রেটিং/রিভিউ → সম্পর্কিত বই</small></div>
+  </div>
+
+  <h3 class="sub">যাত্রা ২ — লেখক: রেজিস্টার → আপলোড → প্রকাশ → পেআউট</h3>
+  <div class="flow">
+    <div class="flow-step">আবেদন<small>প্রোফাইল + পেআউট তথ্য</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">অ্যাডমিন যাচাই<small>অনুমোদন</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">আপলোড<small>EPUB + কভার + মেটাডেটা → প্রিভিউ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">রিভিউ<small>অনুমোদন / পরিবর্তন চাওয়া / কারণসহ বাতিল</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">প্রকাশিত<small>স্টোর + সার্চে লাইভ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">আয় জমে<small>বিক্রি/পড়া অনুযায়ী</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">পেআউট<small>অনুরোধ → অ্যাডমিন অনুমোদন → বিকাশ/ব্যাংক → রসিদ</small></div>
+  </div>
+
+  <h3 class="sub">যাত্রা ৩ — অ্যাডমিন: রিভিউ ও টেকডাউন</h3>
+  <div class="flow">
+    <div class="flow-step">কিউ<small>নতুন জমা / অভিযোগ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">খুলে দেখা<small>প্রিভিউ রিডার + মেটাডেটা + অধিকার-প্রমাণ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">সিদ্ধান্ত<small>অনুমোদন / বাতিল / টেকডাউন — কারণ লগ হয়, লেখক জানতে পারে</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">টেকডাউনের পর<small>বই স্টোর থেকে লুকানো, কিন্তু আগের ক্রেতাদের Library-তে থাকে; প্রয়োজনে রিফান্ড</small></div>
+  </div>
+
+  <h3 class="sub">যাত্রা ৪ — ফ্রি / পাবলিক-ডোমেইন বই</h3>
+  <div class="flow">
+    <div class="flow-step">হোম<small>ফ্রি শেলফ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">সরাসরি পড়া শুরু<small>প্রগ্রেসের জন্য লগইন ঐচ্ছিক; বুকমার্ক/সিঙ্কের জন্য লগইন লাগবে</small></div>
+  </div>
+
+  <h3 class="sub">যাত্রা ৫ — বাংলাদেশে প্রিন্ট কপি (POD)</h3>
+  <div class="flow">
+    <div class="flow-step">বইয়ের পেজ<small>শুধু লেখক opt-in করা বইয়ে “প্রিন্ট কপি” বোতাম</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">প্রিন্ট অপশন বাছাই<small>সাইজ, কাগজ, বাঁধাই — দামে ছাপা + ডেলিভারি + লেখক/প্ল্যাটফর্ম ভাগ</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">অর্ডার + পেমেন্ট<small>ম্যানুয়াল পেমেন্ট অথবা ক্যাশ অন ডেলিভারি (গেটওয়ে এলে SSLCommerz-ও)</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">পার্টনার প্রেসে ছাপা<small>অ্যাডমিন অর্ডার পাঠায়, ৩–৫ দিনে তৈরি</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">কুরিয়ারে ডেলিভারি<small>অবস্থা /orders-এ ট্র্যাক করা যায়</small></div>
+  </div>
+
+  <h3 class="sub">যাত্রা ৬ — প্রবাসী: নিজে ছাপানোর জন্য প্রিন্ট-PDF কেনা</h3>
+  <div class="flow">
+    <div class="flow-step">বইয়ের পেজ → /print<small>আন্তর্জাতিক POD অথবা “নিজে ছাপাও” PDF — দুটোই লেখকের opt-in সাপেক্ষে</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">কেনা<small>ইবুকের চেয়ে বেশি দামে; শর্তে পরিষ্কার: শুধু নিজের জন্য, শেয়ার/বিক্রি নয়</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">ওয়াটারমার্কসহ PDF তৈরি<small>কিউড জব — প্রতিটা পেজে ক্রেতার নাম + অর্ডার নম্বর, পেজ নম্বরসহ প্রিন্ট-রেডি ফাইল</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">ডাউনলোড<small>স্বল্পমেয়াদি সাইন্ড লিংক, ডাউনলোডের হিসাব থাকে</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">নিজে প্রিন্ট<small>বাড়িতে বা স্থানীয় প্রিন্ট শপে ব্যক্তিগত কপি</small></div>
+  </div>
+  <p class="note">ফ্রি পাবলিক-ডোমেইন বই এই দুই যাত্রার বাইরে — সেগুলো এমনিতেই ডাউনলোড করে ছাপানো যায়, কোনো লাইসেন্স বা ওয়াটারমার্ক লাগে না।</p>
+</section>
+
+<!-- ============ 5. LARAVEL ============ -->
+<section id="laravel">
+  <div class="sec-head"><span class="sec-num">০৫</span><h2>Laravel ব্যাকএন্ড আর্কিটেকচার</h2></div>
+  <p class="sec-sub">একটাই কোডবেস, তিনটা ক্লায়েন্ট। মূল নিয়ম: <strong>বিজনেস লজিক কন্ট্রোলারে নয়, সার্ভিস লেয়ারে</strong> (<span class="en">BookService, BillingService, ReaderService</span>) — ওয়েব আর API দুটোই সেই একই সার্ভিস ব্যবহার করবে, তাই ওয়েবসাইটে যা চলে, অ্যাপেও ঠিক তাই চলবে।</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>কোর স্ট্যাক</h3>
+      <ul>
+        <li><b>Laravel 13</b> + PHP 8.3/8.4 + MySQL 8 (বা PostgreSQL)</li>
+        <li><b>Redis</b> — ক্যাশ, কিউ, সেশন (একই VPS-এ শুরুতে)</li>
+        <li>Nginx + PHP-FPM; Octane শুধু স্কেল বাড়লে</li>
+        <li><b>Horizon</b> — কিউ মনিটরিং; Reverb (লাইভ ফিচার) MVP-তে বাদ</li>
+        <li>ওয়েব: Blade/Livewire অথবা Inertia — একই সার্ভিস লেয়ারের ওপরে</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>প্যাকেজ — যা যা লাগবে</h3>
+      <ul>
+        <li><span class="en">laravel/sanctum</span> — ওয়েবে কুকি অথ, মোবাইলে Bearer টোকেন</li>
+        <li><span class="en">filament/filament</span> — অ্যাডমিন প্যানেল (ফ্রি) + <span class="en">spatie/laravel-permission</span> — রোল (অনুমোদিত ২০২৬-১১-১৭): guest, reader, author (reader অ্যাকাউন্টের add-on), admin, super-admin; পরে: support/moderator, print-partner। Role = কী করতে পারবে, Plan = কী পড়তে পারবে (Free / Pay-per-book / Premium)।</li>
+        <li><span class="en">spatie/laravel-medialibrary</span> + <span class="en">intervention/image</span> — কভার ও WebP কনভার্সন</li>
+        <li><span class="en">laravel/scout</span> — শুরুতে database ড্রাইভার; ক্যাটালগ ~৫,০০০ ছাড়ালে self-hosted <b>Meilisearch</b> (ফ্রি); Algolia শুধু বাজেট থাকলে</li>
+        <li><span class="en">spatie/laravel-backup, spatie/laravel-activitylog</span> (অডিট/টেকডাউন লগ), <span class="en">laravel/socialite</span> (Google লগইন), <span class="en">barryvdh/laravel-dompdf</span> (ইনভয়েস), <span class="en">maatwebsite/excel</span> (ফাইন্যান্স এক্সপোর্ট)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="warn"><b>গুরুত্বপূর্ণ:</b> লোকাল পেমেন্টের জন্য <b>Laravel Cashier ব্যবহার করা যাবে না</b> — Cashier শুধু Stripe/Paddle/Mollie সাপোর্ট করে। নিজস্ব ছোট <span class="en">BillingService</span> + <span class="en">Subscription</span> মডেল বানাবে, যা প্রথমে ম্যানুয়াল পেমেন্ট যাচাই (অ্যাডমিনের TrxID যাচাই ও অনুমোদন) দিয়ে, ধাপ ২ থেকে SSLCommerz/বিকাশ ওয়েবহুক দিয়ে চলবে। Cashier আসবে শুধু পরে, প্রবাসীদের USD পেমেন্টের জন্য (বিদেশি সত্তাসহ)।</div>
+
+  <h3 class="sub">ডাটাবেস — মূল টেবিলগুলো</h3>
+  <div class="db-grid">
+    <div class="db-group">
+      <h4>ব্যবহারকারী ও লেখক</h4>
+      <code>users</code><code>authors</code><code>personal_access_tokens</code>
+      <p class="note" style="margin:6px 0 0"><span class="en">authors</span>-এ pen_name, bio, slug, revenue_share_pct (ডিফল্ট <b>৮০</b> — গেটওয়ে ফি বাদে নেটের, চূড়ান্ত সিদ্ধান্ত); NID/ব্যাংক/বিকাশ পেআউট তথ্য <b>এনক্রিপ্ট করে</b>। প্রকাশকও author-ই, শুধু <span class="en">type=publisher</span>।</p>
+    </div>
+    <div class="db-group">
+      <h4>বই ও ক্যাটালগ</h4>
+      <code>books</code><code>book_files</code><code>categories</code><code>tags</code><code>book_tag</code>
+      <p class="note" style="margin:6px 0 0"><span class="en">books</span>-এ title + title_en দুটোই, price_bdt, is_free, is_public_domain, is_subscription_included, sample_percent, status (draft/in_review/published/rejected/taken_down)। <span class="en">book_files</span>-এর কাঁচা path কখনো প্রকাশ করা যাবে না।</p>
+    </div>
+    <div class="db-group">
+      <h4>বিক্রি, পেমেন্ট, সাবস্ক্রিপশন</h4>
+      <code>orders</code><code>order_items</code><code>payments</code><code>subscriptions</code><code>subscription_plans</code><code>subscription_events</code><code>wallet_transactions</code><code>coupons</code>
+      <p class="note" style="margin:6px 0 0"><span class="en">order_items</span>-এ প্রতিটা বইয়ের author_share ও platform_share আলাদা করে রাখা — পরে হিসাব মেলাতে এটাই কাজে লাগবে। ওয়ালেট হলো <b>লেজার</b>: ব্যালেন্স বদল মানেই একটা transaction row; row ছাড়া ব্যালেন্স বদলানো যাবে না।</p>
+    </div>
+    <div class="db-group">
+      <h4>পড়া ও এনগেজমেন্ট</h4>
+      <code>user_books</code><code>reading_progress</code><code>bookmarks</code><code>highlights</code><code>reviews</code><code>wishlists</code><code>collections</code><code>follows</code>
+      <p class="note" style="margin:6px 0 0">কার কোন বই পড়ার অধিকার আছে, সেই যাচাই (<span class="en">entitlement</span>) থাকে <span class="en">user_books</span>-এ — ফাইলের URL-এ নয়। <span class="en">reading_progress</span>-এ user+book unique, প্রতিবার upsert।</p>
+    </div>
+    <div class="db-group">
+      <h4>লেখকের আয়</h4>
+      <code>author_earnings</code><code>author_payouts</code>
+      <p class="note" style="margin:6px 0 0">প্রতিটা বিক্রিতে gross, share_pct, net আলাদা — যাতে লেখক নিজেই হিসাব মিলিয়ে দেখতে পারে।</p>
+    </div>
+    <div class="db-group">
+      <h4>প্রিন্ট</h4>
+      <code>print_orders</code><code>print_editions</code><code>pdf_downloads</code>
+      <p class="note" style="margin:6px 0 0"><span class="en">print_editions</span>-এ বই অনুযায়ী প্রিন্ট-রেডি ফাইল, স্পেসিফিকেশন (সাইজ/কাগজ/বাঁধাই) আর লেখকের opt-in পতাকা (bd_pod / intl_pod / print_pdf)। <span class="en">print_orders</span>-এ type (bd_pod / intl_pod / print_pdf), প্রেস/পার্টনার, অবস্থা ও দামের ভাগ। <span class="en">pdf_downloads</span>-এ কার জন্য ওয়াটারমার্ক PDF তৈরি হলো, কতবার ডাউনলোড হলো — অপব্যবহারে প্রত্যাহারের জন্য।</p>
+    </div>
+    <div class="db-group">
+      <h4>পরিচালনা</h4>
+      <code>notifications</code><code>reports</code><code>audit_logs</code><code>banners</code><code>pages</code>
+      <p class="note" style="margin:6px 0 0"><span class="en">reports</span> = কপিরাইট/টেকডাউন অভিযোগের কিউ। ইনডেক্স: <span class="en">books(slug)</span>, <span class="en">books(status, category_id)</span>, title/title_en/description-এ full-text, <span class="en">reading_progress(user_id, book_id)</span>।</p>
+    </div>
+  </div>
+
+  <h3 class="sub">API ডিজাইন — <span class="en">/api/v1/</span></h3>
+  <div class="codeblock">GET    /books · /books/{slug} · /search · /categories · /authors/{slug}
+POST   /auth/login · /auth/register · /auth/otp
+GET    /me/library
+POST   /reading-progress        (upsert, idempotent)
+GET|POST /bookmarks · /highlights
+POST   /orders
+POST   /payments/initiate · /payments/callback · /payments/webhook
+GET|POST /subscriptions
+GET    /wallet
+POST   /books/{slug}/print-order   (bd_pod / intl_pod অর্ডার)
+POST   /books/{slug}/print-pdf     (ওয়াটারমার্ক PDF কেনা → কিউড জবে তৈরি)
+GET    /print-orders               (নিজের প্রিন্ট অর্ডারের অবস্থা)
+POST   /author/books            (সাইন্ড আপলোড URL দিয়ে multipart)
+GET    /author/earnings</div>
+  <ul class="tight">
+    <li>ওয়েব (Blade/Livewire/Inertia) কুকি অথে একই সার্ভিস লেয়ার ব্যবহার করে; মোবাইল Sanctum Bearer টোকেনে।</li>
+    <li>Auth ও payment এন্ডপয়েন্টে rate-limit; প্রতিটা ওয়েবহুক <b>সিগনেচার যাচাই + গেটওয়ের query API দিয়ে সার্ভার-সাইড নিশ্চিত</b> করার পরই বই পড়ার অধিকার দেবে — শুধু রিডাইরেক্টের ওপর ভরসা নয়, কারণ পেমেন্টের পর ব্যবহারকারী পেজ বন্ধ করে দিতে পারে।</li>
+    <li><b>ম্যানুয়াল পেমেন্ট (লঞ্চ):</b> গেটওয়ে আসার আগে পেমেন্টের প্রবাহ API-তে নয়, অ্যাডমিনে — ব্যবহারকারী অর্ডার তৈরি করে TrxID জমা দেয় (<span class="en">payments</span>-এ <span class="en">method=manual, trx_id</span>, trx_id-তে unique ইনডেক্স), অ্যাডমিন যাচাই করে অনুমোদন করলেই entitlement চালু হয়। ধাপ ২-তে একই <span class="en">BillingService</span>-এর নিচে SSLCommerz ওয়েবহুক বসবে — ক্লায়েন্ট বদলাতে হবে না।</li>
+    <li><b>বাংলা সার্চের নোট:</b> বাংলা শিরোনামের পাশাপাশি লিপ্যন্তরিত/ইংরেজি শিরোনাম ও লেখকের বিকল্প নামও ইনডেক্স করো। Meilisearch-এর টাইপো-সহনশীলতা কাজ করে; MySQL full-text-এ তা নেই — এ কারণেই স্কেল বাড়লে Meilisearch।</li>
+  </ul>
+
+  <h3 class="sub">ফাইল স্টোরেজ — Cloudflare R2 আগে</h3>
+  <ul class="tight">
+    <li>R2: S3-compatible, <b>$0.015/GB-মাস</b>, <b>egress ফি $0</b> (S3-তে $0.09/GB) — ফ্রি টিয়ারে 10 GB + 10 লাখ Class B অপারেশন/মাস।</li>
+    <li><b>প্রাইভেট বাকেট</b>; Laravel-এ <span class="en">r2</span> ডিস্ক (S3 ড্রাইভার) — <span class="en">temporaryUrl($path, now()-&gt;addMinutes(15))</span> দিয়ে স্বল্পমেয়াদি সাইন্ড URL। কভার পাবলিক CDN দিয়ে, WebP-তে।</li>
+    <li>আপলোড: Laravel presigned PUT URL দেবে → লেখকের ব্রাউজার সরাসরি R2-তে আপলোড করবে। <b>বড় EPUB PHP-র ভেতর দিয়ে পাঠাবে না।</b></li>
+    <li>লোকাল ডিস্ক শুধু ডেভেলপমেন্টে; R2-র S3-সামঞ্জস্যে সমস্যা হলে fallback S3।</li>
+  </ul>
+
+  <h3 class="sub">DRM / পাইরেসি-রোধ — বাস্তবসম্মত পথ</h3>
+  <p>কোনো DRM-ই ভাঙা যায় না এমন নয়, আর হার্ড DRM (Adobe ADEPT / Readium LCP) চালাতে লাইসেন্স সার্ভার ও সার্টিফাইড রিডার লাগে, ওয়েব রিডার ভেঙে যায় — <b>MVP-তে বানাবে না</b>। তার বদলে:</p>
+  <ul class="tight">
+    <li><b>কাঁচা EPUB ফাইল কখনো সার্ভ করা হবে না</b> — অথেনটিকেটেড API দিয়ে <b>অধ্যায় অনুযায়ী স্ট্রিমিং</b> (Boitoi-র “book streaming”-এর মতো), স্বল্পমেয়াদি সাইন্ড URL-সহ।</li>
+    <li><b>Social DRM / ওয়াটারমার্ক:</b> ডাউনলোডের সময় ক্রেতার নাম/ইমেইল/অর্ডার-ID EPUB মেটাডেটা + দৃশ্যমান ex-libris পেজ ও প্রতি অধ্যায়ের ফুটারে বসানো (কিউড জবে তৈরি, user+book অনুযায়ী ক্যাশ)।</li>
+    <li><b>নিজে ছাপানোর PDF আলাদা জিনিস:</b> প্রিন্ট-লাইসেন্স কেনা মানে কাঁচা EPUB বা আসল ফাইল ডাউনলোড নয় — আলাদা করে তৈরি <b>পেজ-নম্বরসহ প্রিন্ট-রেডি PDF</b>, যার প্রতিটা পেজে ক্রেতার নাম + অর্ডার নম্বর ওয়াটারমার্ক হিসেবে থাকবে, আর লাইসেন্সে পরিষ্কার লেখা থাকবে <b>শুধু ব্যক্তিগত ব্যবহারের জন্য</b> — শেয়ার বা বিক্রি করা যাবে না। এই কারণেই এটা শুধু লেখক opt-in করা বইয়ে, প্রিমিয়াম দামে দেওয়া হবে।</li>
+    <li>পেইড বইয়ে ওয়েব রিডারে টেক্সট সিলেকশন/কপি বন্ধ, রাইট-ক্লিক/ডাউনলোড বন্ধ, ফাইল রুটে CSP + no-index।</li>
+    <li>Rate-limit + ডিভাইস সীমা (যেমন ৩টি; অপব্যবহারে প্রত্যাহার)। সাবস্ক্রিপশনের বইয়ে প্রতিটা অধ্যায় আনার সময় entitlement যাচাই — সাবস্ক্রিপশন শেষ মানে অধিকারও শেষ।</li>
+    <li>ফ্রি/পাবলিক-ডোমেইন বই ডিজাইনগতভাবেই DRM-মুক্ত।</li>
+    <li>কোনো প্রকাশক জোর দিলে পরে Readium LCP — তবে নিজে লাইসেন্স সার্ভার না বানিয়ে হোস্টেড প্রোভাইডার (যেমন LemonInk/EDRLab) নেওয়ার বাজেট রাখো।</li>
+    <li>আইনি দিক: আপলোডে অধিকার-প্রমাণ বাধ্যতামূলক, টেকডাউন পেজ প্রকাশ্য, ৪৮ ঘণ্টার মধ্যে ব্যবস্থা, অডিট লগ। Copyright Act 2023 আছে, কিন্তু প্রয়োগ দুর্বল — পরিকল্পনায় এই সত্য ধরে রাখো।</li>
+  </ul>
+
+  <h3 class="sub">ক্যাশিং, কিউ ও স্কেলিং</h3>
+  <ul class="tight">
+    <li>Redis ক্যাশ: বইয়ের বিবরণ, ক্যাটাগরি তালিকা, হোম রেল (ট্যাগভিত্তিক, প্রকাশের সময় bust); সার্চে <span class="en">Cache::remember</span> + Scout।</li>
+    <li>কিউ (Horizon + Redis): EPUB প্রসেসিং (মেটাডেটা/TOC/স্যাম্পল বের করা, ওয়াটারমার্ক, কভার কনভার্সন), ইমেইল/পুশ, পেআউট স্টেটমেন্ট, ওয়েবহুক মিলিয়ে দেখা। Database queue শুধু ডেভেলপমেন্টে চলবে।</li>
+    <li>ওয়েব নিজেই আরেকটা API-ভোক্তা, আর মোবাইল অ্যাপ একই <span class="en">/api/v1</span> + একই রিডার HTML (WebView) ব্যবহার করে — তাই এক কোডবেসেই তিন ক্লায়েন্ট।</li>
+  </ul>
+</section>
+
+<!-- ============ 6. READER ============ -->
+<section id="reader">
+  <div class="sec-head"><span class="sec-num">০৬</span><h2>রিডার প্রযুক্তি — EPUB আগে, PDF পরে</h2></div>
+  <p class="sec-sub"><b>EPUB রিফ্লোয়েবল</b> — ফন্ট/সাইজ/থিম বদলালে লেখা নিজে থেকে সাজিয়ে নেয় (Rokomari-র চেয়ারম্যান ঠিক এই যুক্তিই দেন)। PDF ফিক্সড-লেআউট — স্ক্যান করা/একাডেমিক/পরীক্ষার বইয়ে ভালো, ফোনে খারাপ। নিয়ম: লেখকের কাছে EPUB থাকলে সেটাই; PDF গ্রহণ করা হবে, PDF.js দিয়ে দেখানো হবে, তবে “ফিক্সড লেআউট — শুধু জুম” বলে চিহ্নিত থাকবে। PDF→EPUB রূপান্তর অনির্ভরযোগ্য — প্রতিশ্রুতি দেবে না।</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>লাইব্রেরি বাছাই</h3>
+      <ul>
+        <li><b>ওয়েব + মোবাইল WebView (একটাই রিডার): <span class="en">epub.js</span></b> — পরিপক্ব, CFI (বুকমার্ক/হাইলাইট/প্রগ্রেসের ঠিকানা), অ্যানোটেশন, সার্চ, থিম। MVP-র জন্য এটাই।</li>
+        <li><span class="en">foliate-js</span> — নতুন, EPUB/MOBI/KF8/FB2/CBZ + PDF.js দিয়ে পরীক্ষামূলক PDF; পুরো ফাইল মেমরিতে নেয় না। তবে continuous scroll এখনো নেই, ফিক্সড-লেআউট রেন্ডারার অসম্পূর্ণ — ধাপ ২-তে মূল্যায়ন করে দেখো।</li>
+        <li><b>PDF:</b> <span class="en">mozilla/pdf.js</span>।</li>
+        <li>নেটিভ মোবাইল রিডার আলাদা করে বানাবে না — অ্যাপ হবে <b>Flutter</b> দিয়ে (সিদ্ধান্ত চূড়ান্ত), আর Flutter-এর <span class="en">epub_view</span>-ও বাস্তবে WebView-তে epub.js-ই চালায়। একটাই রিডার HTML ওয়েব, Android, iOS — তিন জায়গায় চলবে।</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>অফলাইন পড়া</h3>
+      <ul>
+        <li><b>ওয়েব:</b> PWA + Service Worker — রিডার শেল ও ডাউনলোড করা অধ্যায় Cache Storage-এ (localStorage-তে নয়)।</li>
+        <li><b>অ্যাপ:</b> EPUB ডিভাইস-কি দিয়ে এনক্রিপ্ট করে অ্যাপের প্রাইভেট স্টোরেজে (Downloads ফোল্ডারে কখনো নয়); প্রগ্রেস/হাইলাইট লোকাল SQLite-তে, ইন্টারনেট ফিরলে সিঙ্ক (CFI অনুযায়ী last-write-wins, সার্ভার টাইমস্ট্যাম্পসহ)।</li>
+        <li>“Download for offline” শুধু কেনা/সাবস্ক্রাইব করা বইয়ে; ফ্রি বই সবসময় ডাউনলোডযোগ্য। কম স্টোরেজের ফোনে অফলাইন বইয়ের সীমা (যেমন ২০টি) আর ডাউনলোডের আগে সাইজ দেখানো।</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub">বাংলা ফন্ট — যুক্তাক্ষরই আসল পরীক্ষা</h3>
+  <ul class="tight">
+    <li>পড়ার জন্য <b>Noto Serif Bengali</b>, UI-র জন্য <b>Noto Sans Bengali</b> — SIL Open Font License, বাণিজ্যিক ব্যবহারে ফ্রি। পছন্দ হিসেবে আরও <b>Hind Siliguri</b> আর <b>SolaimanLipi / Siyam Rupali</b> — Boitoi-র ফন্ট-পছন্দ ব্যবহারকারীদের প্রশংসিত ফিচার, এটা কপি করো।</li>
+    <li>ফন্ট subset করে (woff2, শুধু বাংলা + ল্যাটিন) নিজে হোস্ট করো — ধীর ডেটায় রানটাইমে Google Fonts লোড করা যাবে না।</li>
+    <li>সস্তা Android WebView-তে <b>যুক্তাক্ষর</b> ঠিকমতো আসে কিনা পরীক্ষা করা বাধ্যতামূলক — ভাঙা যুক্তাক্ষরই বাংলায় পাঠযোগ্যতার ১ নম্বর বাগ।</li>
+  </ul>
+
+  <h3 class="sub">রিডার সেটিংস (MVP)</h3>
+  <p>ফন্ট ফ্যামিলি (৩–৪টি বাংলা + ১টি ইংরেজি সেরিফ), সাইজ (৫ ধাপ), লাইন-হাইট, মার্জিন, নাইট/সেপিয়া/পেপার/সাদা থিম, ব্রাইটনেস স্লাইডার, পেজিনেটেড বনাম স্ক্রল, TOC ড্রয়ার, বইয়ের ভেতরে সার্চ, বুকমার্ক, হাইলাইট (৪ রঙ) + নোট, অভিধান, প্রগ্রেস বার + % + অধ্যায়, “অধ্যায় শেষ হতে বাকি সময়”, ট্যাপ জোন, <b>পেজ নম্বর</b>। সিঙ্ক: অধ্যায় বদলালে + প্রতি ৩০ সেকেন্ডে (throttle করে, অফলাইনে কিউতে) প্রগ্রেস সেভ; হাইলাইট/বুকমার্ক CFI দিয়ে বাঁধা সার্ভার রেকর্ড — এটাই Boitoi-র হারিয়ে যাওয়া হাইলাইটের সমাধান।</p>
+</section>
+
+<!-- ============ 7. PAYMENTS ============ -->
+<section id="payments">
+  <div class="sec-head"><span class="sec-num">০৭</span><h2>পেমেন্ট — বাংলাদেশের বাস্তবতা</h2></div>
+  <p class="sec-sub"><b>লঞ্চে ম্যানুয়াল পেমেন্ট, ধাপ ২-তে SSLCommerz।</b> লঞ্চে ব্যবহারকারী বিকাশ/নগদ নম্বরে টাকা পাঠিয়ে TrxID জমা দেবে, অ্যাডমিন যাচাই করে অর্ডার/LearnVow Premium চালু করবে — গেটওয়ের কাগজপত্র ও সেটআপ ফি ছাড়াই শুরু করা যাবে। ধাপ ২-তে SSLCommerz যোগ হবে: এক ইন্টিগ্রেশনেই বিকাশ, নগদ, রকেট, Visa/Mastercard/Amex আর ইন্টারনেট ব্যাংকিং। ভলিউম বাড়লে খরচ কমাতে সরাসরি বিকাশ ও নগদ যোগ করবে।</p>
+
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead><tr><th>গেটওয়ে</th><th>ফি</th><th>সেটআপ</th><th>কী কী মেলে</th><th>কখন</th></tr></thead>
+      <tbody>
+        <tr><td><b>ম্যানুয়াল (বিকাশ/নগদ নম্বরে)</b></td><td>গেটওয়ে ফি নেই — খরচটা অ্যাডমিনের যাচাইয়ের সময়</td><td>৳০ — শুধু নম্বর থাকলেই চলে</td><td>ব্যবহারকারী টাকা পাঠিয়ে TrxID জমা দেয়; অ্যাডমিন যাচাই করে চালু করে</td><td><span class="yes">লঞ্চে — ধাপ ১</span></td></tr>
+        <tr><td><b>SSLCommerz</b></td><td>২.০–৩.০% (সাধারণত ~২.৫%, Amex ৩.৫%)</td><td>~৳২৫,৫০০ এককালীন, ফেরতযোগ্য নয়</td><td>বিকাশ, নগদ, রকেট, কার্ড, নেট ব্যাংকিং</td><td><span class="mid">ধাপ ২</span> — ম্যানুয়াল পেমেন্ট চালু হওয়ার পর</td></tr>
+        <tr><td><b>বিকাশ (সরাসরি)</b></td><td>১.৫–১.৮৫%</td><td>ফ্রি–কম (মার্চেন্ট)</td><td>শুধু বিকাশ</td><td>ধাপ ২, ভলিউমে</td></tr>
+        <tr><td><b>নগদ (সরাসরি)</b></td><td>~১.০–১.৫%</td><td>ফ্রি–কম</td><td>শুধু নগদ</td><td>ধাপ ২, ভলিউমে</td></tr>
+        <tr><td><b>aamarPay</b></td><td>কার্ড ২.৫৫–৩.২৫%, MFS ১.৮৫–২.১%</td><td>৳৪,০০০–১৫,০০০</td><td>কার্ড, বিকাশ, রকেট</td><td>বিকল্প (সবচেয়ে সস্তা টিয়ার শুধু শিক্ষা খাতে)</td></tr>
+        <tr><td><b>ShurjoPay</b></td><td>~২–২.৫%</td><td>~৳১০,০০০</td><td>কার্ড, MFS</td><td>বিকল্প / ব্যাকআপ</td></tr>
+        <tr><td><b>Stripe / PayPal</b></td><td>২.৯% + fixed</td><td>—</td><td>আন্তর্জাতিক কার্ড</td><td><span class="no">বাংলাদেশি সত্তায় নয়</span> — বিদেশি সত্তা লাগে; শুধু প্রবাসী, ধাপ ৩</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:10px">ফিগুলো পরিসর — উৎসভেদে ০.২–০.৫ শতাংশ পয়েন্ট পার্থক্য আছে। বাজেটের আগে <b>লিখিত কোট</b> নেবে। SSLCommerz: settlement T+2 থেকে T+3, মার্চেন্ট যাচাইয়ের (ট্রেড লাইসেন্স, TIN, ব্যাংক অ্যাকাউন্ট — ৩–১০ কর্মদিবস) পর সেটআপে ৩–৫ দিন। কোম্পানি হবে <b>প্রাইভেট লিমিটেড</b> (সিদ্ধান্ত চূড়ান্ত) — এই কাগজপত্র কোম্পানির নামেই হবে এবং ধাপ ২-তে গেটওয়ে অনবোর্ডিংয়ের আগে তৈরি থাকতে হবে; লঞ্চ ম্যানুয়াল পেমেন্টে বলে এই কাগজপত্র লঞ্চ আটকাবে না। সরাসরি বিকাশ/নগদে সাশ্রয় মাসে ৳১–২ লাখ ভলিউমে ~০.৭–১.০ শতাংশ পয়েন্ট — MVP-র প্রথম সপ্তাহে দুটোই একসাথে করতে যেয়ো না। সূত্র: geekssort.com (সরাসরি দেখা), deshistartup.com, developer.bka.sh।</p>
+
+  <h3 class="sub">ওয়ালেট মডেল</h3>
+  <p>ওয়ালেট মানে Laravel-এ একটা <b>লেজার</b>, লাইসেন্সপ্রাপ্ত MFS নয় — নিয়ন্ত্রকদের কাছে “ওয়ালেট” বলার আগে আইনি পরামর্শ নেবে; প্রোডাক্টে এটা “অ্যাকাউন্ট ব্যালেন্স / ক্রেডিট”। নির্দিষ্ট অঙ্কে টপ-আপ (৳৫০/১০০/২০০/৫০০) — লঞ্চে ম্যানুয়াল (টাকা পাঠিয়ে TrxID জমা, অ্যাডমিন যাচাইয়ের পর ব্যালেন্স যোগ), ধাপ ২ থেকে SSLCommerz দিয়ে অটো; ব্যালেন্স থেকে বই কেনা ১-ট্যাপে, গেটওয়ে রিডাইরেক্ট ছাড়াই — এতে কনভার্সন বাড়ে। সাবস্ক্রিপশন নবায়ন ব্যালেন্স থেকে অটো, না হলে ম্যানুয়াল পেমেন্ট / গেটওয়ে (ধাপ ২ থেকে); ব্যবহারকারীকে ক্যাশ-আউট নয়, শুধু মূল পদ্ধতিতে রিফান্ড। ন্যূনতম টপ-আপ ও মেয়াদ শর্তাবলিতে লিখে রাখো।</p>
+
+  <div class="warn"><b>সাবস্ক্রিপশন বিলিংয়ের সত্য:</b> বিকাশ/নগদে Stripe-এর মতো recurring-charge API নেই — প্রতিটা নবায়ন হয় <b>নতুন চেকআউট</b> (ব্যবহারকারীর অনুমোদনসহ) অথবা <b>ওয়ালেট ব্যালেন্স থেকে কাটা</b> (ব্যালেন্স যথেষ্ট থাকলে ও ব্যবহারকারী সম্মতি দিয়ে থাকলে)। বাস্তবায়ন: <span class="en">subscriptions</span>-এ <span class="en">ends_at</span>; প্রতিদিনের কিউড জব — (ক) সম্মতি থাকলে ওয়ালেট থেকে কাটবে, (খ) না হলে “এখনই নবায়ন করো” ইমেইল/পুশ + ৩ দিনের গ্রেস, (গ) গ্রেস শেষে ফ্রি-তে নামিয়ে দেবে। লঞ্চে (ম্যানুয়াল পেমেন্টে) নবায়ন মানে ব্যবহারকারী আবার টাকা পাঠিয়ে TrxID জমা দেবে আর অ্যাডমিন যাচাই করে মেয়াদ বাড়াবে — তাই মেয়াদ শেষের ৩ দিন/১ দিন আগের রিমাইন্ডার (বিভাগ ০২) এই সময়ে আরও জরুরি। বিকাশ Tokenized <b>Agreement</b> (একবার সম্মতি, তারপর শুধু PIN) নবায়ন ১-ট্যাপ করতে পারে — ধাপ ২-তে মূল্যায়ন করো, MVP-তে এর ওপর নির্ভর কোরো না। PIN বা গেটওয়ের গোপন তথ্য কখনো সংরক্ষণ করা যাবে না।</div>
+
+  <h3 class="sub">প্রিন্টের দাম কীভাবে তৈরি হবে</h3>
+  <p>প্রিন্টের দাম ইবুকের দাম নয় — চারটি অংশ যোগ করে তৈরি: <b>ছাপার খরচ + ডেলিভারি + লেখকের ভাগ + প্ল্যাটফর্মের ভাগ</b>। বাংলাদেশ POD-তে পেমেন্ট লঞ্চের ধাঁচে ম্যানুয়াল অথবা ক্যাশ অন ডেলিভারিতে চলবে (গেটওয়ে এলে SSLCommerz-ও), অর্ডারের সময়েই পুরো দাম পরিষ্কার দেখাতে হবে। আন্তর্জাতিক POD আর ওয়াটারমার্ক PDF-এর পেমেন্ট আসবে ধাপ ৪-তে Stripe/Paddle দিয়ে (বিদেশি সত্তা লাগবে — নিচের টেবিলে যেমন বলা আছে); তার আগে প্রবাসী অর্ডারের জন্য আন্তর্জাতিক কার্ডের পথ খোলা যাবে না। প্রিন্ট-PDF-এর দাম ইবুকের চেয়ে বেশি রাখা হবে, কারণ ফাইল একবার হাতে গেলে নিয়ন্ত্রণ কমে যায়।</p>
+
+  <h3 class="sub">লেখকের পেআউট</h3>
+  <p>মাসিক চক্র, ন্যূনতম পেআউট (যেমন ৳৫০০–১,০০০); লেখক অনুরোধ করে → অ্যাডমিন অনুমোদন করে → <b>বিকাশ ডিসবার্সমেন্ট</b> (MVP-তে ম্যানুয়াল: CSV এক্সপোর্ট, বিকাশ অ্যাপে পরিশোধ, রেফারেন্স আপলোড) বা বড় অঙ্কে ব্যাংক ট্রান্সফার (BEFTN/RTGS)। <b>ভাগটা চূড়ান্ত ও প্রকাশ্য:</b> গেটওয়ে ফি বাদে <b>নেটের ৮০% লেখককে</b> (সিদ্ধান্ত চূড়ান্ত — মানদণ্ড KDP-র ৭০%-এর চেয়েও বেশি) — এই হারটাই <span class="en">/authors</span> (LearnVow Author Studio) পেজে বড় করে লেখা থাকবে; Boitoi/Rokomari তাদেরটা প্রকাশ করে না, এটাই আস্থার ফাঁক। বিকাশ ক্যাশ-আউট ফি কে দেবে, তা লেখক-চুক্তিতে স্পষ্ট থাকবে।</p>
+</section>
+
+<!-- ============ 8. UX ============ -->
+<section id="ux">
+  <div class="sec-head"><span class="sec-num">০৮</span><h2>বাংলাদেশের জন্য UI/UX — সবার জন্য সহজ</h2></div>
+  <p class="sec-sub">BBS ICT Survey 2025–26 অনুযায়ী ৮৯.৬% মানুষ মোবাইল ফোন ব্যবহার করে, ৭৫.১% পরিবারে স্মার্টফোন আছে — কিন্তু কম্পিউটার ব্যবহার করে মাত্র ১১.৮%। অর্থাৎ <b>মোবাইল-মাত্র, শেয়ার-করা ফোন, মাঝে মাঝে ডেটা</b> — এটাই স্বাভাবিক ব্যবহারকারী; ডেস্কটপ ব্যতিক্রম। 4G কভারেজ ৯৯%+ হলেও ব্যবহার ও ডেটার সামর্থ্য পিছিয়ে — ফাঁকটার জন্য ডিজাইন করো, কভারেজ ম্যাপের জন্য নয়।</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>ভাষা ও অনবোর্ডিং</h3>
+      <ul>
+        <li><b>পূর্ণ বাংলা সংস্করণ</b> — অনুবাদ করা ইংরেজি নয়: বাংলা ও English দুটোই প্রথম-শ্রেণির UI, ভাষা বদলের টগল হেডার/ফুটারে সবসময় দৃশ্যমান। IP দিয়ে জোর করে ভাষা বদলানো হবে না — ব্যবহারকারীর বাছাই-ই চূড়ান্ত (নিয়মগুলো বিভাগ ১২-তে)। বাংলা সংখ্যার অপশন, বানানের ভিন্নতা মেনে নেওয়া বাংলা সার্চ, ধাপ ২-তে বাংলা ভয়েস সার্চ। ইংরেজি জার্গন এড়াও — বাংলায় “subscription” না লিখে “সাবস্ক্রিপশন / মাসিক প্যাক”।</li>
+        <li><b>ফোন নম্বর + OTP লগইন</b> — মনে রাখার পাসওয়ার্ড নেই; বিকল্প হিসেবে Google লগইন।</li>
+        <li><b>অ্যাকাউন্ট ছাড়াই</b> ঘোরা ও স্যাম্পল পড়া; প্রথম পড়ার আগে ইমেইল যাচাইয়ের দেয়াল নয়।</li>
+        <li>৩ ধাপের প্রথম অভিজ্ঞতা: “৩টি আগ্রহ বেছে নাও → ফ্রি বই পাও → পড়া শুরু করো”।</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>সস্তা ফোন ও ধীর ডেটা</h3>
+      <ul>
+        <li>Android 7.0+ টার্গেট (Boitoi-র ন্যূনতম), অ্যাপ <b>৩০ MB-এর নিচে</b> (Boitoi 31.5 MB, SheiBoi 12 MB)।</li>
+        <li>WebP কভার ৩ সাইজে, lazy-load; অটো-প্লে ভিডিও নয়, ভারী অ্যানিমেশন নয়; 2 GB RAM-এ চলবে; ৳৮,০০০–১২,০০০ দামের ফোনে টেস্ট — ফ্ল্যাগশিপে নয়।</li>
+        <li>ওয়েবে প্রাথমিক পেজ ১ MB-এর নিচে; UI-তে সিস্টেম ফন্ট, subset করা বাংলা ওয়েবফন্ট।</li>
+        <li>পুরো বই না নামিয়ে <b>অধ্যায় স্ট্রিমিং</b>; “শুধু WiFi-তে ডাউনলোড” টগল; ডেটা-সেভার মোড; সংযোগ ছিন্ন হলে resume; ডাউনলোডের আগে “সাইজ: ২.১ MB” লেবেল।</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>প্রথমবারের ও কম-সাক্ষর ব্যবহারকারী</h3>
+      <ul>
+        <li>বড় ট্যাপ টার্গেট (48dp), আইকনের পাশে সবসময় লেখা লেবেল — শুধু আইকন নয়।</li>
+        <li>প্রতি স্ক্রিনে একটাই প্রধান কাজ; প্রগ্রেস মানুষের ভাষায়: “তুমি ১৮০ পৃষ্ঠার ১২ নম্বর পৃষ্ঠায় আছো”।</li>
+        <li>কম সাক্ষরতার জন্য অডিওবুক / পড়ে শোনানোর অপশন; ধাপ ২-তে বাংলা TTS।</li>
+        <li>বাংলায় সাহায্য, স্ক্রিনশটসহ; শুধু ইমেইল নয় — <b>WhatsApp সাপোর্ট</b> লিংক।</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>অ্যাক্সেসিবিলিটি ও আস্থা</h3>
+      <ul>
+        <li>ন্যূনতম 16sp বডি টেক্সট, AA কনট্রাস্ট, বাংলায় স্ক্রিন-রিডার লেবেল, অর্থ বোঝাতে শুধু রঙ নয়, ডিসলেক্সিয়া-বান্ধব স্পেসিং অপশন।</li>
+        <li>৳-তে দাম, লুকানো ফি নেই; চেকআউটে বিকাশ/নগদের লোগো; সহজ বাংলায় “৭ দিনে রিফান্ড”।</li>
+        <li>প্রতিটা বইয়ে লেখক/প্রকাশকের নাম ও অধিকারের নোট; ডার্ক প্যাটার্ন নয় — সাবস্ক্রিপশনের বাক্স আগে থেকে টিক দেওয়া থাকবে না।</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. COST ============ -->
+<section id="cost">
+  <div class="sec-head"><span class="sec-num">০৯</span><h2>খরচ ও অপ্টিমাইজেশন — সস্তায় টেকসই</h2></div>
+  <p class="sec-sub"><b>শুরুতে একটাই VPS</b> — shared hosting নয় (queue/Redis/Meilisearch চলবে না, বিকাশের IP-whitelist-ও আটকে যাবে), AWS-ও নয়। Hetzner CX23 €৫.৪৯–৫.৯৯/মাস (2 vCPU, 4 GB, 40 GB NVMe) অথবা Contabo ~$৪.৯৫–৫.২৮/মাস (RAM বেশি, তবে Hetzner দ্রুততর ও নির্ভরযোগ্য; Hetzner জুন ২০২৬-এ দাম বাড়িয়েছে, CX23 মাঝে মাঝে পাওয়া যায় না)। নিরাপদ fallback DigitalOcean $৬/মাস (1 GB) / $১২ (2 GB)। প্রথম দিন থেকেই সামনে ফ্রি Cloudflare (CDN + DNS + DDoS)। BD-র সবচেয়ে কাছের রিজিয়ন সিঙ্গাপুর — EU সার্ভারে latency বাড়ে।</p>
+
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead><tr><th>স্কেল</th><th>ইনফ্রা</th><th>যা যা চলবে</th><th>আনুমানিক / মাস</th></tr></thead>
+      <tbody>
+        <tr><td><b>ছোট — MVP</b><br><span class="note">&lt;১,০০০ ব্যবহারকারী, &lt;৫০০ বই</span></td><td>১× VPS €৬ + R2 ফ্রি টিয়ার + Cloudflare ফ্রি + ডোমেইন ~$১২/বছর</td><td>শুধু ওয়েব, অ্যাপ নেই</td><td><b>$৬–১২ (~৳৭০০–১,৫০০)</b> — SSLCommerz সেটআপের এককালীন ৳২৫,৫০০ খরচটা ধাপ ২-তে, লঞ্চে নয় (লঞ্চে ম্যানুয়াল পেমেন্ট)</td></tr>
+        <tr><td><b>মাঝারি</b><br><span class="note">৫–২০ হাজার ব্যবহারকারী, অ্যাপ চালু, ২–৫ হাজার বই</span></td><td>VPS €১২–২৪ (4–8 GB) + R2 $২–১০ + VPS-এই Meilisearch + FCM ফ্রি + ইমেইল $৫–১৫</td><td>ওয়েব + Android, পুশ, সার্চ</td><td><b>$২৫–৬০ (~৳৩,০০০–৭,৫০০)</b></td></tr>
+        <tr><td><b>বড়</b><br><span class="note">৫০ হাজার+ ব্যবহারকারী, ১০ হাজার+ বই, অডিওবুক</span></td><td>২× VPS অথবা অ্যাপ + DB আলাদা VPS €৩০–৬০ + R2 $১৫–৪০ + প্রয়োজনে CDN পেইড টিয়ার + মনিটরিং</td><td>আলাদা DB, Horizon ওয়ার্কার, স্টেজিং</td><td><b>$৮০–২০০ (~৳১০,০০০–২৫,০০০)</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:10px">সব অঙ্ক <b>আনুমানিক</b> (সেপ্টেম্বর–নভেম্বর ২০২৬-এর দাম, VAT ছাড়া; গেটওয়ের % ও বেতন বাদে) — পরিশোধের আগে প্রোভাইডারের পেজে যাচাই করে নেবে। মূল সত্য: যেকোনো স্কেলেই গেটওয়ে ফি (GMV-র ২–৩%) আর লেখকের ভাগ (নেটের <b>৮০%</b> — চূড়ান্ত সিদ্ধান্ত) ইনফ্রা খরচের চেয়ে অনেক বড় — <b>খরচের সমস্যা ইনফ্রা নয়, পেমেন্ট + লেখকের ভাগ</b>। একা বানানোর সিদ্ধান্তে টিমের বেতন শূন্য, তবে সময়ের পুরো চাপটা তোমার একার ওপর।</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>অপ্টিমাইজেশন — যা করবে</h3>
+      <ul>
+        <li>স্টোরেজ R2-তে — EPUB কখনো VPS ডিস্ক থেকে সার্ভ করা নয়।</li>
+        <li>Spatie Media Library দিয়ে কভার WebP, ৩ সাইজে, lazy-load।</li>
+        <li>শুরুতে MySQL ও Redis একই VPS-এ; CPU চাপে পড়লেই শুধু managed DB / আলাদা Redis।</li>
+        <li>ধাপ ২-তে Meilisearch একই VPS-এ (512 MB) — Algolia-র বিল এখনই নয়।</li>
+        <li>Spatie Backup দিয়ে R2-তে ব্যাকআপ (প্রতিদিন DB, সাপ্তাহিক ফাইল), মাসে একবার restore পরীক্ষা — off-site ব্যাকআপ ঐচ্ছিক নয়।</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>শুরুতে যেখানে টাকা খরচ করবে না</h3>
+      <ul>
+        <li>AWS (egress + managed সার্ভিসের বিল), Algolia, পেইড মনিটরিং (লোকালে Telescope + ফ্রি UptimeRobot যথেষ্ট)</li>
+        <li>কোনো ডেভেলপার টিমই নয় — তুমি একা বানাবে; অ্যাপও একটাই Flutter কোডবেসে, তাও ওয়েব প্রমাণিত হওয়ার পর</li>
+        <li>হার্ড DRM/LCP, নিজস্ব CMS (Filament-ই যথেষ্ট), অফিস</li>
+        <li>রিটেনশন প্রমাণ হওয়ার আগে পেইড বিজ্ঞাপন — আগে organic: Facebook গ্রুপ, লেখকদের চ্যানেল, SEO</li>
+        <li>অডিওবুক স্টুডিও — শুরুতে লেখকের আপলোড করা অডিও / TTS</li>
+        <li>মাল্টি-রিজিয়ন হোস্টিং</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. WIN ============ -->
+<section id="win">
+  <div class="sec-head"><span class="sec-num">১০</span><h2>প্রতিযোগীদের থেকে ভালো কী দেবে — ৮টি পার্থক্য</h2></div>
+  <p class="sec-sub">শুধু দামে জেতা যায় না — ফ্রি PDF-এর কাছে দামের প্রতিযোগিতা হেরে যাওয়া লড়াই। এই আটটি পার্থক্যের প্রতিটাই প্রতিযোগীদের প্রমাণিত দুর্বলতা থেকে নেওয়া।</p>
+  <div class="diff-list">
+    <div class="diff"><h3>কাজ করা বাংলা সার্চ</h3><p>Boitoi-র বিরুদ্ধে ১ নম্বর অভিযোগ। টাইপো-সহনশীল, লিপ্যন্তর-সচেতন (“Humayun Ahmed” = “হুমায়ূন আহমেদ”), লেখক/শিরোনামে fuzzy match, “did you mean”, বইয়ের ভেতরের লেখায় সার্চ। এটাকে প্রধান ফিচার হিসেবে তুলে ধরো, লঞ্চের আগে ১০০টি বাস্তব কোয়েরি দিয়ে পরীক্ষা করো।</p></div>
+    <div class="diff"><h3>সত্যিকারের সিঙ্ক</h3><p>প্রগ্রেস, বুকমার্ক, হাইলাইট, নোট — ওয়েব/Android/iOS-এ প্রথম দিন থেকে, CFI দিয়ে বাঁধা। Boitoi ব্যবহারকারীরা রিস্টোরে হাইলাইট হারানোর কথা সরাসরি লিখেছে।</p></div>
+    <div class="diff"><h3>খোলা ও স্বচ্ছ সেলফ-পাবলিশিং</h3><p>আয়ের ভাগ প্রকাশ্যে — <b>লেখক ৮০%</b> (গেটওয়ে ফি বাদে নেটের; KDP-র ৭০%-এর চেয়েও বেশি, সিদ্ধান্ত চূড়ান্ত), পেআউটের তারিখ প্রকাশ্যে, রিয়েল-টাইম বিক্রি/পড়ার হিসাব, এক্সক্লুসিভিটির ফাঁদ নয় (KDP Select-এর ৯০ দিনের লক-ইনের বিপরীত), ৪৮ ঘণ্টায় রিভিউয়ের প্রতিশ্রুতি। Boitoi অপ্রকাশিত কমিশন নেয়; Rokomari প্রকাশক-গেটেড।</p></div>
+    <div class="diff"><h3>প্রথম দিন থেকেই আসল সাবস্ক্রিপশন</h3><p>Boitoi-তে নেই (ব্যবহারকারী চায়), Rokomari-রটা ২০২৩-এ শুধু পরিকল্পনা ছিল। <b>LearnVow Premium — মাসে ৳৯৯</b>, ৭ দিন ট্রায়াল, সহজে বাতিল, সাবস্ক্রাইবার = বিজ্ঞাপনমুক্ত।</p></div>
+    <div class="diff"><h3>অবহেলিত কনটেন্ট, আরেকটা উপন্যাস নয়</h3><p>পরীক্ষা-প্রস্তুতি (BCS, মেডিকেল, বিশ্ববিদ্যালয় ভর্তি, IELTS), ইসলামি (কুরআন, তাফসির, সিরাহ — পণ্ডিত পর্যালোচনাসহ), ব্যবহারিক (ফ্রিল্যান্সিং, কৃষি, স্বাস্থ্য, প্যারেন্টিং), শিশুদের বাংলা, আর যত্নে তৈরি পাবলিক-ডোমেইন ক্লাসিক (প্রুফরিড করা আসল EPUB, স্ক্যান PDF নয়)। ফ্রি PDF-এর প্রতিযোগিতা মানে-এর দিক থেকে এখানেই সবচেয়ে দুর্বল।</p></div>
+    <div class="diff"><h3>প্রবাসী পাঠক — আলাদা সেগমেন্ট</h3><p>USD দাম, আন্তর্জাতিক কার্ড (ধাপ ৩, Stripe/Paddle), উপসাগর/মার্কিন/যুক্তরাজ্যের প্রবাসীদের জন্য বাংলা বই। Rokomari-র চেয়ারম্যান নিজে এই যন্ত্রণার কথা বলেছেন — ছাপা বই পাঠানোর খরচ বইয়ের দামের কয়েক গুণ।</p></div>
+    <div class="diff"><h3>মাপা যায় এমন ভালো রিডার</h3><p>পেজ নম্বর (Boitoi-তে নেই, ব্যবহারকারী উদ্ধৃতির জন্য চায়), ঠিকঠাক যুক্তাক্ষর, ৪টি ফন্ট, ভার্টিক্যাল স্ক্রল অপশন (Boighor ব্যবহারকারী চায়), অভিধান, পড়ে শোনানো।</p></div>
+    <div class="diff"><h3>বাংলায় আস্থা ও সেবা</h3><p>WhatsApp সাপোর্ট, বাংলায় হেল্প, স্পষ্ট রিফান্ড, ৪৮ ঘণ্টায় টেকডাউন, ভুয়া “অফলাইন” এরর নয় — প্রতিটা রিলিজের আগে সস্তা ফোন ও অস্থির নেটওয়ার্কে QA। প্রতিযোগীরা রিগ্রেশন পাঠায়, যাতে ডাউনলোড/পড়াই ভেঙে যায়।</p></div>
+  </div>
+</section>
+
+<!-- ============ 11. PRINT ============ -->
+<section id="print">
+  <div class="sec-head"><span class="sec-num">১১</span><h2>প্রিন্ট — দুটো পথ</h2></div>
+  <p class="sec-sub">সব বইয়ে প্রিন্ট থাকবে না। <strong>শুধু লেখক অনুমতি (opt-in) দিলে</strong> সেই বইয়ের পেজে প্রিন্ট অপশন দেখাবে — লেখক নিজে <span class="en">/author/books/{id}/print-settings</span> থেকে প্রতিটা পথ আলাদা করে চালু বা বন্ধ করতে পারবে। পাঠক নিজে বাড়িতে ইবুক প্রিন্ট করার কোনো সাধারণ অপশন থাকবে না, কারণ তাহলে ফাইল ছড়িয়ে যাবে। ফ্রি পাবলিক-ডোমেইন বই অবশ্য এমনিতেই ডাউনলোড করে ছাপানো যাবে।</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <span class="phase-tag p-should">পথ ১ · Should-have · ধাপ ২</span>
+      <h3>বাংলাদেশে প্রিন্ট-অন-ডিমান্ড</h3>
+      <ul>
+        <li>পাঠক বইয়ের পেজে <b>“প্রিন্ট কপি অর্ডার”</b> করবে — আগে থেকে ছেপে রাখা বা স্টক রাখার দরকার নেই</li>
+        <li>অর্ডারের পর <b>দেশি (স্থানীয়) পার্টনার প্রেস</b> — প্রিন্ট পার্টনার দেশিই হবে, সিদ্ধান্ত চূড়ান্ত — <b>এক কপি ছেপে</b> কুরিয়ারে পাঠিয়ে দেবে, ডেলিভারি <b>৩–৫ দিনে</b></li>
+        <li>দাম = <b>ছাপার খরচ + ডেলিভারি + লেখকের ভাগ + প্ল্যাটফর্মের ভাগ</b> — চেকআউটে সব ভাগ পরিষ্কার দেখাবে</li>
+        <li>পেমেন্ট ম্যানুয়াল অথবা <b>ক্যাশ অন ডেলিভারি</b> (গেটওয়ে এলে SSLCommerz-ও)</li>
+        <li>অ্যাডমিন প্যানেল থেকে অর্ডার প্রেসে পাঠানো, ছাপা ও কুরিয়ারের অবস্থা সামলানো হবে</li>
+        <li>কেন এখনই নয়, ধাপ ২-তে: আগে কিছু বই ভালো বিক্রি হতে শুরু করুক, তারপর প্রেস-পার্টনার ও ছাপার মান যাচাই করে চালু করা যাবে</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="phase-tag p-nice">পথ ২ · Nice-to-have · ধাপ ৪</span>
+      <h3>প্রবাসীদের জন্য — দুটো বিকল্প</h3>
+      <ul>
+        <li><b>ক) আন্তর্জাতিক প্রিন্ট-অন-ডিমান্ড (বেশি নিরাপদ):</b> Amazon KDP / IngramSpark-ধরনের পার্টনার ওই দেশেই বই ছেপে ক্রেতার ঠিকানায় পাঠিয়ে দেবে। <b>ফাইল তোমার হাত থেকে বের হবে না</b>, ছাপার মানও ভালো হবে — এটাই প্রবাসীদের জন্য প্রধান সুপারিশ</li>
+        <li><b>খ) নিজে ছাপানোর লাইসেন্স (প্রিমিয়াম — সিদ্ধান্ত চূড়ান্ত):</b> কেউ চাইলে বেশি দামে কিনে ডাউনলোড করে নিজে ছাপাতে পারবে। ডাউনলোডযোগ্য <b>প্রিন্ট-রেডি PDF</b> বিক্রি হবে, দাম ইবুকের চেয়ে বেশি</li>
+        <li>PDF-তে ক্রেতার <b>নাম + অর্ডার নম্বর ওয়াটারমার্ক</b> হিসেবে প্রতিটা পেজে থাকবে, পেজ নম্বরসহ তৈরি হবে</li>
+        <li>লাইসেন্সে পরিষ্কার শর্ত: <b>শুধু নিজের ব্যবহারের জন্য</b> ছাপানো যাবে — শেয়ার বা বিক্রি করা যাবে না</li>
+        <li>পাইরেসির ঝুঁকি এই পথে সবচেয়ে বেশি, তাই শুধু লেখক opt-in করা <b>জনপ্রিয় বইয়ে প্রিমিয়াম অপশন</b> হিসেবে দেওয়া হবে, সব বইয়ে নয়</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="warn"><b>এক লাইনে নিয়ম:</b> প্রিন্ট মানেই ফাইল ছেড়ে দেওয়া নয়। বাংলাদেশে ফাইল প্রেস পর্যন্তই যায়, পাঠকের হাতে যায় শুধু ছাপা বই; বিদেশে হয় পার্টনার ছেপে পাঠায়, নয়তো ওয়াটারমার্কসহ লাইসেন্সকৃত PDF — কাঁচা EPUB কখনোই নয়।</div>
+</section>
+
+<!-- ============ 12. LANGUAGE & INTERNATIONAL ============ -->
+<section id="language">
+  <div class="sec-head"><span class="sec-num">১২</span><h2>ভাষা ও আন্তর্জাতিক লঞ্চ — IP দিয়ে ভাষা নয়</h2></div>
+  <p class="sec-sub">LearnVow পরে আন্তর্জাতিক বাজারে যাবে — দেশি লেখকের পাশাপাশি বিদেশি লেখকও বই প্রকাশ করবে। প্রশ্ন ছিল: IP অনুযায়ী ভাষা/ডিজাইন বদলাবে, নাকি default English থাকবে? পুরো প্ল্যান আবার যাচাই করে সিদ্ধান্ত: <strong>দুটোর কোনোটাই একা নয় — হাইব্রিড মডেল। IP কখনো ভাষা ঠিক করবে না; root-এ English হবে fallback, পাশাপাশি থাকবে পূর্ণ বাংলা সংস্করণ, আর ব্যবহারকারী নিজে যে ভাষা বেছে নেবে সেটাই সবসময় জিতবে।</strong> ডিজাইনও দেশ অনুযায়ী আলাদা হবে না — একটাই ডিজাইন সিস্টেম সারা বিশ্বে, শুধু ভাষা ও কনটেন্ট বদলাবে।</p>
+
+  <h3 class="sub">তিনটি বিকল্প পাশাপাশি</h3>
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead><tr><th>বিকল্প</th><th>কীভাবে কাজ করে</th><th>সমস্যা / সুবিধা</th><th>রায়</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>ক) IP দিয়ে অটো ভাষা</b></td>
+          <td>বাংলাদেশি IP = বাংলা, বিদেশি IP = English — সাইট নিজে থেকে বদলে যায়</td>
+          <td><span class="no">প্রবাসী বাঙালি</span> লন্ডন/দুবাই থেকে ঢুকলেই English দেখবে, অথচ সে বাংলাই পড়তে এসেছে — সবচেয়ে মূল্যবান সেগমেন্টটাই হারাবে। VPN, ভ্রমণ, কর্পোরেট নেটওয়ার্ক, শেয়ার করা IP-তে ভুল দেশ ধরা পড়ে। ব্যবহারকারী নিজে বদলালেও অনেক সাইট আবার IP দিয়ে ফেরত নিয়ে যায় — আস্থা নষ্ট হয়</td>
+          <td><span class="no">বাতিল</span> — IP শুধু ইঙ্গিত হিসেবে চলবে, সিদ্ধান্ত হিসেবে নয়</td>
+        </tr>
+        <tr>
+          <td><b>খ) শুধু default English</b></td>
+          <td>সবার জন্য একটাই English সাইট, বাংলা সংস্করণ নেই বা গৌণ</td>
+          <td>আন্তর্জাতিকভাবে সহজ, কিন্তু <span class="no">প্রথম বাজার বাংলাদেশই ক্ষতিগ্রস্ত হয়</span> — এই প্ল্যানের মূল পাঠক বাংলা UI-তেই স্বচ্ছন্দ (বিভাগ ০৮)। বাংলা সংস্করণ পরে “অনুবাদ” হিসেবে যোগ করলে দুর্বল ও অসম্পূর্ণ থেকে যায়</td>
+          <td><span class="mid">আংশিক</span> — English root-এর fallback হবে, একমাত্র ভাষা নয়</td>
+        </tr>
+        <tr>
+          <td><b>গ) হাইব্রিড — সুপারিশকৃত</b></td>
+          <td>root (কোনো ভাষা-সংকেত না থাকলে) = English; <span class="en">/bn</span> ও <span class="en">/en</span> দুটো পূর্ণ সংস্করণ; ব্যবহারকারীর বাছাই cookie ও অ্যাকাউন্টে সংরক্ষিত; IP শুধু একবারের পরামর্শ-ব্যানারে</td>
+          <td>প্রবাসী বাঙালি বিদেশি IP থেকেও এক ট্যাপে বাংলা পায় এবং সেটা থেকে যায়; বিদেশি পাঠক/লেখক English-এ ঢোকে; বাংলাদেশি প্রচারণার লিংক সরাসরি <span class="en">/bn</span> দিয়ে যাবে, তাই দেশের ব্যবহারকারীর অভিজ্ঞতা বদলায় না</td>
+          <td><span class="yes">এটাই চূড়ান্ত</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="sub">ভাষা ঠিক হওয়ার অগ্রাধিকার — ওপরেরটা সবসময় জেতে</h3>
+  <div class="flow">
+    <div class="flow-step">১ · ব্যবহারকারীর নিজের বাছাই<small>অ্যাকাউন্ট সেটিংসে সেভ থাকলে সেটাই — IP, ব্রাউজার, কিছুই তা বদলাতে পারবে না</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">২ · আগের ভিজিটের পছন্দ<small>cookie-তে সংরক্ষিত ভাষা (লগইন ছাড়া এলেও)</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">৩ · ব্রাউজারের ভাষা<small><span class="en">Accept-Language</span> — ফোন/ব্রাউজার বাংলায় থাকলে বাংলা, English-এ থাকলে English</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">৪ · IP শুধু পরামর্শ<small>ভাষা বদলায় না — শুধু একবার ব্যানার: “বাংলায় দেখতে চাও?” ব্যবহারকারী উপেক্ষা করলে আর দেখাবে না</small></div><span class="flow-arrow">→</span>
+    <div class="flow-step">৫ · Fallback: English<small>কোনো সংকেতই না মিললে root English দেখাবে</small></div>
+  </div>
+  <div class="warn"><b>কঠোর নিয়ম:</b> ব্যবহারকারী একবার ভাষা বেছে নিলে <b>আর কোনো অটো-রিডাইরেক্ট তাকে অন্য ভাষায় নিতে পারবে না</b> — দেশ বদলালেও, VPN চালু করলেও না। হেডার/ফুটারে ভাষা বদলের অপশন (বাংলা / English) সব পেজে, সবসময় দৃশ্যমান থাকবে।</div>
+
+  <h3 class="sub">দেশ অনুযায়ী কী বদলাবে, আর কী বদলাবে না</h3>
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead><tr><th>বিষয়</th><th>দেশ/IP অনুযায়ী বদলাবে?</th><th>নিয়ম</th></tr></thead>
+      <tbody>
+        <tr><td><b>UI-র ভাষা</b></td><td><span class="no">না</span></td><td>শুধু ব্যবহারকারীর বাছাই + ব্রাউজারের সংকেত (ওপরের অগ্রাধিকার তালিকা)। IP কখনো নয়</td></tr>
+        <tr><td><b>ডিজাইন / লেআউট</b></td><td><span class="no">না</span></td><td>একটাই ডিজাইন সিস্টেম, একটাই রিডার, একই ব্র্যান্ড সারা বিশ্বে — দেশভেদে আলাদা ডিজাইন মানে দ্বিগুণ ডিজাইন ও রক্ষণাবেক্ষণের খরচ, আর ব্র্যান্ডের অসংগতি। বদলাবে শুধু: লেখার দৈর্ঘ্য অনুযায়ী জায়গা (English লেখা বাংলার চেয়ে লম্বা/ছোট হতে পারে — বোতাম ও কার্ড যেন ভেঙে না যায়, ডিজাইন ধাপেই দুই ভাষায় পরীক্ষা), ফন্ট (বাংলায় Noto Bengali, English-এ সেরিফ জুটি), আর স্থানীয় ছবি/উদাহরণ</td></tr>
+        <tr><td><b>বইয়ের ভাষা বনাম UI-র ভাষা</b></td><td><span class="no">স্বতন্ত্র</span></td><td>দুটো আলাদা জিনিস: UI বাংলায় রেখেও English বই পড়া যাবে, UI English-এ রেখেও বাংলা বই। বইয়ের পেজে বইয়ের নিজের ভাষা স্পষ্ট লেবেলে থাকবে; সার্চ দুই ভাষাতেই চলবে (লিপ্যন্তরসহ, বিভাগ ১০)</td></tr>
+        <tr><td><b>দাম ও মুদ্রা</b></td><td><span class="yes">হ্যাঁ</span> — বিলিং দেশ অনুযায়ী</td><td>বাংলাদেশ = ৳ (BDT); আন্তর্জাতিক = USD প্রদর্শন ও পেমেন্ট (ধাপ ৪, Stripe/Paddle — বিদেশি সত্তা লাগবে)। মুদ্রা ঠিক হবে চেকআউটের বিলিং দেশ দিয়ে, শুধু IP দেখে দাম বদলানো যাবে না</td></tr>
+        <tr><td><b>পেমেন্ট পদ্ধতি</b></td><td><span class="yes">হ্যাঁ</span></td><td>বাংলাদেশে বিকাশ/নগদ/SSLCommerz (বিভাগ ০৭); বাইরে আন্তর্জাতিক কার্ড। প্রবাসী চাইলে দুটো পথই দেখতে পাবে — অ্যাকাউন্টের দেশ সেটিং দিয়ে</td></tr>
+        <tr><td><b>কোন বই কোথায় দেখাবে</b></td><td><span class="yes">হ্যাঁ</span> — অধিকার অনুযায়ী</td><td><b>সবচেয়ে গুরুত্বপূর্ণ ফাঁক:</b> বাংলাদেশে পাবলিক ডোমেইনে থাকা বই আমেরিকা/ইউরোপে কপিরাইটের আওতায় থাকতে পারে (মেয়াদ দেশভেদে আলাদা)। তাই প্রতিটা বইয়ে “কোন কোন দেশে বিক্রি/পড়া যাবে” — এই অধিকার-এলাকা থাকবে; লেখকের সঙ্গেও চুক্তিতে বিক্রির এলাকা স্পষ্ট থাকবে। অধিকার না থাকলে সেই দেশে বইটি দেখাবেই না</td></tr>
+        <tr><td><b>প্রিন্ট</b></td><td><span class="yes">হ্যাঁ</span> — বিভাগ ১১ অনুযায়ী</td><td>বাংলাদেশে স্থানীয় POD; বাইরে আন্তর্জাতিক POD পার্টনার বা ওয়াটারমার্ক PDF — পাঠকের দেশ অনুযায়ী কোন অপশন আছে তা বইয়ের <span class="en">/print</span> পেজে দেখাবে</td></tr>
+        <tr><td><b>আইনি পেজ ও কর</b></td><td><span class="yes">হ্যাঁ</span></td><td>শর্তাবলি, রিফান্ড, প্রাইভেসি ও টেকডাউন পেজ ভাষা অনুযায়ী দুটো সংস্করণে; আন্তর্জাতিক বিক্রিতে VAT/GST-এর হিসাব ধাপ ৪-এর আগে আইনি পরামর্শে ঠিক করতে হবে</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>URL ও SEO কাঠামো</h3>
+      <ul>
+        <li><span class="en">learnvow.com/bn/…</span> ও <span class="en">learnvow.com/en/…</span> — ভাষা URL-এই থাকবে, যাতে প্রতিটা সংস্করণ আলাদাভাবে শেয়ার ও ইনডেক্স হয়</li>
+        <li>root (<span class="en">/</span>) প্রথম ভিজিটে একবারই পাঠাবে — <span class="en">Accept-Language</span> দেখে, IP দেখে নয়; তারপর cookie মনে রাখবে</li>
+        <li>প্রতিটা পেজে <span class="en">hreflang</span> (bn, en, x-default = en) — যাতে Google বাংলাদেশে বাংলা সংস্করণ আর বাইরে English সংস্করণ দেখায়</li>
+        <li>বাংলাদেশি প্রচারণা, Facebook পোস্ট ও লেখকদের সব লিংক সরাসরি <span class="en">/bn</span> দিয়ে যাবে — দেশের পাঠককে fallback-এর ওপর নির্ভর করতে হবে না</li>
+        <li>বইয়ের slug দুই ভাষাতেই কাজ করবে; বইয়ের শিরোনাম/বিবরণ বাংলা + English দুটোতেই রাখা হবে (ডাটাবেসে <span class="en">title</span> + <span class="en">title_en</span> আগেই আছে, বিভাগ ০৫)</li>
+        <li><b>ডোমেইন এখনো কেনা হয়নি:</b> <span class="en">learnvow.com</span> পরে কেনা হবে (সিদ্ধান্ত চূড়ান্ত)। পাবলিক মার্কেটিং, লোগোতে নাম ছাপানো বা লেখকদের কাছে নাম ঘোষণার <b>আগে</b> ডোমেইনটা কিনে হাতে নেবে — নামটা অন্য কেউ নিয়ে নিলে পুরো ব্র্যান্ড বদলাতে হবে। সম্ভব হলে <span class="en">learnvow.com.bd</span>-ও একই সঙ্গে নিয়ে রাখো</li>
+        <li>পূর্ণ SEO/GEO পরিকল্পনা — <b>বিভাগ ১৫</b> (বইয়ের schema, সাইটম্যাপ, AI ক্রলার নীতি, GEO-র প্রমাণভিত্তিক স্তর)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Laravel-এ বাস্তবায়ন</h3>
+      <ul>
+        <li>রাউটে locale prefix (<span class="en">/{locale}/…</span>) + <span class="en">SetLocale</span> মিডলওয়্যার — অগ্রাধিকার: অ্যাকাউন্ট সেটিং → cookie → <span class="en">Accept-Language</span> → <span class="en">en</span></li>
+        <li>সব UI লেখা প্রথম দিন থেকেই <span class="en">lang/bn</span> ও <span class="en">lang/en</span> ফাইলে — কোডে hardcoded লেখা নয়। <b>এটাই সবচেয়ে সস্তা সিদ্ধান্ত এখন নেওয়ার:</b> পরে ভাষা যোগ করা মানে পুরো সাইট আবার ছোঁয়া; শুরু থেকে string আলাদা রাখলে খরচ প্রায় শূন্য</li>
+        <li><span class="en">users</span> টেবিলে <span class="en">locale</span> (bn/en) ও <span class="en">country</span> কলাম; <span class="en">books</span>-এ বইয়ের নিজের <span class="en">language</span> ও বিক্রির অধিকার-এলাকা (<span class="en">rights_territories</span>)</li>
+        <li>লেখক ড্যাশবোর্ডও দ্বিভাষিক — বিদেশি লেখক English-এ রেজিস্টার, আপলোড ও পেআউটের হিসাব দেখবে; বাংলা জানা তার জন্য শর্ত নয়। লেখকের বইয়ের মেটাডেটা দুই ভাষায় দেওয়া ঐচ্ছিক কিন্তু সার্চে অগ্রাধিকার পাবে</li>
+        <li>ইমেইল/নোটিফিকেশন ব্যবহারকারীর <span class="en">locale</span> অনুযায়ী যাবে — অর্ডারের রসিদ যেন কেউ ভুল ভাষায় না পায়</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub">কখন কোন ধাপে — পুরো প্ল্যানের সঙ্গে মিলিয়ে</h3>
+  <ul class="tight">
+    <li><b>ধাপ ০ (ডিজাইন) থেকেই:</b> প্রতিটা স্ক্রিন দুই ভাষায় পরীক্ষা — বোতামে লম্বা English লেখা, বাংলায় যুক্তাক্ষর, দুটোতেই লেআউট ভাঙে কিনা। ভাষা বদলের টগল ডিজাইনেই থাকবে।</li>
+    <li><b>ধাপ ১–২ (বাংলাদেশ লঞ্চ):</b> দুটো সংস্করণই লাইভ থাকবে, তবে প্রচারণা ও ডিফল্ট অভিজ্ঞতা বাংলাদেশ-কেন্দ্রিক — <span class="en">/bn</span> লিংক দিয়ে। English সংস্করণ এই সময় মূলত প্রবাসী ও বিদেশি দর্শকের জন্য তৈরি থাকবে, আলাদা খরচ ছাড়াই।</li>
+    <li><b>ধাপ ৪ (আন্তর্জাতিক লঞ্চ):</b> root English সংস্করণকে সামনে আনা, বিদেশি লেখক অনবোর্ডিং চালু, USD পেমেন্ট (Stripe/Paddle, বিদেশি সত্তাসহ), দেশ অনুযায়ী বইয়ের অধিকার-এলাকা কার্যকর, আন্তর্জাতিক প্রিন্ট (বিভাগ ১১) — সব একই ধাপে, কারণ ভাষা-কাঠামো আগেই তৈরি থাকবে।</li>
+    <li><b>পরে:</b> তৃতীয় ভাষা (যেমন হিন্দি/আরবি) যোগ হবে একই কাঠামোতে — শুধু নতুন <span class="en">lang</span> ফাইল ও <span class="en">/hi</span> prefix; ডিজাইন বা ডাটাবেস বদলাতে হবে না। আরবি এলে RTL লেআউট তখনই লাগবে, এখন নয়।</li>
+  </ul>
+
+  <div class="warn"><b>যাচাইয়ের সারসংক্ষেপ:</b> এই সিদ্ধান্তের আলোকে বাকি প্ল্যান আবার দেখা হয়েছে — পেজের তালিকায় ভাষা বদলের জায়গা সেটিংস ও হেডারেই আছে (বিভাগ ০৩), ডাটাবেসে <span class="en">title_en</span> আগেই ছিল (বিভাগ ০৫), পেমেন্টে প্রবাসীদের Stripe/Paddle ধাপ ৩–৪-এই রাখা (বিভাগ ০৭), আর প্রবাসী সেগমেন্ট প্রতিযোগিতার পার্থক্য হিসেবে আগেই ছিল (বিভাগ ১০)। বদলাতে হয়েছে শুধু দুটো জায়গায়: ডিফল্ট ভাষার নিয়ম (আগে “বাংলা ডিফল্ট” বলা ছিল — এখন অগ্রাধিকার-ভিত্তিক নিয়ম) আর বইয়ের দেশভিত্তিক অধিকার-এলাকা, যা আন্তর্জাতিক লঞ্চের আগে ডাটাবেসে যোগ করতে হবে।</div>
+</section>
+
+<!-- ============ 13. ROADMAP ============ -->
+<section id="roadmap">
+  <div class="sec-head"><span class="sec-num">১৩</span><h2>পূর্ণ রোডম্যাপ — ধাপে ধাপে, শর্তসহ</h2></div>
+  <p class="sec-sub">তোমার পরিকল্পনা অনুযায়ী প্রথমে UI/UX ডিজাইন, তারপর ফাংশনালিটি। প্রতিটা ধাপে <b>এগোনোর শর্ত (go)</b> আর <b>থামার কারণ (no-go)</b> লিখিতভাবে মেলাতে হবে — আগের ধাপের শর্ত না মিললে পরের ধাপ শুরু নয়। সময়কালগুলো <b>একজন মানুষের জন্য</b> বাস্তবসম্মত করে লম্বা ধরা হয়েছে — তুমি একাই বানাবে (সিদ্ধান্ত চূড়ান্ত), কোনো টিমের হিসাব এটা নয়; এগুলো পরিকল্পনার আনুমানিক, যাচাই করা মানদণ্ড নয়। একা বানানোর মানে প্রতিটা ধাপে শুধু Must-have স্কোপ, বাকি সব পরের ধাপে।</p>
+
+  <div class="road">
+    <div class="road-item">
+      <div class="road-when"><b>ধাপ ০</b>৪–৬ সপ্তাহ (একা)</div>
+      <div class="road-body">
+        <h3>UI/UX ডিজাইন + যাচাই</h3>
+        <p>Figma-তে মোবাইল-ফার্স্ট, বাংলায়: হোম, সার্চ, বইয়ের বিবরণ, রিডার, লাইব্রেরি, চেকআউট, লেখকের আপলোড, অ্যাডমিন। প্রতিটা স্ক্রিন বাংলা ও English দুই ভাষাতেই দেখে নেওয়া — লম্বা লেখায় লেআউট ভাঙে কিনা আর ভাষা বদলের টগলের জায়গাসহ (বিভাগ ১২)। সস্তা Android ফোন ও ধীর 3G-তে ৫ জন ব্যবহারকারীকে দিয়ে পরীক্ষা। ক্যাটালগ পরিকল্পনা (সিদ্ধান্ত চূড়ান্ত): লঞ্চে <b>প্রথম ১০০টি বই</b> আসবে দুই উৎস থেকে — <b>পাবলিক-ডোমেইন বই</b> আর <b>তোমার নিজের সংগ্রহ</b>, যা মানুষ দিয়ে লিখিয়ে নেওয়া হয়েছে। কমিশন করা প্রতিটা লেখার জন্য <b>লিখিত চুক্তি / স্বত্ব-হস্তান্তরের কাগজ</b> ফাইলে রাখা বাধ্যতামূলক — মুখের কথায় বই প্রকাশ করা যাবে না। বাইরের লেখকদের খোলা সেলফ-পাবলিশিং এই ১০০ বইয়ের পরে আসবে।</p>
+        <div class="gate"><b>Go:</b> ৫ জনের মধ্যে ৪ জন সাহায্য ছাড়াই “খোঁজা → নমুনা → কেনা” সম্পন্ন করে; রিডারে যুক্তাক্ষর ঠিকমতো আসে।</div>
+        <div class="nogo"><b>No-go:</b> পরীক্ষকেরা হুবহু নাম লিখেও বই খুঁজে পায় না; অথবা প্রথম ১০০ বইয়ের মধ্যে অন্তত ৮০টির কাগজপত্র (পাবলিক-ডোমেইন যাচাই / কমিশনের লিখিত চুক্তি) তৈরি না থাকে।</div>
+      </div>
+    </div>
+    <div class="road-item">
+      <div class="road-when"><b>ধাপ ১</b>১৪–২০ সপ্তাহ (একা)</div>
+      <div class="road-body">
+        <h3>MVP ওয়েবসাইট (ম্যানুয়াল পেমেন্টসহ)</h3>
+        <p>Laravel 13 + Filament + Sanctum + Scout (database ড্রাইভার) + epub.js রিডার + লাইব্রেরি/সিঙ্ক + LearnVow Author Studio-তে লেখকের আপলোড + অ্যাডমিন অনুমোদন; ফাইল R2-তে। <b>পেমেন্ট লঞ্চে ম্যানুয়াল:</b> বিকাশ/নগদ নম্বরে টাকা পাঠিয়ে TrxID জমা → Filament-এ অ্যাডমিন যাচাই → অর্ডার / LearnVow Premium (৳৯৯/মাস) চালু; প্রতিদিনের শেষে লেনদেন মিলিয়ে দেখা (reconciliation)। ওয়ালেটের কাঠামো থাকবে, অটো-গেটওয়ে ধাপ ২-তে।</p>
+        <div class="gate"><b>Go:</b> প্রথম ১০০টি বই লাইভ (পাবলিক-ডোমেইন + নিজের কমিশন করা সংগ্রহ); সার্চ ১০০-কোয়েরি পরীক্ষায় পাস; ওয়েব-থেকে-ওয়েবে সিঙ্ক চলে; অ্যাডমিন ৪৮ ঘণ্টার মধ্যে বই অনুমোদন করে; ম্যানুয়াল পেমেন্টের অন্তত ৫টি পরীক্ষামূলক অর্ডার TrxID যাচাইসহ শেষ পর্যন্ত সফল।</div>
+        <div class="nogo"><b>No-go:</b> EPUB পাইপলাইন নির্ভরযোগ্যভাবে TOC/মেটাডেটা বের করতে পারে না; অথবা কমিশন করা বইগুলোর লিখিত চুক্তি/স্বত্বের কাগজ না থাকে — কাগজ ছাড়া সেই বই লাইভ করা যাবে না।</div>
+      </div>
+    </div>
+    <div class="road-item">
+      <div class="road-when"><b>ধাপ ২</b>৬–৯ সপ্তাহ (একা)</div>
+      <div class="road-body">
+        <h3>অটো পেমেন্ট গেটওয়ে (SSLCommerz) + বাংলাদেশে প্রিন্ট (POD)</h3>
+        <p>ম্যানুয়াল পেমেন্টের ওপর <b>SSLCommerz লাইভ</b> (sandbox → production) — অটো চেকআউট, ওয়ালেট অটো-টপ-আপ, LearnVow Premium-এর সহজ নবায়ন, অর্ডার/ইনভয়েস, রিফান্ড; AdSense শুধু ফ্রি পেজে। গেটওয়ে অনবোর্ডিংয়ের আগে কোম্পানির (প্রাইভেট লিমিটেড) ট্রেড লাইসেন্স, TIN ও ব্যাংক অ্যাকাউন্ট তৈরি থাকতে হবে। এর সঙ্গেই <b>বাংলাদেশে প্রিন্ট-অন-ডিমান্ড</b>: লেখক opt-in করা বইয়ে “প্রিন্ট কপি অর্ডার”, পার্টনার প্রেসে ছাপা, কুরিয়ারে ডেলিভারি (CODসহ)।</p>
+        <div class="gate"><b>Go:</b> ১০টি আসল পরীক্ষামূলক কেনা (বিকাশ + নগদ + কার্ড) শুরু থেকে শেষ পর্যন্ত সফল; ওয়েবহুক মিল ১০০%; প্রথম ৫০ জন অর্থপ্রদানকারী ব্যবহারকারী; অন্তত ৩টি প্রিন্ট অর্ডার প্রেস থেকে ডেলিভারি পর্যন্ত সফল ও ছাপার মান গ্রহণযোগ্য।</div>
+        <div class="nogo"><b>No-go:</b> গেটওয়ে অনবোর্ডিং আটকে যায় (কোম্পানির ট্রেড লাইসেন্স/TIN/ব্যাংক তৈরি নেই) — কাগজপত্র ঠিক না হওয়া পর্যন্ত ম্যানুয়াল পেমেন্টেই চালিয়ে যাও; লঞ্চ তো ম্যানুয়াল দিয়েই হয়েছিল। ম্যানুয়াল যুগের সুরক্ষা-নিয়ম: <b>TrxID যাচাই ছাড়া কোনো অর্ডার বা সাবস্ক্রিপশন চালু নয়</b>, একই TrxID দুইবার ব্যবহার করা যাবে না (ডাটাবেসে unique রাখো), আর প্রতিদিন লেনদেন মিলিয়ে দেখা বাধ্যতামূলক। প্রেস-পার্টনারের ছাপার মান বা ডেলিভারির সময় ঠিক না হলে প্রিন্ট অপশন চালু কোরো না — আগে পার্টনার বদলাও।</div>
+      </div>
+    </div>
+    <div class="road-item">
+      <div class="road-when"><b>ধাপ ৩</b>১০–১৪ সপ্তাহ (একা)</div>
+      <div class="road-body">
+        <h3>Android অ্যাপ</h3>
+        <p><b>Flutter</b> — একটাই কোডবেস (সিদ্ধান্ত চূড়ান্ত) + WebView রিডার + অফলাইন ডাউনলোড + FCM পুশ; Play Store লিস্টিং।</p>
+        <div class="gate"><b>Go:</b> অ্যাপ ৩০ MB-এর নিচে; airplane mode-এ অফলাইন পড়া চলে; ওয়েব ↔ অ্যাপ সিঙ্ক; পরীক্ষার ডিভাইসগুলোতে ক্র্যাশমুক্ত।</div>
+        <div class="nogo"><b>No-go:</b> অ্যাপের সাইজ ৫০ MB ছাড়ায় অথবা অফলাইন সিঙ্কে ডেটা হারায় — স্টোরে জমা দেওয়ার আগে ঠিক করো।</div>
+      </div>
+    </div>
+    <div class="road-item">
+      <div class="road-when"><b>ধাপ ৪</b>১২–১৬ সপ্তাহ (একা)</div>
+      <div class="road-body">
+        <h3>iOS + গ্রোথ + আন্তর্জাতিক প্রিন্ট</h3>
+        <p>iOS (একই Flutter কোডবেস), অডিওবুক সম্প্রসারণ (স্ট্রিমিং — অডিওবুক প্ল্যানে আছেই, এই ধাপে বড় আকারে আসবে), বিকাশে লেখকের পেআউট, রেফারেল, বার্ষিক প্ল্যান। এই ধাপেই <b>আন্তর্জাতিক লঞ্চ</b>: root English সংস্করণ সামনে আনা, <span class="en">/bn</span> ও <span class="en">/en</span> কাঠামোতে বিদেশি লেখকদের English অনবোর্ডিং, দেশ অনুযায়ী বইয়ের অধিকার-এলাকা কার্যকর — IP দিয়ে ভাষা বদলানো ছাড়াই (বিভাগ ১২)। প্রবাসীদের জন্য <b>আন্তর্জাতিক প্রিন্ট-অন-ডিমান্ড</b> (পার্টনারের মাধ্যমে ওই দেশে ছাপা ও ডেলিভারি) আর লেখক opt-in করা জনপ্রিয় বইয়ে <b>ওয়াটারমার্কসহ প্রিন্ট-রেডি PDF</b> লাইসেন্স — Stripe/Paddle পেমেন্টসহ (বিদেশি সত্তা লাগবে)।</p>
+        <div class="gate"><b>Go:</b> iOS অনুমোদিত; ৫ জন লেখকের পেআউট চক্র সম্পন্ন; D30 রিটেনশন ২০%-এর বেশি (লক্ষ্য — যাচাই করতে হবে); অন্তত ২টি আন্তর্জাতিক POD অর্ডার সফলভাবে ডেলিভারি।</div>
+        <div class="nogo"><b>No-go:</b> D30 রিটেনশন ১০%-এর নিচে অথবা রিফান্ডের হার ৫%-এর বেশি — গ্রোথ খরচ থামিয়ে আগে রিডার/সার্চ ঠিক করো। বিদেশি সত্তা ও Stripe/Paddle তৈরি না হলে আন্তর্জাতিক প্রিন্টের পেমেন্ট চালু কোরো না; ওয়াটারমার্ক PDF কোনো বইয়ে ফাঁস হওয়ার প্রমাণ মিললে সেই বইয়ের PDF অপশন সঙ্গে সঙ্গে বন্ধ করো।</div>
+      </div>
+    </div>
+  </div>
+  <div class="warn"><b>সবচেয়ে জরুরি নিয়ম:</b> ওয়েবসাইট কেনাকাটা চালু না হওয়া পর্যন্ত <b>অ্যাপ বানানো শুরু কোরো না</b> — অ্যাপ রক্ষণাবেক্ষণ বাড়ায়, ভাঙা স্টোর ঠিক করে না।</div>
+</section>
+
+<!-- ============ 14. RISKS ============ -->
+<section id="risks">
+  <div class="sec-head"><span class="sec-num">১৪</span><h2>ঝুঁকি ও যা যাচাই করা যায়নি</h2></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>প্রধান ঝুঁকিগুলো</h3>
+      <ul>
+        <li><b>পাইরেসি / ফ্রি PDF</b> — সবচেয়ে বড় ঝুঁকি। ফ্রি স্ক্যান PDF আর নীলক্ষেতের ফটোকপি দামের মানদণ্ড ~৳০-তে নামিয়ে দিয়েছে। মোকাবিলা DRM দিয়ে নয় — মান, সিঙ্ক, সাবস্ক্রিপশনের মূল্য আর সুবিধা দিয়ে। Copyright Act 2023 আছে, প্রয়োগ দুর্বল।</li>
+        <li><b>প্রকাশকের আস্থা</b> — পাইরেসিতে পুড়ে প্রকাশক সুরক্ষার প্রমাণ ছাড়া লাইসেন্স দেবে না। উপায়: স্ট্রিমিং + ওয়াটারমার্ক, আপলোডে অধিকার-প্রমাণ, টেকডাউন SLA; শুরুতে পাবলিক-ডোমেইন + নিজের কমিশন করা সংগ্রহ (প্রতিটির লিখিত চুক্তিসহ)।</li>
+        <li><b>পেমেন্ট ব্যর্থতা</b> — একবার বিকাশ চেকআউট ব্যর্থ হলে ব্যবহারকারী স্থায়ীভাবে হারাতে পারো। প্রতিটা ব্যর্থতার পথ sandbox-এ পরীক্ষা, সার্ভার-সাইড যাচাই, সহজ বাংলায় এরর বার্তা, WhatsApp সাপোর্ট।</li>
+        <li><b>নিয়ন্ত্রক</b> — কোম্পানি হবে <b>প্রাইভেট লিমিটেড</b> (সিদ্ধান্ত চূড়ান্ত); গেটওয়ে অনবোর্ডিংয়ে কোম্পানির নামে ট্রেড লাইসেন্স/TIN/ব্যাংক লাগে — ধাপ ২-র আগে তৈরি রাখতে হবে, তবে লঞ্চ ম্যানুয়াল পেমেন্টে বলে এই কাগজপত্র লঞ্চ আটকাবে না; Stripe/PayPal বাংলাদেশি সত্তার জন্য নয়; ওয়ালেটকে MFS বলতে আইনি পরামর্শ লাগবে।</li>
+        <li><b>অ্যাপ স্টোর নীতি</b> — iOS-এ ডিজিটাল বইয়ের ইন-অ্যাপ কেনাকাটায় স্টোর বিলিং বাধ্যতামূলক হতে পারে (৩০% / স্মল-বিজনেসে ১৫%) — বাজেটে রাখো; ধরে নিয়ো না যে iOS অ্যাপের ভেতরে বিকাশ চেকআউট চলবে। ধাপ ৪-এর আগে বর্তমান App Store Review Guidelines যাচাই করবে।</li>
+        <li><b>Laravel আপগ্রেড চক্র</b> — প্রতি Q1-তে মেজর সংস্করণ; বছরে ১ সপ্তাহ আপগ্রেডের জন্য বাজেট রাখো, সংস্করণ pin করে টেস্ট রাখো।</li>
+        <li><b>AdSense</b> — বাংলাদেশি ট্রাফিকে RPM কম (Tier-3 CPC $0.02–0.50, CPM $0.50–5 পরিসরের হিসাব পাওয়া গেছে); বিজ্ঞাপন শুরুতে ব্যবসা চালাবে না — পরিপূরক আয় হিসেবেই ধরো। নীতিমালা অনুযায়ী incentivised click ও কনটেন্ট-বিহীন পেজে বিজ্ঞাপন নিষিদ্ধ।</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>যা এই গবেষণায় যাচাই করা যায়নি</h3>
+      <ul>
+        <li><b>Rokomari-র সাবস্ক্রিপশন/অডিওবুক:</b> নভেম্বর ২০২৩-এ “শীঘ্রই” ঘোষণা; নভেম্বর ২০২৬ পর্যন্ত লঞ্চের প্রমাণ মেলেনি — পরিকল্পিত ধরো, চালু নয়।</li>
+        <li><b>SheiBoi-র বর্তমান অবস্থা:</b> iOS লিস্টিং সর্বশেষ আগস্ট ২০২০-এ আপডেট; সক্রিয় ডেভেলপমেন্ট নিশ্চিত করা যায়নি।</li>
+        <li><b>গেটওয়ের হুবহু ফি/সেটআপ:</b> SSLCommerz-এর ~৳২৫,৫০০ / ~২.৫%-ই সবচেয়ে ভালো যাচাই করা অঙ্ক; aamarPay/ShurjoPay/নগদের ক্ষেত্রে “call for price” বা পরস্পরবিরোধী পরিসর — বাজেটের আগে লিখিত কোট নেবে।</li>
+        <li><b>Boitoi-তে সাবস্ক্রিপশন নেই</b> — অক্টোবর ২০২৬ পর্যন্ত লিস্টিং/রিভিউতে পাওয়া যায়নি; ব্যবহারকারী এখনও চাইছে। অনুপস্থিতি প্রমাণ করা যায় না, তবে থাকার কোনো প্রমাণও নেই।</li>
+        <li><b>বইয়ের দাম:</b> Boitoi/Rokomari-র নির্ভরযোগ্য প্রকাশিত মূল্য-তালিকা মেলেনি; বইপ্রতি দাম এখনো ঠিক হয়নি। <b>সাবস্ক্রিপশনের দাম অবশ্য চূড়ান্ত: LearnVow Premium মাসে ৳৯৯</b> — এটি ব্যবহারকারীর সিদ্ধান্ত, বাজারে যাচাই করা দাম নয়; কম ভলিউমে ৳৯৯-এ প্ল্যাটফর্মের অংশ পাতলা থাকবে (চূড়ান্ত সিদ্ধান্ত বিভাগের নোট দেখো)।</li>
+        <li><b>প্রিন্টের দাম ও পার্টনার:</b> বাংলাদেশি প্রেস বা আন্তর্জাতিক POD পার্টনারের (Amazon KDP / IngramSpark-ধরনের) কোনো লিখিত কোট এই গবেষণায় নেওয়া হয়নি — ছাপার খরচ, ডেলিভারি সময় (৩–৫ দিন) ও দামের ভাগগুলো <b>মডেল করা পরিকল্পনা, যাচাই করা দাম নয়</b>; চালুর আগে পার্টনারের কাছ থেকে লিখিত কোট নেবে।</li>
+        <li><b>দেশভিত্তিক কপিরাইট মেয়াদ:</b> কোন নির্দিষ্ট বই কোন দেশে পাবলিক ডোমেইনে আছে কিনা, তা বই অনুযায়ী আইনি যাচাই ছাড়া নিশ্চিত করা যায়নি — আন্তর্জাতিক লঞ্চের (ধাপ ৪) আগে প্রতিটা ফ্রি বইয়ের অধিকার-এলাকা আলাদা করে যাচাই করতে হবে (বিভাগ ১২)।</li>
+        <li><b>iOS ইন-অ্যাপ নীতি (বাংলাদেশি MFS):</b> বর্তমান গাইডলাইনের সঙ্গে মিলিয়ে দেখা হয়নি — iOS বিল্ডের আগে যাচাই করতে হবে।</li>
+        <li><b>Laravel 13 প্যাকেজ সামঞ্জস্য:</b> Filament/Spatie/Scout উৎসে বর্তমান পাওয়া গেছে, তবে <span class="en">composer create-project</span>-এর সময় প্রতিটা প্যাকেজ আবার যাচাই করবে।</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15. SEO & GEO ============ -->
+<section id="seo-geo">
+  <div class="sec-head"><span class="sec-num">১৫</span><h2>SEO ও GEO — খুঁজে পাওয়া আর AI-তে উদ্ধৃত হওয়া</h2></div>
+  <p class="sec-sub">বই খুঁজে পাওয়ার রাস্তা এখন দুটো — <b>Google সার্চ</b> আর <b>AI উত্তর</b> (ChatGPT, Perplexity, Google AI Overviews)। ২০২৬-এর শুরুতে যুক্তরাষ্ট্রে Google সার্চের ৬৮%-ই ক্লিক ছাড়াই শেষ হয়েছে, আর ২০২৬-এর জুনে AI Overviews ডেস্কটপ সার্চের ৩৯%-এ দেখা গেছে — অর্থাৎ ক্লিক না পেলেও <b>উদ্ধৃত হওয়াটাই</b> এখন আবিষ্কারের রাস্তা। এই বিভাগের নিয়ম: <b>প্রমাণিত ভিত্তি আগে, GEO-র চটকদার কৌশল পরে</b> — ২০২৬-এর ৪৫টি GEO গবেষণার সমীক্ষা বলছে, কোনো একক GEO কৌশলেরই এখনো স্থির, দীর্ঘমেয়াদি কার্যকারিতার প্রমাণ নেই।</p>
+
+  <div class="warn"><b>ভিত্তিগত সিদ্ধান্ত:</b> এই পুরো বিভাগ ধরে নিচ্ছে ওয়েব ফ্রন্টএন্ড <b>সার্ভার-রেন্ডারড</b> (প্রস্তাব: Blade + Livewire 4 + Alpine.js — ব্যবহারকারীর চূড়ান্ত সিদ্ধান্ত অপেক্ষমাণ, বিভাগ ০৫ দেখো)। কারণ ChatGPT/Claude/Perplexity-র ক্রলার জাভাস্ক্রিপ্ট চালায় না — CSR React অ্যাপ হলে বইয়ের ৫০–৮০% কনটেন্ট AI-এর কাছে অদৃশ্য থাকবে। React SPA নিলে SEO/GEO-র জন্য <b>SSR বাধ্যতামূলক</b> হবে, যার মানে Node সার্ভার + বেশি খরচ।</div>
+
+  <h3 class="sub">কী ইনডেক্স হবে, কী হবে না</h3>
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead><tr><th>পেজ</th><th>ইনডেক্স?</th><th>কারণ / নিয়ম</th></tr></thead>
+      <tbody>
+        <tr><td><b>বইয়ের পেজ</b> <span class="en">/bn/books/…</span></td><td><span class="yes">হ্যাঁ</span></td><td>সবচেয়ে বড় SEO সম্পদ — schema + নমুনা অধ্যায়সহ (নিচে দেখো)</td></tr>
+        <tr><td><b>লেখকের পেজ</b> <span class="en">/bn/authors/…</span></td><td><span class="yes">হ্যাঁ</span></td><td><span class="en">Person</span> schema + বইয়ের তালিকা</td></tr>
+        <tr><td><b>ক্যাটাগরি / ব্রাউজ</b></td><td><span class="yes">হ্যাঁ</span></td><td>প্রতিটা ক্যাটাগরিতে আলাদা H1 + বিবরণ; ফিল্টার-কম্বিনেশনে <span class="en">canonical</span></td></tr>
+        <tr><td><b>ফ্রি বই / নমুনা</b></td><td><span class="yes">হ্যাঁ</span></td><td>ফ্রি কনটেন্টই Google/AI-এর কাছে ঢোকার দরজা</td></tr>
+        <tr><td><b>ব্লগ / পড়ার গাইড</b> <span class="en">/blog</span></td><td><span class="yes">হ্যাঁ</span></td><td>AdSense কনটেন্ট + GEO-র উত্তর-আগে লেখা (নিচে দেখো)</td></tr>
+        <tr><td><b>সাহায্য / FAQ / পেমেন্ট-নির্দেশিকা</b></td><td><span class="yes">হ্যাঁ</span></td><td><span class="en">FAQPage</span> schema যেখানে আসল প্রশ্নোত্তর আছে</td></tr>
+        <tr><td><b>রিডার (পুরো বইয়ের টেক্সট)</b></td><td><span class="no">না</span></td><td>লগইনের আড়ালে + <span class="en">noindex</span> — পাইরেসি রোধ ও ক্রল বাজেট বাঁচানো; শুধু নমুনা অধ্যায় পাবলিক</td></tr>
+        <tr><td><b>চেকআউট / ওয়ালেট / অ্যাকাউন্ট / অ্যাডমিন</b></td><td><span class="no">না</span></td><td><span class="en">noindex</span> + লগইন; <span class="en">robots.txt</span>-এও ব্লক</td></tr>
+        <tr><td><b>ফাইল URL (R2)</b></td><td><span class="no">না</span></td><td>১৫ মিনিটের signed URL — এমনিতেই ক্রল করা যায় না</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>বইয়ের পেজ — SEO-র মূল সম্পদ</h3>
+      <ul>
+        <li><b>URL:</b> লিপ্যন্তরিত slug — <span class="en">/bn/books/gitanjali-rabindranath-tagore</span>; পেজে শিরোনাম বাংলায়, <span class="en">title</span> ট্যাগে “গীতাঞ্জলি — রবীন্দ্রনাথ ঠাকুর | LearnVow”</li>
+        <li><b><span class="en">Book</span> JSON-LD:</b> <span class="en">name, author, isbn</span> (থাকলে; না থাকলে খালি রাখো — ভুয়া ISBN কখনো নয়), <span class="en">datePublished, bookFormat: EBook, inLanguage, numberOfPages, offers</span> (দাম ৳ + <span class="en">BDT</span>)। Google ২০২৬-এও <span class="en">Book</span> markup সমর্থন করে; এটা র‍্যাঙ্কিং ফ্যাক্টর নয়, তবে রিভিউ-স্নিপেটের যোগ্যতা আর এনটিটি-স্পষ্টতা দেয়</li>
+        <li><b>রেটিং:</b> শুধু আসল পাঠক-রিভিউ থেকে <span class="en">AggregateRating</span> — ভুয়া রিভিউ কখনো নয়; রিভিউ না থাকলে রেটিং markup দেবে না</li>
+        <li><b>নমুনা অধ্যায় পেজেই:</b> প্রথম অধ্যায়ের অংশ পাবলিক থাকবে — এটাই AI উত্তরে উদ্ধৃত হওয়ার মতো কনটেন্ট; পুরো বই লগইনের আড়ালে</li>
+        <li><b>ভেতরের লিংক:</b> লেখকের পেজ, ক্যাটাগরি, সম্পর্কিত বই — <span class="en">BreadcrumbList</span> সহ</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>লেখক, ক্যাটাগরি, সার্চ</h3>
+      <ul>
+        <li><b>লেখকের পেজ:</b> <span class="en">Person</span> schema (নাম, জীবনী, <span class="en">sameAs</span>: Facebook/ওয়েবসাইট) + বইয়ের তালিকা (<span class="en">ItemList</span>) — AI যাতে লেখককে সত্তা হিসেবে চিনতে পারে</li>
+        <li><b>ক্যাটাগরি:</b> <span class="en">ItemList + BreadcrumbList</span>; প্রতিটা ক্যাটাগরিতে অনন্য H1 ও ২–৩ লাইনের বিবরণ — খালি ক্যাটাগরি পেজ ইনডেক্স করবে না</li>
+        <li><b>সার্চ:</b> ফিল্টার/সর্ট করা সার্চ-রেজাল্ট পেজে <span class="en">noindex</span> (পাতলা/ডুপ্লিকেট পেজ এড়াতে); শুধু মূল ক্যাটাগরি ও জনপ্রিয় সার্চ-ল্যান্ডিং পেজ ইনডেক্স হবে</li>
+        <li><b>অডিওবুক:</b> যেসব বইয়ে রেকর্ডেড অডিওবুক আছে, বইয়ের পেজেই তা স্পষ্ট লেবেলে থাকবে — আলাদা অডিওবুক পেজ নয়, একই পেজের অংশ</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub">GEO — কী কাজ করে, কী করে না (প্রমাণের স্তর অনুযায়ী)</h3>
+  <div class="tbl-scroll">
+    <table class="tbl-stack">
+      <thead><tr><th>কৌশল</th><th>প্রমাণ</th><th>LearnVow-এ কী করবে</th></tr></thead>
+      <tbody>
+        <tr><td><b>AI-উত্তর ক্রলারকে ঢুকতে দেওয়া</b></td><td><span class="yes">প্রমাণিত</span></td><td><span class="en">robots.txt</span>-এ <span class="en">OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended</span> অনুমোদিত রাখো</td></tr>
+        <tr><td><b>সার্ভার-রেন্ডার কনটেন্ট</b></td><td><span class="yes">প্রমাণিত</span></td><td>Blade+Livewire-এ প্রথম HTML-এই পুরো কনটেন্ট — JS ছাড়া কিছুই লুকানো নয়</td></tr>
+        <tr><td><b>ক্লাসিক সার্চে র‍্যাঙ্ক</b></td><td><span class="yes">প্রমাণিত</span></td><td>AI Overviews-এর উদ্ধৃতির ~৩৮% Google-এর top 10 থেকে আসে — SEO-ই GEO-র ভিত্তি</td></tr>
+        <tr><td><b>টাইটেল/স্লাগ প্রশ্নের সঙ্গে মেলানো</b></td><td><span class="yes">প্রমাণিত</span></td><td>ব্লগ ও গাইডের শিরোনাম আসল প্রশ্নের ভাষায় — “SSC-র জন্য সেরা বাংলা বই কোনগুলো?”</td></tr>
+        <tr><td><b>উত্তর-আগে লেখা, টেবিল, FAQ</b></td><td>সম্ভাব্য</td><td>প্রতিটা গাইডের শুরুতে সরাসরি উত্তর, তারপর বিস্তারিত; আসল FAQ-তে <span class="en">FAQPage</span> schema</td></tr>
+        <tr><td><b>পরিসংখ্যান/উদ্ধৃতি/সূত্র</b></td><td>সম্ভাব্য</td><td>নিজের তথ্য (যেমন পাঠকের রেটিং, বইয়ের সংখ্যা) সূত্রসহ — অন্যের লেখা কপি নয়</td></tr>
+        <tr><td><b><span class="en">llms.txt</span> ফাইল</b></td><td>দুর্বল প্রমাণ</td><td>Ahrefs লগ স্টাডিতে ৯৭% ফাইল শূন্য ট্রাফিক পেয়েছে; Google উপেক্ষা করে বলে জানিয়েছে। তবু এক দুপুরের কাজ বলে বোনাস হিসেবে রাখো — ভরসা কোরো না</td></tr>
+        <tr><td><b>কীওয়ার্ড ঠাসা, “GEO প্যাকেজ” কেনা</b></td><td><span class="no">করবে না</span></td><td>Perplexity-তে কীওয়ার্ড ঠাসা ১০% খারাপ ফল দিয়েছে; ভুয়া রিভিউ/লিংক কেনা ব্র্যান্ড ও র‍্যাঙ্ক দুটোই নষ্ট করে</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>বই রক্ষা — AI-কে কী দেবে, কী দেবে না</h3>
+      <ul>
+        <li><b>উত্তর-ক্রলার অনুমোদিত, ট্রেনিং-ক্রলার ব্লক:</b> <span class="en">GPTBot, CCBot, Bytespider</span> (শুধু ট্রেনিংয়ের জন্য আসে) <span class="en">robots.txt</span>-এ ব্লক — তোমার বইয়ের টেক্সট যাতে AI ট্রেনিংয়ে না যায়</li>
+        <li><b>পুরো বই কখনো পাবলিক নয়:</b> নমুনা অধ্যায় ছাড়া বইয়ের টেক্সট লগইনের আড়ালে — AI ক্রলার যা দেখতে পাবে, তা শুধু বিবরণ, নমুনা আর মেটাডেটা</li>
+        <li><b>লেখকের অধিকার:</b> লেখক চাইলে তার বই AI-উত্তরে না আসার অপশন পাবে (বই-সেটিংসে) — Author Studio-র অংশ, ধাপ ৩-এ</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>টেকনিক্যাল চেকলিস্ট — লঞ্চের আগেই</h3>
+      <ul>
+        <li><b>সাইটম্যাপ:</b> ডায়নামিক XML (বই, লেখক, ক্যাটাগরি, ব্লগ) — বই প্রকাশ হলেই আপডেট; Search Console ও Bing Webmaster-এ জমা</li>
+        <li><b><span class="en">robots.txt</span>:</b> ওপরের ক্রলার নীতি + <span class="en">/reader/, /checkout/, /wallet/, /admin/, /api/</span> ব্লক — <b>প্রতিটা ডেপ্লয়ের পর যাচাই করবে</b>, ভুলে AI ক্রলার ব্লক হয়ে যাওয়া সবচেয়ে সাধারণ ব্যর্থতা</li>
+        <li><b><span class="en">hreflang</span> bn/en + x-default=en</b> (বিভাগ ১২ অনুযায়ী) ও প্রতিটা পেজে <span class="en">canonical</span></li>
+        <li><b>Core Web Vitals লক্ষ্য:</b> LCP ≤ ২.৫ সেকেন্ড, INP ≤ ২০০ মিলিসেকেন্ড, CLS ≤ ০.১ — কভার WebP (CDN দিয়ে), লেজি-লোড, ছবিতে width/height</li>
+        <li><b>শেয়ার:</b> Open Graph + Twitter কার্ড — Facebook/WhatsApp-এ বইয়ের লিংক সুন্দর দেখাবে (বিভাগ ০৩-এর শেয়ার পরিকল্পনা অনুযায়ী)</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sub">কখন কী — ধাপে ধাপে</h3>
+  <ul class="tight">
+    <li><b>লঞ্চে (ধাপ ১):</b> Book/Person/Organization/WebSite/BreadcrumbList schema, সাইটম্যাপ, robots.txt, hreflang, canonical, OG ট্যাগ, Search Console সেটআপ — এগুলো ছাড়া লঞ্চ নয়</li>
+    <li><b>১–২ মাস:</b> উত্তর-আগে ব্লগ গাইড (আসল প্রশ্নের উত্তর), সাহায্য পেজে FAQPage, নমুনা অধ্যায়ের পেজ ঝকঝকে করা</li>
+    <li><b>৩ মাস+:</b> llms.txt, AI-উদ্ধৃতি পর্যবেক্ষণ (মাসে একবার ১০টি মূল প্রশ্ন ChatGPT/Perplexity-তে যাচাই), লেখক-সত্তা তৈরি (sameAs, লেখক-সাক্ষাৎকার/গাইড)</li>
+    <li><b>পরে, শুধু ভলিউম হলে:</b> Google Book Actions ফিড — রেজিস্ট্রেশন-ভিত্তিক প্রোগ্রাম, ছোট ক্যাটালগের জন্য নয়</li>
+  </ul>
+
+  <h3 class="sub">মাপার উপায় — কী দেখে বুঝবে কাজ হচ্ছে</h3>
+  <ul class="tight">
+    <li><b>SEO:</b> অর্গানিক সেশন/মাস, ইনডেক্স হওয়া বইয়ের পেজ (লক্ষ্য: লঞ্চের ৩০ দিনে ১০০টি বই ইনডেক্স), top-10 কোয়েরির সংখ্যা, নমুনা → সাইনআপ রূপান্তর</li>
+    <li><b>GEO:</b> মাসে একবার ১০টি মূল প্রশ্নে ChatGPT/Perplexity-তে LearnVow উদ্ধৃত হচ্ছে কিনা যাচাই — সাপ্তাহিক নয়, <b>ত্রৈমাসিক</b> বিচার করবে; GEO-র ফল আসতে মাস লাগে, সপ্তাহ নয়</li>
+    <li><b>সতর্কতা:</b> GEO-র কোনো সংখ্যা (যেমন “৪০% বেশি দৃশ্যমানতা”) ল্যাবের ফল — বাস্তবে তা পাওয়ার নিশ্চয়তা নেই; এই বিভাগের প্রতিশ্রুতি শুধু ভিত্তিটা ঠিক রাখা, ফল নয়</li>
+  </ul>
+
+  <div class="warn"><b>যা কখনো করবে না:</b> রিডার/চেকআউট ইনডেক্স করা; ভুয়া রিভিউ বা রেটিং দেখানো; লিংক কেনা; AI ক্রলারকে ভুলে ব্লক করা (প্রতিটা ডেপ্লয়ের পর robots.txt দেখো); বইয়ের পুরো টেক্সট পাবলিক করা — SEO-র জন্য নমুনা অধ্যায়ই যথেষ্ট।</div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>গবেষণার ভিত্তি:</b> ১০ নভেম্বর ২০২৬-এ সরাসরি দেখা ও সূত্র-নির্ভর তথ্য। দাম/ফি বদলায় — বাজেটের আগে লিখিত কোট নেবে। যেসব অঙ্ক আনুমানিক, সেগুলো লেখার মধ্যেই চিহ্নিত করা আছে। <b>প্রিন্ট অংশটি ব্যবহারকারীর সিদ্ধান্ত অনুযায়ী যোগ করা পরিকল্পনা</b> — প্রেস/POD পার্টনারের দাম ও ডেলিভারির সময় এখানে মডেল করা, কোনো পার্টনারের কোট দিয়ে যাচাই করা নয়। <b>ভাষা ও আন্তর্জাতিক অংশটি (বিভাগ ১২) ব্যবহারকারীর সিদ্ধান্ত অনুযায়ী যোগ করা হয়েছে</b> — IP দিয়ে ভাষা নয়, root-এ English fallback ও পূর্ণ বাংলা সংস্করণের হাইব্রিড মডেল; দেশভিত্তিক কপিরাইট মেয়াদ বই অনুযায়ী আইনি যাচাই সাপেক্ষ। <b>চূড়ান্ত সিদ্ধান্তগুলো (লেখক ৮০%, LearnVow Premium ৳৯৯, একা নির্মাণ, প্রথম ১০০ বই, ম্যানুয়াল পেমেন্ট, Flutter, দেশি প্রিন্ট পার্টনার, প্রাইভেট লিমিটেড) ব্যবহারকারীর নিজের সিদ্ধান্ত</b> — এগুলো বাজারে যাচাই করা সুপারিশ নয়, প্ল্যানের স্থির ইনপুট হিসেবে বসানো হয়েছে। <b>SEO/GEO বিভাগটি (বিভাগ ১৫) ব্যবহারকারীর অনুরোধে ২২ নভেম্বর ২০২৬-এ যোগ করা হয়েছে</b> — ২০২৬-এর গবেষণা অনুযায়ী; GEO-র প্রমাণ এখনো পাতলা, তাই বিভাগে প্রমাণের স্তর আলাদা করে চিহ্নিত করা আছে। ফ্রন্টএন্ড স্ট্যাকের সিদ্ধান্ত (Blade + Livewire বনাম React) এখনো ব্যবহারকারীর অনুমোদনের অপেক্ষায় — বিভাগ ১৫ ধরে নিচ্ছে সার্ভার-রেন্ডারড ফ্রন্টএন্ড।</p>
+    <h3 style="font-size:16px;margin:16px 0 8px;color:var(--ink)">প্রধান সূত্র</h3>
+    <ul class="src-list">
+      <li>Boitoi — <a href="https://play.google.com/store/apps/details?id=ridmik.boitoi&hl=en_CA">Google Play লিস্টিং</a> · <a href="https://www.appbrain.com/app/boitoi-best-bangla-ebooks/ridmik.boitoi">AppBrain</a> · <a href="https://apps.apple.com/us/app/boitoi-bangla-ebook-reader/id1505698833">App Store</a> · <a href="https://www.tbsnews.net/feature/panorama/boitoi-bondu-buzz-how-ridmik-plans-dominate-bangla-social-media-experience-230464?amp">TBS (সেলফ-পাবলিশিং)</a></li>
+      <li>Rokomari — <a href="https://futurestartup.com/2023/11/20/rokomari-launches-ebook-sees-phenomenal-growth/">Future Startup (২০২৩)</a></li>
+      <li>SheiBoi — <a href="https://shei-boi.en.uptodown.com/android/download">Uptodown</a> · <a href="https://iphone.apkpure.com/app/sheiboi/com.raven.sheiboi">APKPure (iOS)</a></li>
+      <li>Boighor — <a href="https://play.google.com/store/apps/details?id=com.ebs.boighor">Google Play</a></li>
+      <li>Play Books / Kindle — <a href="https://support.google.com/googleplay/topic/2999725?hl=gu&ref_topic=2952998">Google Support</a> · <a href="https://techreviewadvisor.com/what-is-kindle-unlimited/">Kindle+</a> · <a href="https://bestwriting.com/kdp-royalties">KDP রয়্যালটি</a></li>
+      <li>পেমেন্ট — <a href="https://geekssort.com/blog/payment-gateway-integration-bangladesh-2026/">GeeksSort (২০২৬)</a> · <a href="https://deshistartup.com/en/payments/mfs-and-gateways">DeshiStartup</a> · <a href="https://developer.bka.sh/docs/checkout-url-process-overview">bKash Developer Docs</a></li>
+      <li>Laravel — <a href="https://laravel-news.com/laravel-releases">Laravel News (রিলিজ)</a> · <a href="https://endoflife.date/laravel">endoflife.date</a></li>
+      <li>রিডার/DRM — <a href="https://github.com/futurepress/epub.js/">epub.js</a> · <a href="https://epubinspector.online/blog/epub-drm-explained">EPUB DRM ব্যাখ্যা</a></li>
+      <li>হোস্টিং/R2 — <a href="https://tech-insider.org/au/how-to-set-up-cloudflare-r2-2026/">R2 সেটআপ ও দাম</a> · <a href="https://www.creacosas.com/en/blogs/technology/best-cheap-vps-2026">সস্তা VPS তুলনা</a></li>
+      <li>বাংলাদেশ প্রেক্ষাপট — <a href="https://www.tbsnews.net/bangladesh/telecom/internet-mobile-phone-use-rises-bangladesh-bbs-1548361">BBS ICT Survey (TBS)</a> · <a href="https://datareportal.com/reports/digital-2026-bangladesh">DataReportal Digital 2026</a> · <a href="https://www.tbsnews.net/features/panorama/piracy-now-eating-local-book-publishing-industry-1044596">TBS (পাইরেসি)</a></li>
+      <li>SEO/GEO (বিভাগ ১৫) — <a href="https://patrickstox.com/technical-seo/on-page/structured-data/creative-works/book-schema/">Book schema (Patrick Stox)</a> · <a href="https://speedvitals.com/blog/csr-vs-ssr-ai-seo/">CSR বনাম SSR ও AI SEO</a> · <a href="https://capitalandcompute.net/blog/geo-aeo-tactics-that-work-2026/">GEO কৌশলের প্রমাণ যাচাই (২০২৬)</a> · <a href="https://dev.to/mbdev/llmstxt-and-geo-in-2026-how-to-get-your-site-cited-by-ai-search-4352">llms.txt ও GEO</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    // Stacked-table labels on phones: copy each column header onto its cells.
+    document.querySelectorAll('table.tbl-stack').forEach(function(table){
+      var heads = Array.prototype.map.call(
+        table.querySelectorAll('thead th'),
+        function(th){ return th.textContent.trim(); }
+      );
+      table.querySelectorAll('tbody tr').forEach(function(row){
+        Array.prototype.forEach.call(row.children, function(cell, i){
+          if (heads[i]) cell.setAttribute('data-label', heads[i]);
+        });
+      });
+    });
+
+    var btns = document.querySelectorAll('.tab-btn');
+    btns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        btns.forEach(function(b){ b.setAttribute('aria-selected','false'); });
+        btn.setAttribute('aria-selected','true');
+        document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+        var panel = document.getElementById('panel-' + btn.getAttribute('data-tab'));
+        if (panel) panel.classList.add('active');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

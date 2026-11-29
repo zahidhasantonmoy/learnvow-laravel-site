@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>LearnVow Features Research</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#f6f1e5; --surface:#fffdf6; --surface2:#efe8d6;
+        --ink:#1c2a21; --muted:#5b665c; --line:#ddd2ba;
+        --green:#175c38; --green-soft:#e2efe4; --amber:#b45309; --amber-soft:#fbeed3;
+        --red:#a83232; --red-soft:#f9e3e0; --blue:#20507e; --blue-soft:#e0ebf5;
+        --shadow:0 1px 3px rgba(28,42,33,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#10160f; --surface:#18211a; --surface2:#202b21;
+          --ink:#ece7d7; --muted:#a9b3a4; --line:#37452f;
+          --green:#8fd0a4; --green-soft:#1e3527; --amber:#eda93f; --amber-soft:#3a2f14;
+          --red:#f0928a; --red-soft:#3d2220; --blue:#93bfe8; --blue-soft:#1d2f42;
+          --shadow:0 1px 3px rgba(0,0,0,.4);
+        }
+      }
+      html{scroll-behavior:smooth}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;font-size:16.5px;line-height:1.65}
+      h1,h2,h3{font-family:"Noto Serif Bengali","Hind Siliguri",serif;line-height:1.35;margin:0}
+      .wrap{max-width:1060px;margin:0 auto;padding:0 18px 64px}
+      a{color:var(--blue)}
+      /* ---------- lead ---------- */
+      .lead{padding:34px 0 8px}
+      .lead h1{font-size:clamp(27px,5.4vw,42px);font-weight:800;max-width:22em}
+      .lead .sub{color:var(--muted);max-width:44em;margin-top:10px;font-size:17px}
+      .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+      .meta span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:14px;box-shadow:var(--shadow)}
+      .meta b{color:var(--green)}
+      .verdict{background:var(--green);color:#f4f1e4;border-radius:14px;padding:22px 24px;margin:22px 0 6px}
+      @media (prefers-color-scheme: dark){.verdict{background:#1e4630}}
+      .verdict h2{font-size:21px;margin-bottom:8px;color:#ffd98a}
+      .verdict p{margin:0 0 10px}
+      .verdict p:last-child{margin-bottom:0}
+      .verdict b{color:#ffd98a}
+      /* ---------- sections ---------- */
+      section{margin-top:44px}
+      .sec-head{margin-bottom:6px}
+      .sec-head h2{font-size:clamp(22px,4vw,29px);font-weight:700}
+      .sec-head p{color:var(--muted);margin:6px 0 0;max-width:46em}
+      /* ---------- suggestion cards ---------- */
+      .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
+      @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+      @media(min-width:1020px){.grid.c3{grid-template-columns:1fr 1fr 1fr}}
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow)}
+      .card h3{font-size:18.5px;margin-bottom:6px}
+      .card p{margin:0 0 8px;color:var(--ink)}
+      .card p.small{color:var(--muted);font-size:14.5px}
+      .tag{display:inline-block;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:600;margin-bottom:10px}
+      .tag.must{background:var(--red-soft);color:var(--red)}
+      .tag.should{background:var(--amber-soft);color:var(--amber)}
+      .tag.now{background:var(--green-soft);color:var(--green)}
+      .tag.diff{background:var(--blue-soft);color:var(--blue)}
+      /* ---------- platform cards ---------- */
+      .plat h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+      .plat .price{font-family:"Hind Siliguri",sans-serif;font-size:15px;font-weight:700;color:var(--amber);white-space:nowrap}
+      .plat dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px}
+      .plat dt{color:var(--muted);font-weight:600}
+      .plat dd{margin:0}
+      /* ---------- feature rows ---------- */
+      .feat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:10px;box-shadow:var(--shadow)}
+      .feat h3{font-size:16.5px;font-family:"Hind Siliguri",sans-serif;font-weight:700}
+      .feat .who{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+      .chip{border-radius:999px;padding:1px 10px;font-size:13px;background:var(--green-soft);color:var(--green);font-weight:600}
+      .chip.no{background:var(--surface2);color:var(--muted);font-weight:500}
+      .feat p{margin:8px 0 0;font-size:14.5px;color:var(--muted)}
+      /* ---------- chart ---------- */
+      .chartbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow);margin-top:18px}
+      .chartbox svg{width:100%;height:auto;display:block}
+      .chart-note{font-size:14px;color:var(--muted);margin-top:10px}
+      /* ---------- checklist ---------- */
+      .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:5}
+      .tabs button{font-family:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer;min-height:2.5rem}
+      .tabs button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+      @media (prefers-color-scheme: dark){.tabs button[aria-pressed="true"]{color:#0e1a12}}
+      .item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 18px;margin-top:10px;box-shadow:var(--shadow);display:flex;gap:14px;align-items:flex-start}
+      .item .num{font-weight:700;color:var(--amber);font-size:15px;min-width:2.2em;padding-top:2px}
+      .item h3{font-size:16.5px;font-family:"Hind Siliguri",sans-serif;font-weight:700}
+      .item p{margin:4px 0 0;font-size:15px;color:var(--muted)}
+      .item p b{color:var(--ink)}
+      .st{margin-left:auto;flex-shrink:0;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+      .st.have{background:var(--green-soft);color:var(--green)}
+      .st.part{background:var(--amber-soft);color:var(--amber)}
+      .st.miss{background:var(--red-soft);color:var(--red)}
+      .st.adding{background:var(--blue-soft);color:var(--blue)}
+      .st.decide{background:#e9e2f2;color:#5b4390}
+      @media (prefers-color-scheme: dark){.st.decide{background:#2e2440;color:#c4aef0}}
+      .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+      .legend .st{margin:0}
+      /* ---------- lists ---------- */
+      .plain{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 22px;box-shadow:var(--shadow);margin-top:16px}
+      .plain li{margin:12px 0}
+      .plain li::marker{color:var(--amber);font-weight:700}
+      .src{font-size:14.5px}
+      .src li{margin:9px 0;word-break:break-word}
+      .src .lv{font-weight:700;color:var(--green)}
+      footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:14px}
+      .hidden{display:none}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="lead">
+        <h1>অন্য ইবুক প্ল্যাটফর্মে যা যা আছে, LearnVow-তে যা বাদ আছে</h1>
+        <p class="sub">Kindle, Google Play Books, Kobo, Everand, Wattpad, Boitoi আর Rokomari — এই ৭টা প্ল্যাটফর্মের ফিচার একে একে যাচাই করে LearnVow-এর পরিকল্পনার সঙ্গে মেলানো হয়েছে। এই আপডেটে আগের ৬টা সাজেশন, এখন যা যা নেই, লঞ্চে যা যা লাগবে — <b>সব এক সম্পূর্ণ তালিকায়</b> আনা হয়েছে। UI/UX প্রোটোটাইপও সেই অনুযায়ী আবার বানানো হয়েছে — এখন <b>১২৫টা স্ক্রিন (v3.7)</b>।</p>
+        <div class="meta">
+          <span>রিসার্চের তারিখ: <b>১১ নভেম্বর ২০২৬</b></span>
+          <span>আপডেট: <b>২৯ নভেম্বর ২০২৬</b> — সব পর্যায় একসঙ্গে: ১২৮টি ফিচারই লঞ্চে (X102 SMS অটো-পেমেন্ট যাচাই যোগ হয়েছে)</span>
+          <span>প্ল্যাটফর্ম: <b>৭টি</b></span>
+          <span>মূল চেকলিস্ট: <b>৪৭টি ফিচার</b> (২০ Must · ১৫ Should · ১২ Nice)</span>
+          <span>সম্প্রসারিত রোডম্যাপ: <b>+৮১টি অতিরিক্ত ফিচার</b> — মোট <b>১২৮টি</b></span>
+          <span>প্রোটোটাইপ: <b>১২৫ স্ক্রিন</b> (v3.7)</span>
+          <span>সূত্র: অ্যাপ স্টোর ও অফিসিয়াল হেল্প পেজ, সরাসরি পড়ে যাচাই করা + LearnVow-এর ঠিক করা সিদ্ধান্ত</span>
+        </div>
+        <div class="verdict">
+          <h2>এক কথায় রায়</h2>
+          <p>সব বড় প্ল্যাটফর্মের পাঠক-কেন্দ্রিক মূল অংশটা একই: অফলাইন ডাউনলোড, ডিভাইস বদলালেও পড়ার জায়গা সিঙ্ক, হাইলাইট–নোট–বুকমার্ক, ফন্ট/থিম বদল, বইয়ের ভিতরে সার্চ, কেনার আগে নমুনা, আর স্পিড ও স্লিপ টাইমারসহ অডিওবুক প্লেয়ার। <b>Boitoi হলো সবচেয়ে কাছের বাংলা বেঞ্চমার্ক, আর ঠিক যেখানে বড়রা শক্ত, সেখানে Boitoi পাতলা</b> — সাবস্ক্রিপশন বিজ্ঞাপিত নেই, হাইলাইট/নোট/অভিধান/সিঙ্ক/লক্ষ্য/রিভিউ কোনোটাই তালিকায় নেই।</p>
+          <p>LearnVow-এর ৳৯৯ দাম বড়দের ($7.99–$11.99 ≈ ৳৯৭০–১,৪৫০) তুলনায় প্রায় দশ ভাগের এক ভাগ। তাই জিততে হবে <b>বাংলা ক্যাটালগের গভীরতা, বান্ডল করা বাংলা ফন্ট, আর ম্যানুয়াল পেমেন্টের আস্থা</b> দিয়ে — ক্যাটালগের আকার দিয়ে নয়। সবচেয়ে বড় ঝুঁকি ফিচারে নয়, ম্যানুয়াল পেমেন্টের যাচাই-ব্যবস্থায় আর ৳৯৯-তে ঠিক কোন বই পাওয়া যাবে, সেই সীমানা পরিষ্কার না করায়।</p>
+          <p><b>এই আপডেটে যা যোগ হলো:</b> আগের ৬ সাজেশন (সর্ট, লেখক ফলো, উপহার, অভিধান, ট্রেন্ডিং/নতুন, রেফার) + Collections ও Shelves প্রোটোটাইপে যোগ করা হয়েছে — নিচে প্রতিটার স্ট্যাটাস “যোগ করা হয়েছে”। সঙ্গে ৩টা আসল ঘাটতির (ফাইল সুরক্ষা, TrxID ডুপ্লিকেট ধরা + অডিট লগ, সাবস্ক্রিপশনে লেখকের ভাগের নিয়ম) বিস্তারিত স্পেসিফিকেশন, আরও ৮০টা ফিচারের সম্পূর্ণ লঞ্চ-তালিকা এই পেজের শেষে দেওয়া হয়েছে। ১৯ নভেম্বর ২০২৬-এর আপডেটে নতুন ২৫টি সাজেশন (X36–X60) ও আরও ১৫টি কাজের ফিচার (X61–X75) যোগ হয়েছে। একই দিনের পরের আপডেটে ৪র্থ রাউন্ডের ৯টির মধ্যে বেছে নেওয়া ৫টি কাজের ফিচার (X76, X77, X80, X81, X82) যোগ হয়েছে; ২৯ নভেম্বর ২০২৬-এর আপডেটে X102 (SMS অটো-পেমেন্ট যাচাই — নিজের অ্যান্ড্রয়েড অ্যাপ) যোগ হয়েছে — মোট ১২৮টি ফিচার।</p>
+        </div>
+      </div>
+
+      <section id="six">
+        <div class="sec-head">
+          <h2>আগের ৬টা সাজেশন — রিসার্চে যাচাই, এখন UI/UX-এ যোগ করা হয়েছে ✓</h2>
+          <p>এই ৬টা + Collections ও Shelves UI/UX প্রোটোটাইপে যোগ করে প্রোটোটাইপ আবার বানানো হয়েছে — স্ক্রিন বেড়ে ৬৬ থেকে <b>৭১</b> হয়েছে। নিচে প্রতিটার রিসার্চ-প্রমাণের পাশাপাশি প্রোটোটাইপে ঠিক কী যোগ হয়েছে, তা লেখা আছে। রিসার্চ বলছে উপহার আর ট্রেন্ডিং শুধু “ভালো হলে ভালো” নয় — লঞ্চের আগের তালিকার ফিচার।</p>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <span class="tag must">রিসার্চে: লঞ্চের আগেই লাগবে (M8)</span>
+            <h3>১. ট্রেন্ডিং ও নতুন বইয়ের সেকশন</h3>
+            <p>কোনো বড় প্ল্যাটফর্মই শুধু সার্চের উপর নির্ভর করে না — সবাই সার্চের পাশাপাশি চার্ট, বেস্টসেলার তালিকা আর নতুন বই সাজিয়ে রাখে।</p>
+            <p class="small">প্রমাণ: Kindle-এ Amazon Charts, Play Books-এ Top charts, Rokomari হোমে latest releases ও best sellers, Boitoi-তে "Popular Books" কালেকশন। শুধু ক্যাটাগরি আর সার্চবক্স থাকলে ক্যাটালগ ভালো হলেও অ্যাপটা ফাঁকা মনে হবে।</p>
+            <p class="small"><b>প্রোটোটাইপে যোগ করা হয়েছে ✓:</b> হোমে দুটো নতুন রেল — "এখন ট্রেন্ডিং" ও "নতুন এসেছে", প্রতিটায় বইয়ের কার্ডের সারি; ট্যাপ করলে পুরো তালিকার পেজ।</p>
+          </div>
+          <div class="card">
+            <span class="tag must">রিসার্চে: লঞ্চের আগেই লাগবে (M13)</span>
+            <h3>২. বই উপহার দেওয়া</h3>
+            <p>অন্যের জন্য বই কিনে ফোন/ইমেইলে গিফট কোড পাঠানো। বাংলাদেশে ঈদ ও জন্মদিনে বই উপহারের চাহিদা বেশি, আর ম্যানুয়াল পেমেন্টের উপরেই এটা বানানো সস্তা।</p>
+            <p class="small">প্রমাণ: Boitoi — "ই-বুক গিফট করুন খুব সহজে"; Google Play Books — "Buy as gift", ইমেইলে সঙ্গে সঙ্গে গিফট কোড (একই দেশের মধ্যে); Kobo — eGift কার্ড $10 থেকে।</p>
+            <p class="small"><b>প্রোটোটাইপে যোগ করা হয়েছে ✓:</b> বইয়ের পেজে "উপহার দিন" বোতাম → প্রাপকের ফোন/ইমেইল ও বার্তা লেখার স্ক্রিন → ম্যানুয়াল পেমেন্ট (একই TrxID ফ্লো) → প্রাপকের কাছে গিফট কোড পৌঁছানোর নিশ্চিতকরণ স্ক্রিন।</p>
+          </div>
+          <div class="card">
+            <span class="tag should">রিসার্চে: লঞ্চে লাগবে (S2)</span>
+            <h3>৩. সর্ট করা</h3>
+            <p>দাম, রেটিং, নতুনত্ব, সবচেয়ে বেশি পড়া — অনুযায়ী সাজানো, সঙ্গে ফিল্টার (ফ্রি / কিনতে হবে / সাবস্ক্রিপশনে আছে)।</p>
+            <p class="small">প্রমাণ: Kobo অ্যাপে "Sort by" ও Kobo Plus ফিল্টার; Play Books-এ কাস্টম শেলফ ও Top charts। খরচ কম, কিন্তু পাঠকের কাছে অ্যাপটা "সম্পূর্ণ" মনে হওয়ার বড় অংশ এটাই।</p>
+            <p class="small"><b>প্রোটোটাইপে যোগ করা হয়েছে ✓:</b> সার্চ ফলাফল ও ক্যাটাগরি পেজে "সাজান" বোতাম → নিচ থেকে ওঠা সর্ট মেনু (দাম কম→বেশি, বেশি→কম, রেটিং, নতুন, জনপ্রিয়) আর ফিল্টার চিপ।</p>
+          </div>
+          <div class="card">
+            <span class="tag should">রিসার্চে: লঞ্চে লাগবে (S1)</span>
+            <h3>৪. লেখককে ফলো করা + নতুন বইয়ের খবর</h3>
+            <p>প্রিয় লেখকের নতুন বই বের হলেই নোটিফিকেশন। প্রথমে সহজ নিয়মে — একই লেখক/ক্যাটাগরির বই সাজেস্ট করা; আর রেকমেন্ডেশন ইঞ্জিনও লঞ্চের তালিকায় আছে।</p>
+            <p class="small">প্রমাণ: Kindle — "Get notified when authors you love have new releases" (সরাসরি যাচাই করা); Everand — ব্যক্তিগত রেকমেন্ডেশন ও কিউরেটেড কালেকশন। ছোট প্ল্যাটফর্মে সবচেয়ে বেশি বাদ পড়া আবিষ্কারের ফিচার এটাই।</p>
+            <p class="small"><b>প্রোটোটাইপে যোগ করা হয়েছে ✓:</b> লেখকের পেজে "ফলো করুন" বোতাম, "যাদের ফলো করছো" তালিকার স্ক্রিন, আর নতুন বই এলে নোটিফিকেশন স্ক্রিনে তার নমুনা এন্ট্রি।</p>
+          </div>
+          <div class="card">
+            <span class="tag should">রিসার্চে: লঞ্চে লাগবে (S3)</span>
+            <h3>৫. রিডারে ট্যাপ করে শব্দের অর্থ</h3>
+            <p>শব্দে লং-প্রেস করলেই অর্থ। বাংলার ক্ষেত্রে ইংরেজি অভিধানের চেয়ে <b>বাংলা অভিধান/শব্দার্থ বেশি গুরুত্বপূর্ণ</b>।</p>
+            <p class="small">প্রমাণ: Kindle-এ বিল্ট-ইন অভিধান, X-Ray ও তাৎক্ষণিক অনুবাদ; Kobo-তে বিল্ট-ই অভিধান ও অনুবাদ অভিধান।</p>
+            <p class="small"><b>প্রোটোটাইপে যোগ করা হয়েছে ✓:</b> রিডার স্ক্রিনে শব্দ বেছে নিলে নিচে অর্থের কার্ড ওঠার দৃশ্য — বাংলা অর্থ, ইংরেজি অর্থ ও উচ্চারণসহ।</p>
+          </div>
+          <div class="card">
+            <span class="tag diff">রিসার্চে: কারোরই নেই — এটা এগিয়ে থাকার সুযোগ (S6)</span>
+            <h3>৬. রেফার করে আয়</h3>
+            <p>ইনভাইট লিংক; রেফারকারী ও নতুন ব্যবহারকারী দুজনেই পুরস্কার (যেমন ৳২০ ক্রেডিট / ৭ দিন ফ্রি), প্রতারণা ঠেকাতে সীমা বেঁধে।</p>
+            <p class="small">সতর্কতা: ৭টা প্ল্যাটফর্মের কোনোটির তালিকাতেই রেফারেল পাওয়া যায়নি — এটা পিছিয়ে থাকা নয়, আলাদা হওয়ার সুযোগ। তবে "পাওয়া যায়নি" মানেই "নেই" প্রমাণিত নয়; স্টোর তালিকায় বিজ্ঞাপিত না-ও থাকতে পারে।</p>
+            <p class="small"><b>প্রোটোটাইপে যোগ করা হয়েছে ✓:</b> প্রোফাইলে "বন্ধুকে আমন্ত্রণ জানাও" স্ক্রিন — নিজের রেফার কোড, কতজন যোগ দিয়েছে ও কত পুরস্কার জমেছে, তার হিসাবসহ।</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="platforms">
+        <div class="sec-head">
+          <h2>৭টা প্ল্যাটফর্ম পাশাপাশি</h2>
+          <p>কার মডেল কী, কে কোথায় শক্ত, আর বাংলাদেশের জন্য কার থেকে কী শেখার আছে। দামগুলো ১১ নভেম্বর ২০২৬-এ পড়া স্টোর তালিকা অনুযায়ী; যেখানে লেখা "সেকেন্ডারি সূত্র", সেটা অফিসিয়াল পেজের সারসংক্ষেপ করা গাইড থেকে নেওয়া।</p>
+        </div>
+        <div class="grid c3">
+          <div class="card plat">
+            <h3>Kindle <span class="price">সাব $11.99/মাস*</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>বইপ্রতি কেনা + Kindle+ সাবস্ক্রিপশন (একসঙ্গে সর্বোচ্চ ২০টি ধার)</dd>
+              <dt>শক্তি</dt><dd>সেরা রিডার: Whispersync সিঙ্ক, অভিধান/X-Ray, Audible-এ পড়া↔শোনা বদল, Page Flip</dd>
+              <dt>লেখক</dt><dd>KDP: রয়্যালটি ৩৫% বা ৭০%, প্রিন্ট-অন-ডিমান্ড, পেজ-পড়া হিসাব</dd>
+              <dt>BD মিল</dt><dd>বাংলা ফোকাস নেই, বিকাশ নেই, কার্ড-শুধু</dd>
+            </dl>
+          </div>
+          <div class="card plat">
+            <h3>Google Play Books <span class="price">সাবস্ক্রিপশন নেই</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>শুধু বইপ্রতি কেনা — "No subscription needed"</dd>
+              <dt>শক্তি</dt><dd>অফলাইন, কাস্টম শেলফ, Drive-এ সিঙ্ক হওয়া Smart Notes, নমুনা প্রিভিউ, নিজের EPUB/PDF আপলোড (২,০০০ ফাইল)</dd>
+              <dt>লেখক</dt><dd>Partner Centre দিয়ে প্রকাশ (এই রিসার্চে সরাসরি খুলে যাচাই হয়নি)</dd>
+              <dt>BD মিল</dt><dd>সাবস্ক্রিপশন নেই, বাংলা ফোকাস নেই; ইমেইলে বই গিফটের মডেলটা কাজের</dd>
+            </dl>
+          </div>
+          <div class="card plat">
+            <h3>Kobo <span class="price">সাব $7.99 / $9.99</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>বইপ্রতি + Kobo Plus (Read $7.99, Read+Listen $9.99, ১৪ দিন ট্রায়াল)</dd>
+              <dt>শক্তি</dt><dd>হাইলাইট/নোট/অভিধান, পড়ার পরিসংখ্যান, অফলাইন সীমা ১৫ বই / ৩০ দিন</dd>
+              <dt>লেখক</dt><dd>Kobo Writing Life: সর্বোচ্চ ৭০%, এক্সক্লুসিভিটি ছাড়াই, রিয়েল-টাইম ড্যাশবোর্ড</dd>
+              <dt>BD মিল</dt><dd>বাংলা ফোকাস নেই; Super Points/VIP লয়্যালটির মডেল শেখার মতো</dd>
+            </dl>
+          </div>
+          <div class="card plat">
+            <h3>Everand (Scribd) <span class="price">সাব $11.99–$28.99</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>আনলক সাবস্ক্রিপশন: মাসে ১ / ৩ / ৫টি প্রিমিয়াম বই আনলক</dd>
+              <dt>শক্তি</dt><dd>LearnVow-এর সবচেয়ে কাছের মডেল — সস্তা প্ল্যানে "সব অসীম" না বলে কোটা বেঁধে দেওয়া</dd>
+              <dt>সামাজিক</dt><dd>বোন-অ্যাপ Fable: লক্ষ্য, স্ট্রিক, বুক ক্লাব</dd>
+              <dt>BD মিল</dt><dd>বাংলা ফোকাস নেই; ৳৯৯-এর জন্য আনলক/কোটা মডেলটাই সৎ নজির</dd>
+            </dl>
+          </div>
+          <div class="card plat">
+            <h3>Wattpad <span class="price">ফ্রি + Coins</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>ফ্রি ধারাবাহিক গল্প; পেইড অধ্যায়ে Coins; Premium+ সাবস্ক্রিপশন</dd>
+              <dt>শক্তি</dt><dd>সামাজিক দিক চরমে: পড়তে পড়তে ইনলাইন কমেন্ট, ভোট, অধ্যায়ের অ্যালার্ট</dd>
+              <dt>লেখক</dt><dd>সবার জন্য ফ্রি প্রকাশ, কিন্তু টাকা শুধু আমন্ত্রিতদের (Paid Stories, আনুমানিক ৫০% ভাগ*)</dd>
+              <dt>BD মিল</dt><dd>বাংলা ধারাবাহিক সম্ভব, কিন্তু বইপ্রতি বিক্রি নেই</dd>
+            </dl>
+          </div>
+          <div class="card plat">
+            <h3>Boitoi <span class="price">সাবস্ক্রিপশন বিজ্ঞাপিত নেই</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>বইপ্রতি কেনা; ১০,০০০+ বই, ৩০০+ ফ্রি</dd>
+              <dt>শক্তি</dt><dd>বাংলা ফন্ট বদল, Night/Paper মোড, অডিওবুক, ফাইল ইমপোর্ট, স্ট্রিমিং, সহজ গিফট</dd>
+              <dt>দুর্বল</dt><dd>হাইলাইট/নোট/অভিধান/সিঙ্ক/লক্ষ্য/রিভিউ — কোনোটাই তালিকায় বিজ্ঞাপিত নেই; জুন ২০২৬-এর এক রিভিউতে পাঠক সাবস্ক্রিপশন চেয়েছেন</dd>
+              <dt>BD মিল</dt><dd><b>সবচেয়ে সরাসরি প্রতিদ্বন্দ্বী</b> — LearnVow-এর এগিয়ে থাকার জায়গা ঠিক Boitoi-র এই ফাঁকগুলোতেই</dd>
+            </dl>
+          </div>
+          <div class="card plat">
+            <h3>Rokomari <span class="price">ইবুক: বইপ্রতি</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>ছাপা বইয়ের দোকান, তার ভিতরে ইবুক ফিচার; ২০২৩-এ লঞ্চে ৭,০০০+ ইবুক</dd>
+              <dt>শক্তি</dt><dd>আস্থা ও লজিস্টিকস: COD, অর্ডারপ্রতি ৳৫০ ডেলিভারি, Rokomari Points, মোবাইল ব্যাংকিং পেমেন্ট, Look Inside প্রিভিউ</dd>
+              <dt>দুর্বল</dt><dd>সাবস্ক্রিপশন ও অডিওবুক ২০২৩-এ "পরিকল্পিত" ছিল — ২০২৬-এর তালিকায় চালুর প্রমাণ মেলেনি; Play রিভিউতে জটিল বাংলা অক্ষর ভেঙে যাওয়ার অভিযোগ</dd>
+              <dt>BD মিল</dt><dd>ছাপা বইয়ের আস্থাই ওদের খাঁটি শক্তি; ইবুক ওদের কাছে গৌণ</dd>
+            </dl>
+          </div>
+          <div class="card plat" style="border-color:var(--amber)">
+            <h3>LearnVow (তোমারটা) <span class="price">সাব ৳৯৯/মাস</span></h3>
+            <dl>
+              <dt>মডেল</dt><dd>সাবস্ক্রিপশন (৭ দিন ফ্রি ট্রায়াল) + বইপ্রতি কেনা + বিজ্ঞাপন; লেখকের ভাগ ৮০%</dd>
+              <dt>পেমেন্ট</dt><dd>লঞ্চে ম্যানুয়াল বিকাশ/নগদ (TrxID যাচাই) + গেটওয়ে</dd>
+              <dt>বাড়তি</dt><dd>অডিওবুক, লোকাল প্রিন্ট-অন-ডিমান্ড + লাইসেন্সসহ প্রিন্ট-রেডি PDF</dd>
+              <dt>অবস্থা</dt><dd>১২৫ স্ক্রিনের প্রোটোটাইপ (v3.7) তৈরি; এই পেজের চেকলিস্টে কোনটা আছে, কোনটা বাদ — নিচে</dd>
+            </dl>
+          </div>
+        </div>
+        <p class="chart-note">* Kindle+ ও Wattpad-এর লেখক-আয়ের অঙ্ক সেকেন্ডারি গাইড থেকে (রিসার্চে সরাসরি অফিসিয়াল পেজ খুলে যাচাই হয়নি)। Kobo Writing Life-এর ৭০% ও ড্যাশবোর্ডের দাবি অফিসিয়াল পেজে সরাসরি যাচাই করা।</p>
+
+        <h3 style="margin-top:30px;font-size:20px">পাঠকের মূল ফিচার: কার আছে, কার নেই</h3>
+        <p style="color:var(--muted);margin:4px 0 4px">"বিজ্ঞাপিত নেই" মানে স্টোর তালিকায় লেখা নেই — অ্যাপে নেই, তা প্রমাণিত নয়।</p>
+        <div class="feat">
+          <h3>অফলাইন ডাউনলোড</h3>
+          <div class="who"><span class="chip">Play Books</span><span class="chip">Kobo</span><span class="chip">Everand</span><span class="chip">Wattpad</span><span class="chip">Boitoi</span><span class="chip">Rokomari</span><span class="chip no">Kindle — তালিকায় "offline" শব্দ নেই, "anytime, anywhere" লেখা</span></div>
+        </div>
+        <div class="feat">
+          <h3>ডিভাইস বদলালে পড়ার জায়গা / নোট সিঙ্ক</h3>
+          <div class="who"><span class="chip">Kindle (Whispersync)</span><span class="chip">Play Books</span><span class="chip">Kobo</span><span class="chip">Everand</span><span class="chip">Wattpad</span><span class="chip">Rokomari — "যেখানে ছেড়েছিলে সেখান থেকে" (নভ ২০২৬)</span><span class="chip no">Boitoi — বিজ্ঞাপিত নেই</span></div>
+          <p>ছোট অ্যাপগুলো এটাই সবচেয়ে বেশি বাদ দেয় — আর ফোন বদলালেই পাঠক সবার আগে এটাই টের পায়।</p>
+        </div>
+        <div class="feat">
+          <h3>হাইলাইট + নোট + বুকমার্ক, এক জায়গায় সব নোট</h3>
+          <div class="who"><span class="chip">Kindle (My Notebook)</span><span class="chip">Kobo</span><span class="chip">Everand</span><span class="chip">Play Books — Smart Notes (হাইলাইট নিয়ে পাঠকের অভিযোগ আছে)</span><span class="chip no">Boitoi — বিজ্ঞাপিত নেই</span><span class="chip no">Rokomari — ২০২৩-এর উদ্ধৃতিতে "mark, take notes", বর্তমান তালিকা যাচাই হয়নি</span></div>
+          <p>হাইলাইট থাকলেও পরে খুঁজে পাওয়ার পর্দা না থাকলে ফিচারটা অর্ধেক — Kindle-এর My Notebook-এর মতো একটা Notebook ভিউ লাগে।</p>
+        </div>
+        <div class="feat">
+          <h3>অভিধান / শব্দের অর্থ / অনুবাদ</h3>
+          <div class="who"><span class="chip">Kindle</span><span class="chip">Kobo</span><span class="chip no">Play Books — শুধু শিশুদের ইংরেজি টুলে আংশিক</span><span class="chip no">Everand · Wattpad · Boitoi · Rokomari — বিজ্ঞাপিত/যাচাইকৃত নয়</span></div>
+        </div>
+        <div class="feat">
+          <h3>ফন্ট / সাইজ / থিম বদল</h3>
+          <div class="who"><span class="chip">Kindle</span><span class="chip">Play Books</span><span class="chip">Kobo</span><span class="chip">Everand</span><span class="chip">Boitoi — বাংলা ফন্ট + Night/Paper</span><span class="chip">Rokomari — EPUB-তে ফন্ট/ব্যাকগ্রাউন্ড</span><span class="chip no">Wattpad — অ্যাপ-পর্যায়ে বিজ্ঞাপিত নয়</span></div>
+          <p><b style="color:var(--red)">বাংলার সতর্কতা:</b> Rokomari-র Play রিভিউতে "জটিল বাংলা অক্ষর ভেঙে যায়" অভিযোগ ও বান্ডল করা বাংলা ফন্টের দাবি আছে। Flutter রিডার সিস্টেম ফন্টের উপর ছাড়লে একই বাগ ফিরবে — ফন্ট বান্ডল করে যুক্তাক্ষর পরীক্ষা করা বাধ্যতামূলক।</p>
+        </div>
+        <div class="feat">
+          <h3>বইয়ের ভিতরে সার্চ + সূচিপত্র</h3>
+          <div class="who"><span class="chip">Kindle (+ পড়ার গতি থেকে বাকি সময়)</span><span class="chip">Kobo</span><span class="chip no">Play Books · Everand — তালিকায় নেই</span><span class="chip no">Boitoi — বিজ্ঞাপিত নেই</span><span class="chip no">Rokomari — ২০২৩ উদ্ধৃতিতে "search"</span></div>
+        </div>
+        <div class="feat">
+          <h3>অডিওবুক প্লেয়ার (স্পিড, স্লিপ টাইমার, অধ্যায়)</h3>
+          <div class="who"><span class="chip">Kindle (Audible)</span><span class="chip">Play Books</span><span class="chip">Kobo</span><span class="chip">Everand</span><span class="chip">Boitoi</span><span class="chip no">Wattpad — নেই</span><span class="chip no">Rokomari — ২০২৩-এ পরিকল্পিত, চালু যাচাই হয়নি</span></div>
+          <p>শ্রোতারা সবার আগে যে দুটো কন্ট্রোল খোঁজে: স্পিড আর স্লিপ টাইমার।</p>
+        </div>
+        <div class="feat">
+          <h3>পড়ার লক্ষ্য / পরিসংখ্যান / স্ট্রিক</h3>
+          <div class="who"><span class="chip">Kobo — Reading Stats</span><span class="chip">Kindle — Goodreads দিয়ে (লক্ষ্য, Year in Books, চ্যালেঞ্জ)</span><span class="chip">Everand — Fable দিয়ে (স্ট্রিক, লক্ষ্য, পরিসংখ্যান)</span><span class="chip no">Play Books · Boitoi · Rokomari — বিজ্ঞাপিত নেই</span></div>
+          <p>সতর্কতা: Kobo-র Reading Life অ্যাওয়ার্ড 6.0 বেটায় সরিয়ে দেওয়া হচ্ছে বলে নভেম্বর ২০২৬-এর প্রতিবেদন আছে — অনিশ্চিত হিসেবে ধরো।</p>
+        </div>
+        <div class="feat">
+          <h3>কেনার আগে নমুনা / প্রিভিউ</h3>
+          <div class="who"><span class="chip">Kindle</span><span class="chip">Play Books</span><span class="chip">Kobo</span><span class="chip">Everand</span><span class="chip">Rokomari — Look Inside</span><span class="chip">Boitoi — ৩০০+ ফ্রি বইই ট্রায়াল</span></div>
+        </div>
+      </section>
+
+      <section id="price">
+        <div class="sec-head">
+          <h2>দামের হিসাব: ৳৯৯ আসলে কতটা সস্তা</h2>
+          <p>বড়দের মাসিক সাবস্ক্রিপশন ডলারে। LearnVow-এর ৳৯৯ ≈ $0.81 — Kobo-র সবচেয়ে সস্তা প্ল্যানেরও প্রায় দশ ভাগের এক ভাগ।</p>
+        </div>
+        <div class="chartbox">
+          <svg viewBox="0 0 720 392" role="img" aria-label="সাবস্ক্রিপশন দামের তুলনামূলক বার চার্ট">
+            <g font-family="Hind Siliguri, sans-serif" font-size="14.5">
+              <!-- Each row: label above, bar below starting at x=0. Scale: $28.99 -> 640px -->
+              <text x="0" y="16" fill="var(--ink)" font-weight="700">LearnVow</text>
+              <text x="720" y="16" text-anchor="end" fill="var(--ink)" font-weight="700">$0.81 (৳৯৯)</text>
+              <rect x="0" y="24" width="18" height="16" rx="3" fill="var(--amber)"/>
+              <text x="0" y="66" fill="var(--ink)">Kobo Plus Read</text>
+              <text x="720" y="66" text-anchor="end" fill="var(--ink)" font-weight="600">$7.99</text>
+              <rect x="0" y="74" width="177" height="16" rx="3" fill="var(--green)"/>
+              <text x="0" y="116" fill="var(--ink)">Kobo Plus Read+Listen</text>
+              <text x="720" y="116" text-anchor="end" fill="var(--ink)" font-weight="600">$9.99</text>
+              <rect x="0" y="124" width="221" height="16" rx="3" fill="var(--green)"/>
+              <text x="0" y="166" fill="var(--ink)">Kindle+ (সাবেক Kindle Unlimited)</text>
+              <text x="720" y="166" text-anchor="end" fill="var(--ink)" font-weight="600">$11.99</text>
+              <rect x="0" y="174" width="265" height="16" rx="3" fill="var(--green)"/>
+              <text x="0" y="216" fill="var(--ink)">Everand · মাসে ১টি আনলক</text>
+              <text x="720" y="216" text-anchor="end" fill="var(--ink)" font-weight="600">$11.99</text>
+              <rect x="0" y="224" width="265" height="16" rx="3" fill="var(--green)"/>
+              <text x="0" y="266" fill="var(--ink)">Everand · মাসে ৩টি আনলক</text>
+              <text x="720" y="266" text-anchor="end" fill="var(--ink)" font-weight="600">$16.99</text>
+              <rect x="0" y="274" width="375" height="16" rx="3" fill="var(--green)"/>
+              <text x="0" y="316" fill="var(--ink)">Everand · মাসে ৫টি আনলক</text>
+              <text x="720" y="316" text-anchor="end" fill="var(--ink)" font-weight="600">$28.99</text>
+              <rect x="0" y="324" width="640" height="16" rx="3" fill="var(--green)"/>
+              <text x="0" y="368" fill="var(--muted)" font-size="13.5">বারের দৈর্ঘ্য = মাসিক দাম (ডলার)।</text>
+              <text x="0" y="388" fill="var(--muted)" font-size="13.5">Kindle+ দাম সেকেন্ডারি সূত্র থেকে; বাকিগুলো স্টোর/অফিসিয়াল পেজে সরাসরি পড়া।</text>
+            </g>
+          </svg>
+          <p class="chart-note"><b>এর মানে:</b> ৳৯৯-এ "সব বই অসীম" প্রতিশ্রুতি টেকসই নয়। বড়রা হয় বেশি দাম নেয় ($7.99–$11.99 ≈ ৳৯৭০–১,৪৫০), নয়তো কোটা বেঁধে দেয় — Everand-এর আনলক, Kindle+-এর ২০ বইয়ের ধার-সীমা। LearnVow-এর জন্য সৎ পথ: প্রতিটা বইয়ের পেজে পরিষ্কার লেবেল — "সাবস্ক্রিপশনে আছে" নাকি "আলাদা কিনতে হবে"। লেবেল ছাড়া সাবস্ক্রিপশন বিক্রি করলে রিফান্ড আর অভিযোগ আসবেই।</p>
+        </div>
+      </section>
+
+      <section id="checklist">
+        <div class="sec-head">
+          <h2>পূর্ণ চেকলিস্ট: ৪৭টি ফিচার, LearnVow-তে কোনটার কী অবস্থা</h2>
+          <p>রিসার্চের র‍্যাংকিং অনুযায়ী তিন স্তর। প্রতিটা ফিচারের পাশে LearnVow-এর বর্তমান অবস্থা — প্রোটোটাইপের ১২৫ স্ক্রিন আর ঠিক করা সিদ্ধান্ত মিলিয়ে। <b style="color:var(--red)">"নেই" চিহ্নিত Must-গুলোই আসল বাদ পড়া তালিকা।</b></p>
+        </div>
+        <div class="tabs" role="group" aria-label="স্তর অনুযায়ী ফিল্টার">
+          <button type="button" data-f="all" aria-pressed="true">সব · ৪৭</button>
+          <button type="button" data-f="must" aria-pressed="false">Must · ২০</button>
+          <button type="button" data-f="should" aria-pressed="false">Should · ১৫</button>
+          <button type="button" data-f="nice" aria-pressed="false">Nice · ১২</button>
+        </div>
+        <div class="legend">
+          <span><span class="st have">আছে</span> প্রোটোটাইপ/পরিকল্পনায় আছে</span>
+          <span><span class="st have">যোগ করা হয়েছে ✓</span> এই রাউন্ডে প্রোটোটাইপে যোগ হয়েছে</span>
+          <span><span class="st part">আংশিক</span> কিছুটা আছে, বাকি লাগবে</span>
+          <span><span class="st miss">নেই</span> এখনো নেই</span>
+          <span><span class="st decide">সিদ্ধান্ত বাকি</span> নীতি ঠিক করা বাকি</span>
+        </div>
+
+        <div id="items">
+        <!-- MUST -->
+        <div class="item" data-tier="must"><span class="num">M1</span><div><h3>ফোন-OTP/ইমেইল অ্যাকাউন্ট + My Library (কেনা বই ও সাবস্ক্রিপশনের বই আলাদা)</h3><p>সব বড় প্ল্যাটফর্ম কেনা বই আর ধার/সাবস্ক্রিপশনের বই আলাদা রাখে (Kobo Plus ফিল্টার, Kindle+ ধার-সীমা)। ম্যানুয়াল পেমেন্টে লাইব্রেরিটাই ক্রেতার রসিদ। প্রোটোটাইপে OTP লগইন ও লাইব্রেরি আছে।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M2</span><div><h3>EPUB রিডার: বান্ডল বাংলা ফন্ট, ফন্ট সাইজ, লাইন স্পেসিং, মার্জিন, Night/Sepia/Paper থিম, ব্রাইটনেস</h3><p>Boitoi-র প্রধান আলাদা দিকই বাংলা ফন্ট বদল + Night/Paper মোড। <b>বিল্ডের সময় সতর্কতা:</b> Rokomari-র ভাঙা যুক্তাক্ষরের বাগ এড়াতে ফন্ট অ্যাপের সঙ্গে বান্ডল করতে হবে, সস্তা Android-এ যুক্তাক্ষর পরীক্ষা করতে হবে — এটা ডিজাইনে দেখা যায় না, কোডের সময় ঠিক করতে হয়।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M3</span><div><h3>অফলাইন ডাউনলোড (ইবুক + অডিওবুক) + যেখানে ছেড়েছিলে সেখান থেকে শুরু</h3><p>Play Books, Everand, Wattpad, Boitoi সবার আছে। বাংলাদেশে মোবাইল ডেটা, লোডশেডিং আর যাতায়াতের পড়ায় এটা ভিত্তি। স্টোরেজ ব্যবস্থাপনা ও ডাউনলোড মুছে ফেলাও এর অংশ।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M4</span><div><h3>ডিভাইস জুড়ে সিঙ্ক — পড়ার জায়গা (অন্তত), হাইলাইট/নোট থাকলে সেগুলোও</h3><p>Kindle Whispersync, Play Books, Everand, Wattpad — সবাই সিঙ্ক করে। প্রোটোটাইপে "পড়া চালিয়ে যাও" আছে, কিন্তু <b>এক ফোনে পড়ে অন্য ডিভাইসে ঠিক সেই জায়গা থেকে শুরু</b> — এই সিঙ্কটা স্পষ্ট করে পরিকল্পনায় লেখা নেই। ফোন বদলালেই পাঠক এটা প্রথমে টের পায়।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M5</span><div><h3>হাইলাইট + নোট + বুকমার্ক, একটা Notebook ভিউতে সব</h3><p>Kindle My Notebook, Kobo, Everand — সবার আছে। ছোট প্ল্যাটফর্মে প্রায়ই হাইলাইট থাকে, কিন্তু পরে খুঁজে পাওয়ার জায়গা থাকে না। প্রোটোটাইপে হাইলাইট/নোট/বুকমার্ক আছে; সব নোট একসঙ্গে দেখার ভিউটা নিশ্চিত করা বাকি।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M6</span><div><h3>বইয়ের ভিতরে সার্চ + সূচিপত্র + অধ্যায়ে ঝাঁপ + % ও বাকি সময়</h3><p>Kindle (বইয়ের ভিতরে সার্চ, পড়ার গতি থেকে time-left), Kobo (কীওয়ার্ড সার্চ)। প্রোটোটাইপ রিডারে সূচিপত্র আছে; <b>বইয়ের ভিতরে শব্দ খোঁজা আর "আর কত মিনিট বাকি"</b> দেখানো স্পষ্ট নয়।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M7</span><div><h3>কেনার আগে নমুনা/প্রিভিউ (প্রথম অধ্যায় বা ~১০%)</h3><p>Kindle স্যাম্পল, Play Books প্রিভিউ, Everand প্রিভিউ, Rokomari Look Inside — সবার আছে। বিক্রি বাড়ায়, আর পাঠক টাকা দেওয়ার আগেই বাংলা রেন্ডারিং পরীক্ষা করতে পারে। বইয়ের পেজে আলাদা "নমুনা পড়ুন" হিসেবে স্পষ্ট করা বাকি।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M8</span><div><h3>সার্চ (বাংলা+ইংরেজি, বানান-ভুল সহনশীল) + ক্যাটাগরি + বেস্টসেলার/ট্রেন্ডিং + নতুন বই</h3><p>সার্চ ও ক্যাটাগরি আছে; ট্রেন্ডিং/নতুন সেকশন ও কাজ করা সর্ট প্রোটোটাইপে যোগ করা হয়েছে (৭১ স্ক্রিন)। বাংলা সার্চে বানানের ভিন্ন রূপ ও লিপ্যন্তর ধরতে হবে — ঠিকঠাক মিল (exact match) যথেষ্ট ধরে নেওয়া যাবে না।</p></div><span class="st have">যোগ করা হয়েছে ✓</span></div>
+        <div class="item" data-tier="must"><span class="num">M9</span><div><h3>বইয়ের বিবরণ পেজ: কভার, লেখক, ক্যাটাগরি, ভাষা, পৃষ্ঠা/অধ্যায় সংখ্যা, নমুনা, দাম, রেটিং — আর সাবস্ক্রিপশন ব্যাজ</h3><p>পেজটা আছে। বাকি একটাই জিনিস, কিন্তু সবচেয়ে জরুরি: <b>৳৯৯-তে এই বইটা পাওয়া যাবে কিনা, পেজেই লেবেল থাকতে হবে</b> (Everand-এর আনলক মডেলই নজির)। লেবেল ছাড়া ক্যাটালগের অর্ধেক বাইরে থাকলে রিফান্ড আর অভিযোগ আসবে।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M10</span><div><h3>বইপ্রতি কেনা + ৳৯৯/মাস সাবস্ক্রিপশন (নির্ধারিত ক্যাটালগ), মেয়াদ শেষের সতর্কতা, গ্রেস পিরিয়ড</h3><p>সাবস্ক্রিপশন, ৭ দিন ট্রায়াল, বাতিলের স্ক্রিন — আছে। বড়রা $7.99–$11.99 নেয়, সঙ্গে ট্রায়াল ও pause/cancel। ৳৯৯-এ "সব অসীম" প্রতিশ্রুতি ক্যাটালগ-চুক্তি ছাড়া দেওয়া যাবে না (M9-এর লেবেল দেখো)।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M11</span><div><h3>ম্যানুয়াল বিকাশ/নগদ চেকআউট + অ্যাডমিন যাচাই কিউ</h3><p>নম্বর ও ঠিক অঙ্ক দেখানো, TrxID + পাঠানোর নম্বর নেওয়া, স্ক্রিনশট (ঐচ্ছিক), অর্ডার অবস্থা (Pending → Approved/Rejected) — প্রোটোটাইপে আছে। <b>বাদ আছে: একই TrxID দুবার ব্যবহারের সতর্কতা, ভুল অঙ্কের ফ্ল্যাগ, আর কে অনুমোদন দিল তার অডিট লগ।</b> কোনো বড় প্ল্যাটফর্ম এটা করে না (সবার অটো কার্ড বিলিং) — এটা LearnVow-এর নিজের সবচেয়ে বড় পরিচালন ঝুঁকি, তাই লঞ্চের আগেই কিউ তৈরি থাকা চাই। Rokomari-ই একমাত্র BD নজির: ইবুকে মোবাইল ব্যাংকিং পেমেন্ট।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M12</span><div><h3>ফ্রি বইয়ের সেকশন (অন্তত ২০–৫০টি) + সাবস্ক্রিপশনের ফ্রি ট্রায়াল</h3><p>Boitoi-র ৩০০+ ফ্রি; বড়দের সবার ফানেলের মুখেই ফ্রি/নমুনা/ট্রায়াল। ট্রায়াল (৭ দিন) ঠিক করা আছে; প্রথম ১০০ বই পাবলিক-ডোমেইন + নিজের সংগ্রহের পরিকল্পনাও আছে — ফ্রি সেকশনটা হোমে আলাদা করে সাজানো বাকি।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M13</span><div><h3>বই উপহার (ফোন/ইমেইলে গিফট কোড)</h3><p>Boitoi "সহজে গিফট", Play Books "Buy as gift"। প্রোটোটাইপে যোগ করা হয়েছে — বিস্তারিত উপরের ৬ সাজেশনের অংশে।</p></div><span class="st have">যোগ করা হয়েছে ✓</span></div>
+        <div class="item" data-tier="must"><span class="num">M14</span><div><h3>অডিওবুক প্লেয়ার: play/pause, ±১৫ সেকেন্ড, অধ্যায় তালিকা, অফলাইন, স্পিড (0.75–2×), স্লিপ টাইমার, বুকমার্ক</h3><p>Everand-এর অডিও ফিচার সরাসরি যাচাই করা। প্লেয়ার ও অধ্যায় তালিকা আছে; <b>স্পিড ও স্লিপ টাইমার</b> — শ্রোতারা প্রথমে খোঁজে এমন দুটো কন্ট্রোল স্ক্রিনে স্পষ্ট করে রাখা বাকি।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="must"><span class="num">M15</span><div><h3>রেটিং + লেখা রিভিউ (মডারেশন, অপব্যবহার রিপোর্ট, verified-purchase ব্যাজসহ)</h3><p>Goodreads মডেল; বড়দের স্টোরে রেটিং থাকে। রিভিউ লেখার স্ক্রিন আছে। ছোট প্ল্যাটফর্ম প্রায়ই রিভিউ ছাড়াই লঞ্চ করে — তখন আস্থার কোনো সংকেতই থাকে না। প্রকাশক/লেখকের সাজানো রিভিউ দিয়ে ভরাট করা যাবে না; করতে হলে পরিষ্কার লেবেল লাগবে।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M16</span><div><h3>লেখক/প্রকাশক পোর্টাল: EPUB+কভার+তথ্য আপলোড, দাম ঠিক করা, সাবস্ক্রিপশনে রাখা যাবে কিনা, বিক্রি দেখা, পেআউট অনুরোধ</h3><p>KDP/Kobo Writing Life-এর খোলা আপলোড + ড্যাশবোর্ড। এটা না থাকলে প্রতিটা বই অ্যাডমিনকে হাতে তুলতে হয়, ক্যাটালগ বাড়ে না। Author Studio-তে আপলোড, এডিট, অডিওবুক আপলোড — আছে।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M17</span><div><h3>রয়্যালটির নিয়ম অ্যাপেই প্রকাশ + খাতা (ledger): বিক্রির ভাগ, সাবস্ক্রিপশন-পড়ার ভাগ, প্রিন্টের ভাগ; মাসিক স্টেটমেন্ট</h3><p>বইপ্রতি বিক্রিতে ৮০% ঠিক করা আছে। কিন্তু <b>সাবস্ক্রাইবার কারো বই পড়লে লেখক কত পাবেন — সেই পুল-নিয়মটা এখনো চূড়ান্ত সিদ্ধান্ত বাকি</b>, আর নিয়মটা অ্যাপে প্রকাশ করাও বাকি। KDP ৩৫/৭০% + ৬০ দিনে পেমেন্ট, KWL সর্বোচ্চ ৭০% ব্যাংকে — অঙ্ক যাই হোক, বাংলাদেশের লেখক আপলোডের আগেই জিজ্ঞেস করবেন "কবে, কত"। লঞ্চে লেখকভেদে আলাদা আলোচনা নয়, প্রকাশিত এক নিয়ম চাই।</p></div><span class="st decide">সিদ্ধান্ত বাকি</span></div>
+        <div class="item" data-tier="must"><span class="num">M18</span><div><h3>অ্যাডমিন: বই/ব্যবহারকারী/অর্ডার/সাবস্ক্রিপশন ব্যবস্থাপনা, অনুমোদন ধাপ (draft→review→publish), পেমেন্ট কিউ, প্রিন্ট কিউ, কুপন/গিফট-কোড, রিফান্ড/অ্যাক্সেস বাতিল, রোল, পরিসংখ্যান</h3><p>KITABOO/ePlatform-এর মতো ভেন্ডর-মানের CMS থেকে নেওয়া তালিকা — কোনো বড় প্ল্যাটফর্ম নিজের অ্যাডমিন প্যানেল প্রকাশ করে না, তাই এটা "Kindle-এর অ্যাডমিন" বলে দাবি করা যাবে না। প্রোটোটাইপে অ্যাডমিনের ১০টা স্ক্রিন আছে (ড্যাশবোর্ড, অনুমোদন, TrxID যাচাই, অর্ডার, প্রিন্ট কিউ, কুপন/রিফান্ডসহ)।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="must"><span class="num">M19</span><div><h3>মৌলিক DRM/অ্যাক্সেস নিয়ন্ত্রণ: অ্যাকাউন্ট-বাঁধা অ্যাক্সেস, মেয়াদ শেষে সাবস্ক্রিপশনের বই বন্ধ, ডিভাইস সীমা, সরাসরি EPUB ডাউনলোড নয়</h3><p>বড়রা অ্যাকাউন্ট-বাঁধা DRM ব্যবহার করে (Adobe ADEPT / Readium LCP, সর্বোচ্চ ৬ ডিভাইস)। লঞ্চের জন্য ন্যূনতম: সরাসরি ফাইল-লিংক নয়, টোকেনসহ ডাউনলোড, বই খোলার সময় মেয়াদ যাচাই। <b>প্রোটোটাইপে এটা নেই — ডিজাইনে দেখাও যায় না, ব্যাকএন্ডে (Laravel) বানাতে হবে।</b> পূর্ণ DRM-ও লঞ্চের তালিকায় আছে (N4 দেখো)। মনে রাখো: DRM জলদস্যুতা থামায় না, সৎ ক্রেতাকে অসুবিধায় ফেলে মাত্র।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="must"><span class="num">M20</span><div><h3>বাংলায় সাপোর্ট ও নীতিমালা: রিফান্ড নীতি, সাবস্ক্রিপশনের শর্ত, কপিরাইট/অভিযোগের যোগাযোগ, অর্ডার ইতিহাস ও ইনভয়েস</h3><p>সাপোর্ট স্ক্রিন আছে। বাকি: <b>রিফান্ড নীতির আলাদা পেজ</b> — ম্যানুয়াল পেমেন্টে রিফান্ডের পথ চোখে না দেখলে ক্রেতা টাকা পাঠাতে ভয় পায়। Rokomari-র খাঁটি শক্তিই আস্থা আর সার্ভিস।</p></div><span class="st part">আংশিক</span></div>
+
+        <!-- SHOULD -->
+        <div class="item" data-tier="should"><span class="num">S1</span><div><h3>রেকমেন্ডেশন: "এটা পড়েছো বলে", একই ধরনের বই, লেখকের পেজ + ফলো + নতুন বইয়ের খবর</h3><p>Kindle-এর লেখক-অ্যালার্ট ও Everand-এর ব্যক্তিগত রেকমেন্ডেশন সরাসরি যাচাই করা। ফলো প্রোটোটাইপে যোগ করা হয়েছে; রেকমেন্ডেশন শুরুতে নিয়ম-ভিত্তিক (একই লেখক/ক্যাটাগরি) হলেই চলবে।</p></div><span class="st have">যোগ করা হয়েছে ✓</span></div>
+        <div class="item" data-tier="should"><span class="num">S2</span><div><h3>সর্ট/ফিল্টার + শেলফ / নিজের তালিকা / Want-to-Read</h3><p>Play Books-এর শেলফ, Kobo-র সর্ট, Goodreads-এর তাক। সর্ট প্রোটোটাইপে যোগ করা হয়েছে; Collections ও Shelves-ও যোগ হয়েছে — নিজের বানানো তালিকা এখন আছে।</p></div><span class="st have">যোগ করা হয়েছে ✓</span></div>
+        <div class="item" data-tier="should"><span class="num">S3</span><div><h3>অভিধান: লং-প্রেসে বাংলা–ইংরেজি অর্থ ও অনুবাদ</h3><p>Kindle/Kobo-র বিল্ট-ইন অভিধান। প্রোটোটাইপে যোগ করা হয়েছে (উপরের ৫ নম্বর সাজেশন)।</p></div><span class="st have">যোগ করা হয়েছে ✓</span></div>
+        <div class="item" data-tier="should"><span class="num">S4</span><div><h3>পড়ার লক্ষ্য ও পরিসংখ্যান: বার্ষিক/মাসিক লক্ষ্য, স্ট্রিক, পড়ার সময়, শেষ করা বই, Year-in-Books</h3><p>Goodreads Challenge/Year in Books, Fable-এর লক্ষ্য/স্ট্রিক, Kobo Reading Stats। প্রোটোটাইপে পড়ার লক্ষ্য ও স্ট্রিকের স্ক্রিন আছে; বার্ষিক সারসংক্ষেপ (Year-in-Books) লঞ্চেই যোগ হবে।</p></div><span class="st have">আছে</span></div>
+        <div class="item" data-tier="should"><span class="num">S5</span><div><h3>কুপন/প্রোমো কোড + প্রথম-কেনা / ঈদ / বইমেলা ক্যাম্পেইন</h3><p>Kobo-র প্রোমো কোড, Play Books-এর কোড রিডিম, Rokomari-র ক্যাম্পেইন। অ্যাডমিনে কুপন স্ক্রিন আছে; পাঠকের দিকে কোড বসিয়ে ছাড় পাওয়ার ফ্লো ও ক্যাম্পেইন-সূচি বাকি।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="should"><span class="num">S6</span><div><h3>রেফারেল: ইনভাইট লিংক, দুপক্ষের পুরস্কার, প্রতারণার সীমা</h3><p>৭টা প্ল্যাটফর্মের কোনোটিতেই রেফারেল পাওয়া যায়নি — পিছিয়ে থাকা নয়, এগিয়ে থাকার সুযোগ। এই রাউন্ডে যোগ হচ্ছে।</p></div><span class="st have">যোগ করা হয়েছে ✓</span></div>
+        <div class="item" data-tier="should"><span class="num">S7</span><div><h3>লয়্যালটি পয়েন্ট: কেনায় পয়েন্ট, পয়েন্টে বই</h3><p>Kobo Super Points/VIP, Google Play Points, Rokomari Points — তিন জায়গাতেই আছে। <b>LearnVow-তে নেই।</b> বারবার কেনার তথ্য জমা না হলে চালু করে লাভ নেই — তাই লঞ্চের তালিকায় থাকলেও বারবার কেনার তথ্য জমা হওয়ার পরেই কার্যকর হবে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="should"><span class="num">S8</span><div><h3>শেয়ারযোগ্য কোট-কার্ড: হাইলাইট থেকে বাংলা উদ্ধৃতির ছবি (Facebook/WhatsApp)</h3><p>Everand-এ হাইলাইট থেকে শেয়ারযোগ্য বর্গাকার ছবি হয় (সেকেন্ডারি সূত্র)। <b>LearnVow-তে নেই।</b> M5 (হাইলাইট) থাকলে বানানো সস্তা, আর বাংলাদেশে এর প্রচার-মূল্য বেশি।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="should"><span class="num">S9</span><div><h3>লেখকের বিশ্লেষণ v2: অধ্যায়ভিত্তিক পড়া, শেষ করার হার, এলাকা, সাবস্ক্রিপশন বনাম কেনার ভাগ, CSV এক্সপোর্ট</h3><p>KWL-এর দেশ/তারিখভিত্তিক রিয়েল-টাইম ড্যাশবোর্ড, KDP-র পেজ-পড়া হিসাব। এখন লেখকের আয়ের হিসাব (বিক্রি) আছে; পাঠকের আচরণের তথ্য নেই।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="should"><span class="num">S10</span><div><h3>প্রিন্ট-অন-ডিমান্ড v2: অ্যাপেই অর্ডার (ঠিকানা, COD/আগাম পেমেন্ট, ট্র্যাকিং, ক্ষতিতে পুনঃছাপা) + বইয়ের পেজে ছাপার দামের ক্যালকুলেটর</h3><p>KDP Print মডেল (লিস্ট দামের ৬০% বাদে ছাপার খরচ*)। লঞ্চে ম্যানুয়াল কিউ (M18) আছে — প্রোটোটাইপে প্রিন্ট অর্ডার ও পার্টনার স্ক্রিন আছে; নিজে-নিজে অর্ডারের ফ্লোও লঞ্চের তালিকায় আছে।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="should"><span class="num">S11</span><div><h3>অডিওবুক v2: অধ্যায় বুকমার্ক সিঙ্ক, কার মোড / লক-স্ক্রিন কন্ট্রোল, ডাউনলোডের মান বাছাই</h3><p>Everand/Play Books-এর অডিও কন্ট্রোলের পরের ধাপ। প্রোটোটাইপে এখনো নেই; লঞ্চের তালিকায় আছে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="should"><span class="num">S12</span><div><h3>পুশ নোটিফিকেশন: পছন্দের লেখকের নতুন বই, সাবস্ক্রিপশন শেষের ৭/৩/১ দিন আগে, পেমেন্ট অনুমোদন, প্রিন্ট পাঠানো, দাম কমা</h3><p>Kindle-এর লেখক-অ্যালার্ট, Wattpad-এর অধ্যায়-অ্যালার্ট। নোটিফিকেশন স্ক্রিন আছে; কোন ঘটনায় কোন বার্তা যাবে, সেই নিয়ম আর বাংলায় লেখা বার্তা ঠিক করা বাকি। সম্মতি (opt-in) ছাড়া পাঠানো যাবে না।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="should"><span class="num">S13</span><div><h3>অটোমেটিক পেমেন্ট (বিকাশ/নগদ গেটওয়ে) + অটো-রিনিউ — ম্যানুয়ালের পাশাপাশি</h3><p>বড়দের সবারই অটো-রিনিউ। শুধু ম্যানুয়ালে স্কেল হয় না, প্রতি রিনিউয়ালে পাঠক ঝরে যায়। পেমেন্ট গেটওয়ে এখন লঞ্চের তালিকায় আছে — Laravel-এ সাবস্ক্রিপশনের অবস্থা-যন্ত্র (status machine) প্রথম দিন থেকেই সেভাবে বানাতে হবে, নাহলে পরে বদলানো কঠিন।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="should"><span class="num">S14</span><div><h3>উইশলিস্ট + দাম-কমার সতর্কতা + হোমে "পড়া চালিয়ে যাও" রেল</h3><p>Rokomari-র নতুন eBook হোমে "continue reading where you left off"; Play Books/Kobo-র হোম রেল। উইশলিস্ট ও পড়া-চালিয়ে-যাওয়া আছে; দাম কমলে খবর দেওয়া নেই।</p></div><span class="st part">আংশিক</span></div>
+        <div class="item" data-tier="should"><span class="num">S15</span><div><h3>মডারেশন v2: রিভিউ রিপোর্টের কিউ, স্পয়লার ফ্ল্যাগ, লেখক যাচাই ব্যাজ, কপিরাইট অভিযোগের ধাপ</h3><p>Goodreads/Fable-এর মডারেশন চাহিদা, KITABOO-র মডারেশন মান। অ্যাডমিনে কনটেন্ট/মডারেশন স্ক্রিন আছে; রিপোর্ট-কিউ আর যাচাই ব্যাজ বাকি।</p></div><span class="st part">আংশিক</span></div>
+
+        <!-- NICE -->
+        <div class="item" data-tier="nice"><span class="num">N1</span><div><h3>বুক ক্লাব / বাডি রিড — স্পয়লার-নিরাপদ অধ্যায়ভিত্তিক আলোচনা কক্ষ</h3><p>Fable-এর হাজারো ক্লাব এর নজির। একই বই একসঙ্গে পড়া যথেষ্ট পাঠক না জমলে খালি ক্লাব, ক্লাব না থাকার চেয়েও খারাপ দেখায়। লঞ্চেই থাকবে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N2</span><div><h3>ইনলাইন (অনুচ্ছেদভিত্তিক) কমেন্ট + ভোট</h3><p>Wattpad-এর প্রাণ। শুধু ধারাবাহিক/নিজস্ব লেখার জন্য মানায়; লাইসেন্স করা বইয়ে প্রকাশক আপত্তি করতে পারে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N3</span><div><h3>সামাজিক ফিড / বন্ধু ফলো / কার্যকলাপ</h3><p>Goodreads/Fable মডেল। মডারেশন ও গোপনীয়তার খরচ বেশি; তবে লঞ্চের তালিকায় আছে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N4</span><div><h3>পূর্ণ DRM (Readium LCP / Adobe ADEPT) + ডিভাইস ব্যবস্থাপনা (ডিভাইস বাতিল, ৬-ডিভাইস সীমা)</h3><p>খরচ ও জটিলতা বেশি; তবে লঞ্চের তালিকায় আছে — M19-এর টোকেনভিত্তিক অ্যাক্সেসের সঙ্গে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N5</span><div><h3>AI: ব্যক্তিগত রেকমেন্ডেশন ইঞ্জিন, বইয়ের সারসংক্ষেপ, AI-বর্ণিত অডিওবুক</h3><p>Play Books Book Insights (নির্বাচিত ইংরেজি বইয়ে), Kindle+-এর AI-কণ্ঠের অডিওবুক (২০২৬)। <b>বাংলা AI কণ্ঠের মানই এখানে আসল বাধা</b> — রোবটের মতো বাংলা TTS-কে "ফিচার" বলে চালানো যাবে না।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N6</span><div><h3>নিজের EPUB/PDF তুলে অ্যাপে পড়া (ব্যক্তিগত লাইব্রেরি)</h3><p>Play Books (২,০০০ ফাইল), Boitoi (ফোন থেকে ইমপোর্ট), Kobo Stack। কাজের, কিন্তু দোকানের বিক্রির সঙ্গে টানে আর ফরম্যাট-সাপোর্টের খরচ বাড়ায়।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N7</span><div><h3>গেমিফিকেশন: ব্যাজ/অ্যাওয়ার্ড, লিগ, বন্ধুদের সঙ্গে চ্যালেঞ্জ</h3><p>Kobo Reading Life, Fable-এর লিগ, Goodreads-এর মৌসুমি চ্যালেঞ্জ। S4-এর পরিসংখ্যান না থাকলে এর কোনো মানে নেই।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N8</span><div><h3>পরিবার/শেয়ার্ড লাইব্রেরি, মাল্টি-প্রোফাইল, কিডস মোড</h3><p>Play Books Family Library ও শিশুদের পড়ার টুল। বাংলাদেশে লঞ্চের চাহিদার তুলনায় বানানোর খরচ বেশি।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N9</span><div><h3>স্তরভিত্তিক সাবস্ক্রিপশন: শুধু পড়া / শুধু শোনা / দুটোই, বার্ষিক প্ল্যান</h3><p>Kobo Plus-এর ৩ স্তর, Everand-এর ৩ আনলক স্তর। ক্যাটালগ ও অডিও যথেষ্ট বড় না হলে ভাগ করা যায় না। রিসার্চের পরামর্শ: বার্ষিক ৳৯৯৯ (২ মাস ফ্রি) পরের স্তর হিসেবে স্বাভাবিক — এটি পরামর্শ, তোমার সিদ্ধান্ত নয়।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N10</span><div><h3>লেখকের অথর-কপি / পাইকারি / প্রাতিষ্ঠানিক বিক্রি (প্রিন্ট)</h3><p>KDP Expanded Distribution (৪০%*)। প্রতিষ্ঠানভিত্তিক বিক্রি আলাদা বিক্রি-প্রক্রিয়া।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N11</span><div><h3>ওয়েব রিডার (Flutter অ্যাপের পাশাপাশি)</h3><p>Kindle/Play/Kobo/Everand — সবারই ওয়েব রিডার আছে। আবিষ্কার/SEO আর লেখক-প্রকাশকের জন্য কাজের, কিন্তু বাংলাদেশের মোবাইল পাঠকের জন্য অ্যাপ-প্রথমই ঠিক। আন্তর্জাতিক সংস্করণও লঞ্চেই থাকবে।</p></div><span class="st miss">নেই</span></div>
+        <div class="item" data-tier="nice"><span class="num">N12</span><div><h3>কম-সংযোগে অফলাইন লক্ষ্য সিঙ্ক (অনলাইনে এলে মিলিয়ে নেওয়া, সংঘাত সমাধান)</h3><p>বড়দের সিঙ্ক থেকেই আসা প্রান্তিক প্রকৌশল — তবে লঞ্চের তালিকায় আছে।</p></div><span class="st miss">নেই</span></div>
+        </div>
+        <p class="chart-note">* সেকেন্ডারি সূত্র থেকে নেওয়া অঙ্ক। এই চেকলিস্টের প্রায়োগিক সারাংশ: <b>Must-এর মধ্যে আসল ঘাটতি তিন জায়গায় — M19 (অ্যাক্সেস নিয়ন্ত্রণ), M11-এর যাচাই-সুরক্ষা (ডুপ্লিকেট TrxID ফ্ল্যাগ + অডিট লগ), আর M17-এর সাবস্ক্রিপশন-পুল নিয়মের সিদ্ধান্ত।</b> বাকি Must হয় আছে, নয় এই রাউন্ডে প্রোটোটাইপে যোগ হয়েছে, নয়তো ছোট ছোট অংশ বাকি।</p>
+      </section>
+
+      <section id="uiux-added">
+        <div class="sec-head">
+          <h2>UI/UX আবার বানানো হয়েছে — প্রোটোটাইপ এখন ১২৫ স্ক্রিন (v3.7)</h2>
+          <p>ফিচার তালিকার সঙ্গে মিলিয়ে প্রোটোটাইপে যা যা নতুন যোগ হয়েছে। আগের ৬ সাজেশনের প্রতিটা এখন শুধু নামে নয়, স্ক্রিন হিসেবে আছে এবং বোতামগুলো আসল স্ক্রিনে যায়।</p>
+        </div>
+        <div class="grid c3">
+          <div class="card"><span class="tag now">নতুন স্ক্রিন ✓</span><h3>Discover — Trending + New this week</h3><p>আলাদা Discover স্ক্রিন, আর হোমে “এখন ট্রেন্ডিং” ও “নতুন এই সপ্তাহে” সেকশন।</p><p class="small">চেকলিস্ট: M8 · S1</p></div>
+          <div class="card"><span class="tag now">কাজ করা ফিচার ✓</span><h3>সর্ট — দাম · জনপ্রিয়তা · নতুন · রেটিং</h3><p>সর্ট বেছে নিলে বইয়ের তালিকা সত্যিই পুনঃসাজে — শুধু বোতাম সবুজ হয় না।</p><p class="small">চেকলিস্ট: S2</p></div>
+          <div class="card"><span class="tag now">নতুন বোতাম ✓</span><h3>লেখক Follow</h3><p>লেখকের পেজে Follow বোতাম; ফলো করলে নতুন বইয়ের খবর পাওয়ার ভিত্তি তৈরি।</p><p class="small">চেকলিস্ট: S1</p></div>
+          <div class="card"><span class="tag now">নতুন স্ক্রিন ✓</span><h3>বই উপহার (Gift a Book)</h3><p>প্রাপক, বার্তা ও ম্যানুয়াল পেমেন্টসহ পুরো উপহার পাঠানোর ফ্লো।</p><p class="small">চেকলিস্ট: M13</p></div>
+          <div class="card"><span class="tag now">রিডারে নতুন ✓</span><h3>শব্দে ট্যাপ → অভিধান</h3><p>পড়তে পড়তে শব্দে ট্যাপ করলেই বাংলা + ইংরেজি অর্থের কার্ড ওঠে।</p><p class="small">চেকলিস্ট: S3</p></div>
+          <div class="card"><span class="tag now">নতুন স্ক্রিন ✓</span><h3>Refer &amp; Earn</h3><p>রেফার কোড ও হিসাবের স্ক্রিন — দুজনেই ৭ দিন ফ্রি Premium। সঙ্গে <b>Collections</b> ও <b>Shelves</b>-ও যোগ হয়েছে।</p><p class="small">চেকলিস্ট: S6 · S2</p></div>
+        </div>
+      </section>
+
+      <section id="gaps">
+        <div class="sec-head">
+          <h2>আসল ঘাটতি ৩টা — বিস্তারিত স্পেসিফিকেশনসহ তালিকায় যোগ করা হলো</h2>
+          <p>এই তিনটে কোনো প্ল্যাটফর্মের ফিচার তালিকা দেখে পাওয়া যায় না — LearnVow-এর নিজের মডেল (ম্যানুয়াল পেমেন্ট + সাবস্ক্রিপশন + ৮০% লেখক ভাগ) থেকে আসে। তাই এগুলো ডিজাইনে দেখা যায় না, বিল্ডের সময় বানাতে হবে।</p>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <span class="tag must">ঘাটতি ১ · লঞ্চের আগেই (M19)</span>
+            <h3>বইয়ের ফাইল সুরক্ষা</h3>
+            <p>সরাসরি EPUB/PDF লিংক দেওয়া যাবে না। অ্যাকাউন্ট-বাঁধা অ্যাক্সেস, স্বল্পমেয়াদি টোকেনসহ ডাউনলোড, বই খোলার সময় সাবস্ক্রিপশনের মেয়াদ যাচাই, ডিভাইস সীমা।</p>
+            <p class="small"><b>UI/UX-এ যা লাগবে:</b> “ডিভাইস শেষ হয়ে গেছে” স্ক্রিন, মেয়াদ শেষ হলে বই বন্ধ হওয়ার বার্তা, ডাউনলোড করা বইয়ের মেয়াদ দেখানো। পূর্ণ DRM (LCP/ADEPT) লঞ্চের তালিকায় আছে — N4-তে রাখা আছে।</p>
+          </div>
+          <div class="card">
+            <span class="tag must">ঘাটতি ২ · লঞ্চের আগেই (M11)</span>
+            <h3>TrxID যাচাইয়ে ডুপ্লিকেট ধরা + অডিট লগ</h3>
+            <p>একই TrxID দ্বিতীয়বার জমা পড়লেই অ্যাডমিন কিউতে লাল সতর্কতা; অঙ্ক মিলছে কিনা অটো-ফ্ল্যাগ; কে, কখন, কোন অর্ডার অনুমোদন/বাতিল করল — সবকিছুর অপরিবর্তনীয় লগ।</p>
+            <p class="small"><b>UI/UX-এ যা লাগবে:</b> যাচাই কিউতে ডুপ্লিকেট ব্যাজ, অডিট লগ দেখার অ্যাডমিন স্ক্রিন, বাতিলের কারণ বেছে নেওয়ার ধাপ — যাতে পাঠক কারণসহ বার্তা পায়।</p>
+          </div>
+          <div class="card">
+            <span class="tag should">ঘাটতি ৩ · সিদ্ধান্ত বাকি (M17)</span>
+            <h3>সাবস্ক্রিপশনে লেখকের ভাগের নিয়ম</h3>
+            <p>প্রস্তাবিত মডেল (এখনো অনুমোদিত নয়): ফি বাদে সাবস্ক্রিপশন আয়ের ৮০% লেখক পুলে, পড়ার সময় অনুযায়ী ভাগ; অন্তত ১০ মিনিট বা বইয়ের ১০% পড়া হলেই গণনা; মাসিক বিকাশ পেআউট, ন্যূনতম ৳৫০০।</p>
+            <p class="small"><b>UI/UX-এ যা লাগবে:</b> Author Studio-তে পড়ার সময় ও জমা হওয়া আয়ের আলাদা হিসাব, মাসিক স্টেটমেন্ট স্ক্রিন, নিয়মটা অ্যাপেই প্রকাশিত পেজ। বইপ্রতি বিক্রিতে সরাসরি ৮০% (নেট) আগের মতোই থাকবে।</p>
+          </div>
+          <div class="card">
+            <span class="tag diff">নিয়ম হিসেবে যোগ করা হলো</span>
+            <h3>কেনা বই কখনো হারায় না</h3>
+            <p>Premium শেষ হলেও কেনা বই থাকে; বই সরানো/বাতিল হলেও যারা কিনেছে তারা পড়তে পারবে, শুধু নতুন বিক্রি বন্ধ হবে; লেখক সাসপেন্ড হলেও জমা আয় পর্যালোচনার পর পরিশোধ হবে।</p>
+            <p class="small">এগুলো ফিচার নয়, নীতি — কিন্তু UI-তে এর বার্তা লাগবে: সাবস্ক্রিপশন বাতিলের স্ক্রিনে “তোমার কেনা বই থেকে যাবে” লেখা, সরানো বইয়ে “বিক্রি বন্ধ” ব্যাজ।</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="roadmap">
+        <div class="sec-head">
+          <h2>সম্প্রসারিত সম্পূর্ণ তালিকা: আরও ৮০টি ফিচার — সব লঞ্চে</h2>
+          <p>মূল ৪৭টির বাইরে যা যা লাগবে — তোমার সাজেশন, রোল অনুযায়ী কাজের তালিকা, ঠিক করা সিদ্ধান্ত (Flutter অ্যাপ, Laravel ব্যাকএন্ড, লোকাল প্রিন্ট পার্টনার, আন্তর্জাতিক — সব লঞ্চেই) আর বাস্তব পরিচালনার প্রয়োজন মিলিয়ে। সব ফিচার লঞ্চের — কোনো পর্যায় নেই। যেখানে লেখা “প্রস্তাবিত”, সেটা সিদ্ধান্ত নয়। ১৯ নভেম্বর ২০২৬-এর আপডেটে X36–X60 যোগ হয়েছে — ফিচার-সাজেশন রিসার্চের ২৫টি নতুন সাজেশন — আর একই দিনে X61–X75 যোগ হয়েছে — কাজের ফিচার-সাজেশন রিসার্চের ১৫টি ফিচার (আসল পাঠক/লেখকের অভিযোগের প্রমাণসহ)। একই দিনে আরও ৫টি কাজের ফিচার (X76, X77, X80, X81, X82) যোগ হয়েছে — ৪র্থ রাউন্ডের ৯টির মধ্যে ব্যবহারকারীর বেছে নেওয়া ৫টি; X78, X79, X83, X84 নেওয়া হয়নি, তাই নম্বরে ফাঁক আছে — ভুল নয়। ২৯ নভেম্বর ২০২৬-এ X102 (SMS অটো-পেমেন্ট যাচাই — নিজের অ্যান্ড্রয়েড অ্যাপ, মাসিক ফি ৳০) যোগ হয়েছে।</p>
+          <p class="chart-note"><b>২১ নভেম্বর ২০২৬-এর আপডেট:</b> ব্যবহারকারীর সিদ্ধান্তে সব পর্যায় (ক/খ/গ/ঘ) একসঙ্গে করা হয়েছে — ১২৮টি ফিচারই এখন লঞ্চের ফিচার; কোনো Phase 2/3 নেই। আগের পর্যায়ভিত্তিক পরিকল্পনা (২৩টি লঞ্চের আগে, ৩২টি ৩–৬ মাসে, ১৮টি ৬–১২ মাসে, ৭টি আন্তর্জাতিক) বাতিল।</p>
+        </div>
+
+        <h3 style="margin-top:22px;font-size:19px">ক · লঞ্চের ফিচার (২৪টি)</h3>
+        <ol class="plain">
+          <li><b>X1 · অ্যাকাউন্ট সুরক্ষা:</b> OTP পুনরায় পাঠানোর টাইমার ও চেষ্টার সীমা, ভুলে যাওয়া পাসওয়ার্ড, এক ফোন নম্বরে এক অ্যাকাউন্ট, লগইন ইতিহাস।</li>
+          <li><b>X2 · অ্যাডমিন/Super Admin-এর জন্য 2FA</b> ও Super Admin ঠিক একটা অ্যাকাউন্ট — লগইন কখনো শেয়ার নয়।</li>
+          <li><b>X3 · অডিও প্লেয়ারের বাকি দুই কন্ট্রোল:</b> স্পিড (0.75×–2×) ও স্লিপ টাইমার স্পষ্টভাবে স্ক্রিনে (M14-এর বাকি অংশ)।</li>
+          <li><b>X4 · বইয়ের ভিতরে সার্চ + “আর কত মিনিট বাকি”</b> (M6-এর বাকি অংশ) আর সব নোট একসঙ্গে দেখার Notebook ভিউ (M5-এর বাকি অংশ)।</li>
+          <li><b>X5 · প্রতিটা বইয়ে সাবস্ক্রিপশন লেবেল:</b> “Premium-এ আছে” / “আলাদা কিনতে হবে” — কেনার আগেই পরিষ্কার (M9)।</li>
+          <li><b>X6 · নমুনা পড়ুন:</b> প্রতিটা কেনা-বইয়ে প্রথম অধ্যায়/~১০% ফ্রি প্রিভিউ (M7)।</li>
+          <li><b>X7 · রিফান্ড নীতির পেজ + রিফান্ডের অবস্থা দেখা:</b> আবেদন → যাচাই → পরিশোধ, প্রতিটা ধাপ পাঠক নিজে দেখতে পাবে (M20)।</li>
+          <li><b>X8 · পেমেন্ট রসিদ ও ইনভয়েস ডাউনলোড</b> — অর্ডার ইতিহাস থেকে PDF রসিদ।</li>
+          <li><b>X9 · হোমে ফ্রি বইয়ের আলাদা সেকশন</b> — প্রথম ১০০ বই (পাবলিক-ডোমেইন + নিজের সংগ্রহ) থেকে অন্তত ২০–৫০টি ফ্রি (M12)।</li>
+          <li><b>X10 · বাংলা সার্চের বানান-সহনশীলতা:</b> বানানের ভিন্ন রূপ ও বাংলা↔ইংরেজি লিপ্যন্তরেও ফলাফল (M8)।</li>
+          <li><b>X11 · সাপোর্টের FAQ (বাংলায়, খোঁজা যায়)</b> + সাপোর্ট টিকিটের অবস্থা — শুধু মেসেজ পাঠানো নয়।</li>
+          <li><b>X12 · প্রিন্ট অর্ডারের ধাপ দেখা:</b> অর্ডার → ছাপা হচ্ছে → পাঠানো হয়েছে → পৌঁছেছে, প্রতিটা ধাপের বার্তাসহ।</li>
+          <li><b>X36 · ইসলামিক বইয়ের আলাদা সেকশন + রমজান রিডিং প্ল্যান:</b> কুরআন, হাদিস, সীরাত, ইসলামিক উপন্যাস, শিশুদের ইসলামিক বই — হোমে আলাদা সেকশন; রমজানে ৩০ দিনের পড়ার পরিকল্পনা ও রমজান কালেকশন। বাংলাদেশের সবচেয়ে বড় অবহেলিত পাঠক-শ্রেণি; শুধু কিউরেশন, কোড প্রায় লাগে না। কনটেন্ট যাচাই কঠোর রাখতে হবে। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X37 · বয়স ও বিষয়বস্তু রেটিং (Age Rating + Content Warnings):</b> প্রতিটি বইয়ে বয়স-উপযোগিতা (সব বয়স / ১৩+ / ১৮+) ও বিষয়বস্তুর সতর্কতা (যেমন: সহিংসতা, প্রাপ্তবয়স্ক বিষয়); অভিভাবকরা শিশুর অ্যাকাউন্টে সীমা বেঁধে দিতে পারবেন। পরিবারের ফোনে শিশুরাও পড়বে — আস্থার ফিচার, বানানো সস্তা। রোল: পাঠক + অ্যাডমিন। খরচ: Small।</li>
+          <li><b>X38 · "সম্পাদকের পছন্দ" কিউরেটেড রেল:</b> হোমে প্রতি সপ্তাহে LearnVow টিমের বাছাই করা ৫–১০টি বই, ছোট ব্যাখ্যাসহ ("কেন পড়বেন")। ট্রেন্ডিং (M8) বলে কোনটা জনপ্রিয়, সম্পাদকের পছন্দ বলে কোনটা ভালো — ছোট ক্যাটালগে অ্যালগরিদমের চেয়ে কিউরেশন কাজের। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X61 · বইয়ের ভুল জানানো (পাঠকের রিপোর্ট):</b> রিডারে লেখা সিলেক্ট করে "ভুল জানান" — বানান ভুল / শব্দ ভেঙে গেছে / ছবি আসেনি — এক ট্যাপে রিপোর্ট; রিপোর্ট লেখকের Author Studio-তে জমা হবে ("৩ জন পাঠক এই জায়গায় ভুল জানিয়েছেন"); লেখক শুধরে নতুন সংস্করণ (X49) দিলে রিপোর্ট করা পাঠকদের ধন্যবাদ-নোটিফিকেশন যাবে। Boitoi রিভিউ: "the book is broken into many words" — বাংলা ইবুকে OCR/ফরম্যাট ভুল সাধারণ, কিন্তু জানানোর জায়গা নেই। রোল: পাঠক + লেখক। খরচ: Small।</li>
+          <li><b>X62 · রিডার ভিউ মোড — স্ক্রল বা পাতা-উল্টানো + ট্যাবলেটে দুই পাতা:</b> রিডার সেটিংসে "স্ক্রল" বা "পাতা" মোড বাছা — পছন্দ প্রতি বইয়ে মনে থাকবে (ফন্টের মতো); ট্যাবলেট/বড় স্ক্রিনে ল্যান্ডস্কেপ ঘোরালে দুই পাতা একসঙ্গে (বইয়ের মতো)। Kindle, Play Books, Kobo — তিনটেতেই দুটো মোডই আছে, কারণ পাঠকদের পছন্দ দুই রকম। রোল: পাঠক। খরচ: Small–Medium।</li>
+          <li><b>X63 · পড়ার অনুস্মারক (নিজের ঠিক করা সময়ে, দিনে একবার):</b> পাঠক নিজে সময় ঠিক করবে (যেমন রাত ৯টা) — "আজ ১০ মিনিট পড়ুন — 'গীতাঞ্জলি'-র ৬০% বাকি"; দিনে একবারের বেশি নয়; ৩ দিন না পড়লে একবার; স্ট্রিক ভাঙার আগে সতর্কবার্তা ("আজ না পড়লে ৭ দিনের স্ট্রিক ভাঙবে")। Day 30 রিটেনশন মাত্র ৫–৭% — অভ্যাসের প্রথম ধাপই "ট্রিগার"। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X64 · পড়ার সময় স্ক্রিন জ্বালিয়ে রাখা:</b> রিডার সেটিংসে টগল — চালু থাকলে পড়ার সময় ফোনের স্ক্রিন বন্ধ হবে না; রিডার বন্ধ করলে আবার স্বাভাবিক নিয়মে ফিরবে; ব্যাটারি বাঁচাতে ১০ মিনিট কোনো ট্যাপ না হলে আপনাআপনি বন্ধ। Kobo রিভিউ: এই অপশন না থাকায় ব্যবহারকারী অ্যাপ ব্যবহারই ছেড়ে দিতে চান। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X65 · বই প্রত্যাখ্যাত হলে কারণ দেখা ও আপিল করা:</b> বই প্রত্যাখ্যাত হলে লেখক Author Studio-তে দেখবেন কারণ (যেমন "কভারের মান কম", "কপিরাইট প্রমাণ লাগবে"), কোন অংশে সমস্যা, কী ঠিক করলে পাস হবে; "আপিল করুন" বোতামে ব্যাখ্যা লিখে পাঠাবেন — আপিল অ্যাডমিনের কিউতে যাবে, ৩ দিনের মধ্যে উত্তর দেওয়ার নিয়ম থাকবে; আপিলের অবস্থা লেখক দেখতে পাবেন। KDP-তে কারণ ছাড়া বাতিল + কার্যকর আপিল নেই — লেখকদের #১ আস্থার অভিযোগ। রোল: লেখক + অ্যাডমিন। খরচ: Small।</li>
+          <li><b>X66 · প্রকাশের চেকলিস্ট (ধাপে ধাপে: কভার, ফাইল, দাম, ব্যাংক):</b> Author Studio-তে বই প্রকাশের চেকলিস্ট: ফাইল আপলোড হয়েছে ✓, কভার আছে ✓, বিবরণ লেখা হয়েছে, দাম ঠিক করা হয়নি ✗, বিকাশ নম্বর দেওয়া হয়নি ✗ — প্রতিটি ধাপে ক্লিক করলে সেই জায়গায় যাওয়া যায়; সব ধাপ শেষ না হলে "প্রকাশ করুন" বোতাম চালু হয় না, আর কী বাকি তা লেখাই থাকে। KDP লেখক: "The whole setup process has costed me days of time" — নতুন লেখক মাঝপথে আটকে যান। রোল: লেখক। খরচ: Small।</li>
+          <li><b>X76 · ম্যানুয়াল পেমেন্টের অবস্থা দেখা + ভুল TrxID নিজে ঠিক করা:</b> "আমার পেমেন্ট" পেজে প্রতিটি পেমেন্টের ধাপ দেখা যাবে — জমা হয়েছে → যাচাই চলছে → অনুমোদিত / সমস্যা আছে; সমস্যা থাকলে কারণ দেখাবে ("অঙ্ক মেলেনি: পাঠিয়েছো ৳১,০০৫, দরকার ৳৯৯"); যাচাইয়ের আগেই ভুল TrxID নিজে সম্পাদনা করা যাবে, সাথে বিকাশের স্ক্রিনশট আপলোডের অপশন থাকবে। বিকাশে টাকা পাঠিয়ে পাঠক জানে না অ্যাক্সেস কখন খুলবে; ভুল TrxID-তে (O বনাম 0) ম্যাচিং ব্যর্থ হয় — tk10ok.net-এর পরীক্ষায় আটকে যাওয়া ৪টি পেমেন্টের ৩টিই ছিল এই ধরনের ভুল। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X82 · রিভিউয়ে "বইটি শেষ করেছি" ব্যাজ:</b> রিভিউ লেখার সময় অ্যাপ জানে পাঠক বইটি শেষ করেছে কি না (পড়ার অগ্রগতি ১০০%) — শেষ করে থাকলে রিভিউয়ের পাশে "বইটি শেষ করেছি ✓" ব্যাজ থাকবে; না শেষ করে রিভিউ লিখলে ব্যাজ থাকবে না (রিভিউ লেখা বন্ধ নয় — শুধু ব্যাজ নেই); বইয়ের পেজে "শেষ করা পাঠকদের রেটিং" আলাদা গড় দেখা যাবে। Goodreads-এ বই শেষ না হওয়ার আগেই ২৩০+ রিভিউ জমেছে — না পড়েও মতামত দেওয়া সেখানে বৈধ। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X102 · SMS অটো-পেমেন্ট যাচাই (নিজের অ্যান্ড্রয়েড অ্যাপ):</b> কাস্টমার বিকাশ/নগদে টাকা পাঠালে মালিকের ফোনে আসা SMS নিজের অ্যান্ড্রয়েড অ্যাপ পড়ে LearnVow সার্ভারে পাঠাবে; সার্ভার TrxID + অঙ্ক মিলিয়ে পেমেন্ট অটো Complete করবে — অ্যাডমিনের হাতে যাচাই লাগবে না; ভুয়া SMS ঠেকাতে ব্যালেন্স যাচাই (আগের ব্যালেন্স + পরিমাণ = SMS-এর নতুন ব্যালেন্স), এক TrxID একবারই চলবে; ফোন অফলাইন থাকলে SMS কিউতে জমা হবে, পেমেন্ট Pending থাকবে (ম্যানুয়াল ফলব্যাক)। মাসিক ফি ৳০ — UddoktaPay (৳১৯৯/মাস) বা BikolpoPay (৳৯০/মাস) না নিয়ে নিজের সার্ভারেই চলবে; অ্যাপ Play Store-এ দেওয়া যাবে না (SMS অনুমতি শুধু ডিফল্ট SMS অ্যাপ পায়), APK সাইডলোড করে ইনস্টল করতে হবে। রোল: অ্যাডমিন (মালিক) + পাঠক। খরচ: Medium।</li>
+        </ol>
+
+        <h3 style="margin-top:26px;font-size:19px">খ · লঞ্চের ফিচার (৩২টি)</h3>
+        <ol class="plain">
+          <li><b>X13 · LearnVow Wallet / ক্রেডিট:</b> রিফান্ড ও রেফার পুরস্কার ক্রেডিট হিসেবে জমা, পরের কেনায় ব্যবহার।</li>
+          <li><b>X14 · সিরিজ পেজ:</b> একই সিরিজের বই ক্রমানুসারে সাজানো, “পরের খণ্ড” সাজেশন।</li>
+          <li><b>X15 · বইয়ের অনুরোধ (Request a Book):</b> পাঠক বই চাইতে পারবে, ভোট জমবে — ক্যাটালগ বাড়ানোর দিক ঠিক হবে।</li>
+          <li><b>X16 · প্রি-অর্ডার:</b> প্রকাশের আগেই অর্ডার, প্রকাশের দিন অটো-আনলক।</li>
+          <li><b>X17 · রিভিউতে “সহায়ক” ভোট + লেখকের উত্তর</b> দেওয়ার সুযোগ (M15-এর পরের ধাপ)।</li>
+          <li><b>X18 · ঠিকানা বই (Address Book)</b> — প্রিন্ট অর্ডারের জন্য সংরক্ষিত ঠিকানা ও ডেলিভারি খরচের হিসাব আগে দেখানো।</li>
+          <li><b>X19 · অডিও নমুনা শোনা:</b> কেনার আগে ২–৩ মিনিটের অডিও প্রিভিউ ও বর্ণনাকারীর নাম/নমুনা।</li>
+          <li><b>X20 · পুশ নোটিফিকেশনের পছন্দ-কেন্দ্র:</b> কোন খবর চাও, কোনটা চাও না — ঘটনাভিত্তিক অন/অফ (S12-এর পূর্ণ রূপ)।</li>
+          <li><b>X21 · অ্যাডমিন টুল v2:</b> বাল্ক বই ইমপোর্ট, ডুপ্লিকেট বই ধরা, হোমপেজ ব্যানার/ফিচার্ড ব্যবস্থাপনা, পুশ ক্যাম্পেইন পাঠানো।</li>
+          <li><b>X22 · লেখক পেআউট ব্যাচ:</b> মাস শেষে একসঙ্গে পেআউট, ব্যর্থ হলে আবার চেষ্টা ও লেখককে বার্তা (M17-এর পরিচালনা অংশ)।</li>
+          <li><b>X39 · অ্যাকাডেমিক সেকশন (SSC/HSC/BCS) + মডেল টেস্ট ও কুইজ:</b> পরীক্ষার বইয়ের আলাদা সেকশন — SSC/HSC, BCS, ব্যাংক/শিক্ষক নিয়োগ, ভর্তি পরীক্ষা; প্রতিটি বই/অধ্যায়ের শেষে মডেল টেস্ট, প্রশ্নব্যাংক ও ভুল উত্তরের ব্যাখ্যা। পরীক্ষার্থীরাই সবচেয়ে নিয়মিত বই-ক্রেতা — কুইজ থাকলে বই "প্রস্তুতির টুল" হয়। রোল: পাঠক (শিক্ষার্থী)। খরচ: Medium।</li>
+          <li><b>X40 · ধারাবাহিক প্রকাশ (Serialization):</b> লেখক সপ্তাহে এক অধ্যায় করে প্রকাশ করবেন; পাঠক সিরিজ "ফলো" করবে, নতুন অধ্যায় এলে নোটিফিকেশন পাবে; প্রথম কয়েক অধ্যায় ফ্রি, পরের অধ্যায় Premium বা কয়েনে আনলক। Wattpad-এর মডেল, কিন্তু সবার জন্য খোলা + ৮০% ভাগ — নতুন লেখক আনার সবচেয়ে শক্ত হাতিয়ার। রোল: লেখক + পাঠক। খরচ: Medium।</li>
+          <li><b>X41 · লেখককে সরাসরি টিপস ("চা খাওয়ান"):</b> লেখকের প্রোফাইল ও বইয়ের পেজে "টিপস দিন" বোতাম — পাঠক ৳১০/২০/৫০ বিকাশে পাঠাতে পারবে, সঙ্গে ছোট বার্তা। Ko-fi মডেল; ফ্রি বইয়ের লেখকদের প্রথম আয়ের পথ। রোল: লেখক + পাঠক। খরচ: Small।</li>
+          <li><b>X42 · শব্দভান্ডার বিল্ডার:</b> রিডারে শব্দের অর্থ দেখার পর (S3) সেই শব্দ "আমার শব্দতালিকায়" জমা করা যাবে; পরে ফ্ল্যাশকার্ড ও ছোট কুইজে ঝালিয়ে নেওয়া যাবে; সপ্তাহের অগ্রগতি দেখা যাবে। IELTS/BCS শিক্ষার্থীদের জন্য — বই পড়ার ভেতরেই শব্দ শেখা। রোল: পাঠক। খরচ: Small–Medium।</li>
+          <li><b>X43 · লো-ডেটা / লাইট মোড:</b> এক ট্যাপে ডেটা-সেভার — ছোট কভার ছবি, টেক্সট-অনলি ব্রাউজিং, শুধু Wi-Fi-তে ডাউনলোড, অডিওর কম-মানের অপশন, পেজ-ক্যাশিং। গ্রামের দুর্বল নেট ও মোবাইল ডেটার বাস্তবতায় এটাই আলাদা হওয়ার জায়গা। রোল: পাঠক। খরচ: Medium।</li>
+          <li><b>X44 · লেখককে প্রশ্ন করো (Ask the Author):</b> প্রতিটি বইয়ের পেজে প্রকাশ্য প্রশ্নোত্তর — পাঠক লেখককে প্রশ্ন করবে, লেখক উত্তর দিলে সবাই দেখতে পাবে; ভালো প্রশ্নে "সহায়ক" ভোট। বুক ক্লাবের (N1) ভারী কাঠামো ছাড়াই লেখক-পাঠক সম্পর্ক; মডারেশন খরচ প্রায় শূন্য। রোল: পাঠক + লেখক। খরচ: Small।</li>
+          <li><b>X45 · সাবস্ক্রিপশন Pause (বিরতি):</b> Premium এক-দুই মাসের জন্য থামিয়ে রাখা যাবে — টাকা কাটবে না, কেনা বই থাকবে, বিরতি শেষে আবার চালু হবে; বাতিলের বদলে বিরতির অপশন দেখানো হবে। বাতিল করা পাঠককে ফেরানো কঠিন, বিরতি নেওয়া পাঠককে ফেরানো সহজ। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X46 · গিফট কার্ড (স্টোরড-ভ্যালু):</b> ৳১০০/২০০/৫০০ টাকার গিফট কার্ড — প্রাপক কোড বসিয়ে নিজের অ্যাকাউন্টে ক্রেডিট নেবে, যেকোনো বই বা সাবস্ক্রিপশনে খরচ করবে। বই উপহার (M13) নির্দিষ্ট বইয়ের জন্য; গিফট কার্ডে প্রাপক নিজে বই বাছে — ঈদ/জন্মদিনে সবচেয়ে সহজ রূপ। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X47 · ছাত্র ছাড় (Student Discount):</b> ছাত্র-পরিচয় যাচাই করে Premium-এ ছাড় (যেমন ৳৯৯-এর বদলে ৳৫৯) — শিক্ষাপ্রতিষ্ঠানের ইমেইল বা ছাত্র-আইডির ছবি দিয়ে যাচাই (শুরুতে হাতে, অ্যাডমিন অনুমোদন)। ছাত্ররা একবার অভ্যস্ত হলে চাকরিতে গিয়েও থেকে যায়। রোল: পাঠক। খরচ: Medium।</li>
+          <li><b>X48 · নোট ও হাইলাইট এক্সপোর্ট (PDF/CSV):</b> নিজের সব হাইলাইট ও নোট এক ক্লিকে PDF বা CSV হিসেবে ডাউনলোড — পড়ার নোট হিসেবে রাখা বা ছাপানোর জন্য। Notebook ভিউ (M5) আছে, কিন্তু নোট অ্যাপের ভেতরে আটকে থাকে। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X49 · বইয়ের সংস্করণ আপডেট (Edition Updates):</b> লেখক ভুল শুধরে নতুন সংস্করণ আপলোড করলে যারা কিনেছে/পড়ছে, তারা নোটিফিকেশন পাবে — "২য় সংস্করণ এসেছে, কী বদলেছে দেখো"। সংস্করণের ব্যবস্থা না থাকলে ভুল বই চিরকাল বিক্রি হয়, রিভিউ খারাপ হয়। রোল: লেখক + পাঠক। খরচ: Small।</li>
+          <li><b>X67 · ছাপা বইয়ের পৃষ্ঠা নম্বর দেখা ও পৃষ্ঠায় যাওয়া:</b> প্রতিটি বইয়ে ছাপা সংস্করণের পৃষ্ঠা নম্বর দেখাবে (EPUB-এর page-list থেকে); রিডারের নিচে "পৃষ্ঠা ৪২" লেখা থাকবে; "পৃষ্ঠায় যান" বাক্সে নম্বর লিখে সরাসরি সেই পৃষ্ঠায় যাওয়া যাবে; হাইলাইট/নোটের সঙ্গে পৃষ্ঠা নম্বর জমা থাকবে, যাতে উদ্ধৃতি দিতে সুবিধা হয়। Boitoi পাঠকের অভিযোগ: পৃষ্ঠা নম্বর না থাকায় বই থেকে উদ্ধৃতি দেওয়া যায় না। রোল: পাঠক। খরচ: Small–Medium।</li>
+          <li><b>X68 · ডাউনলোড ম্যানেজার — পজ/রিজিউম, ভাঙা ডাউনলোড মেরামত, স্টোরেজ দেখা:</b> লাইব্রেরিতে "ডাউনলোড" ট্যাবে প্রতিটি বইয়ের ডাউনলোডের অবস্থা (নামছে ৬০%, আটকে গেছে, সম্পূর্ণ), পজ/রিজিউম বোতাম, ভাঙা ডাউনলোড "আবার চেষ্টা" করলে যেখানে থেমেছিল সেখান থেকে শুরু (শূন্য থেকে নয়), প্রতিটি বই কত MB নিয়েছে, মোট স্টোরেজ, আর "পড়া শেষ বইয়ের ডাউনলোড মুছে দাও"। Kobo রিভিউ: ডাউনলোড করা বইও দুর্বল নেটে খোলে না। রোল: পাঠক। খরচ: Medium।</li>
+          <li><b>X69 · অডিওবুকের জায়গা না হারানো — অটো-বুকমার্ক + সূক্ষ্ম গতি (০.০৫ ধাপ):</b> অডিও শুনতে শুনতে প্রতি ১০ সেকেন্ডে জায়গা সংরক্ষণ (অ্যাপ বন্ধ হলেও, ক্র্যাশ হলেও); অ্যাপ খুললে "যেখানে ছিলে, সেখান থেকে শুনুন" — অধ্যায় ও সময়সহ; গতি ০.৯০ থেকে ২.০০ পর্যন্ত ০.০৫ ধাপে; প্রতিটি বইয়ের গতি আলাদা মনে রাখা। Kobo রিভিউ: ৫০ ঘণ্টার অডিওবুক অ্যাপ খুললেই শুরু থেকে শুরু হয়। রোল: পাঠক। খরচ: Small–Medium।</li>
+          <li><b>X70 · শেলফ/তালিকা ডিভাইস জুড়ে সিঙ্ক:</b> "পড়তে চাই", "পড়ছি", নিজের বানানো শেলফ — সব ক্লাউডে সিঙ্ক; ফোনে বানানো তালিকা ট্যাবলেটে ও ওয়েবে দেখা যাবে; অফলাইনে বদল করলে নেট এলে মিলে যাবে। Kindle ব্যবহারকারীদের পুরনো অভিযোগ: কালেকশন এক ডিভাইসে বানালে অন্য ডিভাইসে দেখা যায় না। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X71 · বই শেষের স্ক্রিন — রেটিং চাওয়া + পরের বই + শেয়ার:</b> বই শেষ হলে বিশেষ স্ক্রিন: "অভিনন্দন — বইটি শেষ করেছেন" + তারকা-রেটিং (এক ট্যাপে) + ছোট রিভিউ লেখার জায়গা + "এরপর পড়ুন" (একই লেখকের বা একই ধরনের ৩টি বই) + "শেষ করলাম" কার্ড শেয়ার (ফেসবুক/হোয়াটসঅ্যাপ)। বই শেষের মুহূর্তে পাঠক সবচেয়ে আবেগে থাকে — তখনই পরের বই না দেখালে পাঠক ফেরে না। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X72 · পড়ার তালিকার পাবলিক লিংক (শেয়ারযোগ্য শেলফ):</b> যেকোনো শেলফে "লিংক শেয়ার করুন" — লিংক খুললে বইয়ের তালিকা দেখা যাবে, প্রতিটি বইয়ের পাশে "LearnVow-তে পড়ুন" বোতাম; তালিকা বদলালে লিংক আপনাআপনি হালনাগাদ হবে; চাইলে লিংক বন্ধ করা যাবে। ফেসবুক বই-গ্রুপে শেয়ার হওয়া তালিকার লিংক থেকেই সাইনআপ আসে, বিজ্ঞাপন ছাড়াই। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X73 · লেখককে বিক্রির খবর সঙ্গে সঙ্গে (বিক্রি/পড়ার নোটিফিকেশন):</b> বই বিক্রি হলেই লেখকের ফোনে পুশ: "আপনার 'গীতাঞ্জলি' বইটি বিক্রি হয়েছে — ৳১২০ (আপনার ভাগ ৳৯৬)"; দিনের শেষে সারাংশ ("আজ ৫টি বিক্রি, ৳৪৮০"); সাবস্ক্রিপশনে পড়া ১০ মিনিট পেরোলেও জানানো; Author Studio-তে "সাম্প্রতিক বিক্রি" লাইভ তালিকা। KDP লেখকদের অভিযোগ: বিক্রি রিপোর্টে আসে না, টাকার হিসাব মেলে না। রোল: লেখক। খরচ: Small।</li>
+          <li><b>X74 · লেখকের দাম-ছাড়ের টুল — সীমিত ছাড় + সিরিজ বান্ডল:</b> Author Studio-তে "ছাড় দিন": বই বাছুন, কত % ছাড়, কতদিন (যেমন ৭ দিন), শুরুর তারিখ — সময় শেষ হলে দাম আপনাআপনি আগের জায়গায় ফিরবে; সিরিজের সব বই একসঙ্গে কিনলে বান্ডল দাম (যেমন ৩টি বই ৳৩০০-র বদলে ৳২৪০); ছাড় চলাকালীন বইয়ের পেজে "৩ দিন বাকি" লেখা দেখাবে। লঞ্চ-ছাড় লেখকের সবচেয়ে সাধারণ বিপণন কৌশল — এখন দাম কমাতে অ্যাডমিনকে বলতে হয়। রোল: লেখক + পাঠক। খরচ: Medium।</li>
+          <li><b>X77 · নমুনা অধ্যায়ের পাবলিক লিংক শেয়ার + QR:</b> বইয়ের বিবরণ পেজে "নমুনা শেয়ার করো" — প্রথম অধ্যায়ের পাবলিক লিংক (learnvow.com/s/...) + QR কোড; লিংক খুললে লগইন ছাড়াই ওয়েব রিডারে নমুনা পড়া যাবে, শেষে "পুরো বইটি কিনুন / Premium-এ পড়ুন" বোতাম; শেয়ার করলে শুধু অনুমোদিত নমুনাটুকুই যায়, পূর্ণ বই ফাঁস হয় না। বন্ধুকে বই দেখাতে গেলে এখন অ্যাকাউন্ট লাগে বলে মানুষ চোরাই PDF পাঠায়; BookFunnel-এর নমুনা খুলতে "No logins. No steps required"। রোল: পাঠক + Guest। খরচ: Small–Medium।</li>
+          <li><b>X80 · সাপ্তাহিক পড়ার সারাংশ:</b> প্রতি সপ্তাহে (যেমন শুক্রবার সন্ধ্যায়) একটা কার্ড ও পুশ: "এই সপ্তাহে ৩ ঘণ্টা ২০ মিনিট পড়েছো, ২টি বই শেষের দিকে, স্ট্রিক ৫ দিন" + একটা পরের বইয়ের সুপারিশ; না পড়লে নরম সুরে: "গত সপ্তাহে পড়া হয়নি — ১০ মিনিট দিয়ে শুরু করো?" — দৈনিক অনুস্মারক (X63) শুধু "পড়ো" বলে, সাপ্তাহিক সারাংশ অগ্রগতি দেখায়; Duolingo-র "Week in Review" মডেল, ৭ দিনের স্ট্রিকে রিটেনশন ২.৪ গুণ। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X81 · ভয়েস সার্চ — বাংলা বললেই বই খোঁজা:</b> সার্চ বারে মাইক বোতাম — বাংলায় বললে ("হুমায়ূন আহমেদের বই") তা পাঠ্যে রূপান্তর হয়ে সার্চ হবে; ভুল শুনলে পাঠ্য সম্পাদনা করে আবার খোঁজা যাবে; অ্যান্ড্রয়েডের বিল্ট-ইন রিকগনাইজার ব্যবহার হবে — আলাদা সার্ভার খরচ নেই। ছোট কিবোর্ডে বাংলা টাইপ ধীর ও ভুলপ্রবণ বলে অনেক পাঠক সার্চই করে না; Google-এর স্পিচ রিকগনিশনে বাংলা (bn-BD) আছে — তবে বাংলা ASR ইংরেজির চেয়ে দুর্বল, তাই শোনা পাঠ্য দেখিয়ে ঠিক করার সুযোগ রাখতেই হবে। রোল: পাঠক + Guest। খরচ: Medium।</li>
+        </ol>
+
+        <h3 style="margin-top:26px;font-size:19px">গ · লঞ্চের ফিচার (১৮টি)</h3>
+        <ol class="plain">
+          <li><b>X23 · পেমেন্ট গেটওয়ে + অটো-রিনিউ</b> (S13) — ম্যানুয়ালের পাশাপাশি; Laravel-এ সাবস্ক্রিপশন status-machine প্রথম দিন থেকেই সেই নকশায়।</li>
+          <li><b>X24 · লয়্যালটি পয়েন্ট</b> (S7) ও <b>হাইলাইট থেকে কোট-কার্ড শেয়ার</b> (S8) — Facebook/WhatsApp-এ বাংলা উদ্ধৃতির ছবি।</li>
+          <li><b>X25 · Read-aloud (TTS) ও অ্যাক্সেসিবিলিটি:</b> বড় লেখা, ডিসলেক্সিয়া-বান্ধব ফন্ট, লাইন-ফোকাস, স্ক্রিন-রিডার লেবেল।</li>
+          <li><b>X26 · বার্ষিক সারসংক্ষেপ (Year in Books)</b> — কত বই, কত ঘণ্টা, প্রিয় লেখক; শেয়ারযোগ্য কার্ডসহ (S4-এর পূর্ণ রূপ)।</li>
+          <li><b>X27 · ডেটা সুরক্ষা সেটিংস:</b> নিজের ডেটা ডাউনলোড, অ্যাকাউন্ট মুছে ফেলার আবেদন, ডিভাইস তালিকা থেকে যেকোনো ডিভাইস লগআউট।</li>
+          <li><b>X28 · বিশ্লেষণ ড্যাশবোর্ড (Super Admin):</b> দৈনিক ব্যবহারকারী, ট্রায়াল→পেইড রূপান্তর, চার্ন, বইভিত্তিক আয় — সিদ্ধান্তের জন্য সংখ্যা।</li>
+          <li><b>X29 · বার্ষিক প্ল্যান (প্রস্তাবিত ৳৯৯৯, ২ মাস ফ্রি)</b> — N9-এর প্রথম ধাপ হিসেবে; সিদ্ধান্ত বাকি।</li>
+          <li><b>X50 · বইয়ের সঙ্গে AI চ্যাট ("বইটিকে প্রশ্ন করো"):</b> রিডারের ভেতরে AI সহকারী — পাঠক বইয়ের যেকোনো অংশ হাইলাইট করে প্রশ্ন করবে, AI বইয়ের ভেতরের তথ্য থেকে উত্তর দেবে, স্পয়লার এড়িয়ে, পৃষ্ঠা-রেফারেন্সসহ। Kindle "Ask this Book" (ডিসে ২০২৫) ও Play Books "Book Insights" (জুলাই ২০২৬)-এর আদলে — তবে লেখকের opt-in সাপেক্ষে। রোল: পাঠক। খরচ: Large।</li>
+          <li><b>X51 · পড়া+শোনা একসঙ্গে (Immersion Reading):</b> একই বইয়ের ইবুক ও অডিওবুক থাকলে দুটো একসঙ্গে চলবে — অডিও বাজতে থাকলে লেখা শব্দে শব্দে হাইলাইট হবে; পড়া থেকে শোনায় গেলে ঠিক সেই জায়গা থেকে শুরু হবে। Amazon Whispersync/Immersion Reading-এর আদলে; সময়-সমন্বয় কঠিন, তাই AI বর্ণনা দিয়ে শুরু। রোল: পাঠক। খরচ: Large।</li>
+          <li><b>X52 · স্কুল / লাইব্রেরি / কোচিং প্রতিষ্ঠান প্ল্যান:</b> প্রতিষ্ঠানের জন্য একসঙ্গে লাইসেন্স — স্কুল/কোচিং/লাইব্রেরি মাসিক ফি দিয়ে ছাত্রদের জন্য নির্ধারিত ক্যাটালগ খুলে দেবে; ছাত্ররা নিজের স্কুল-আইডি দিয়ে লগইন করবে; প্রতিষ্ঠান দেখতে পাবে কতজন পড়ছে। OverDrive-র Sora মডেল; একজন প্রতিষ্ঠান-গ্রাহক শত শত পাঠক এনে দেয় — B2B আয়। রোল: অ্যাডমিন (B2B) + পাঠক। খরচ: Large।</li>
+          <li><b>X53 · AI কুইজ, ফ্ল্যাশকার্ড ও স্টাডি গাইড:</b> যেকোনো বই থেকে AI স্বয়ংক্রিয়ভাবে কুইজ, ফ্ল্যাশকার্ড ও সংক্ষিপ্ত স্টাডি গাইড বানাবে — বিশেষ করে অ্যাকাডেমিক ও নন-ফিকশন বইয়ে। অ্যাকাডেমিক সেকশনের (X39) সঙ্গে জুড়ে দিলে পরীক্ষার্থীদের কাছে অপরিহার্য হয়; শুরুতে শুধু Premium-এ, দৈনিক সীমাসহ। রোল: পাঠক। খরচ: Medium।</li>
+          <li><b>X54 · লেখকের লাইভ সেশন + ভার্চুয়াল বইমেলা:</b> বইমেলা/লঞ্চের মৌসুমে অ্যাপের ভেতরে ইভেন্ট ক্যালেন্ডার — নতুন বইয়ের লঞ্চ, লেখকের লাইভ আলোচনা (YouTube/Facebook Live-এ লিংক), ভার্চুয়াল বইমেলায় ছাড়। অমর একুশে বইমেলা (ফেব্রুয়ারি) বাংলাদেশের বই-বছরের সবচেয়ে বড় ঘটনা — শুরুতে লাইভ স্ট্রিমিং বানাতে হবে না, ইভেন্ট পেজ + বাইরের লাইভের লিংকই যথেষ্ট। রোল: লেখক + পাঠক। খরচ: Medium।</li>
+          <li><b>X55 · "এখন যারা পড়ছে" (Live Readers):</b> বইয়ের পেজে ছোট লাইন — "এই মুহূর্তে ১২ জন পড়ছে", "এই সপ্তাহে ৩৪০ জন শেষ করেছে" — আর হোমে "এখন সবচেয়ে বেশি পড়া হচ্ছে" রেল। সামাজিক ফিডের (N3) ভারী মডারেশন ছাড়াই সামাজিক প্রমাণ — শুধু সংখ্যা, কোনো কমেন্ট নয়। রোল: পাঠক। খরচ: Small।</li>
+          <li><b>X56 · AI কভার ও ব্লার্ব জেনারেটর (লেখকদের জন্য):</b> Author Studio-তে লেখক বইয়ের বিবরণ লিখলে AI কভারের খসড়া ও ব্লার্ব (পেছনের লেখা) বানিয়ে দেবে — লেখক বেছে নিয়ে সম্পাদনা করবেন। নতুন লেখকদের সবচেয়ে বড় বাধা কভার ডিজাইন ও ব্লার্ব লেখা; চূড়ান্ত কভার লেখকের অনুমোদন ছাড়া প্রকাশ হবে না। রোল: লেখক। খরচ: Medium।</li>
+          <li><b>X57 · বইয়ের ভিডিও ট্রেলার:</b> বইয়ের পেজে ৩০–৬০ সেকেন্ডের ট্রেলার ভিডিও (লেখক আপলোড করবেন) — ফেসবুক/ইউটিউবে শেয়ার করা যাবে। ভিডিও দেখে বই কেনার সিদ্ধান্ত নেওয়া সহজ, আর ট্রেলার শেয়ার হলে বিজ্ঞাপন ছাড়াই প্রচার হয়। রোল: লেখক + পাঠক। খরচ: Small–Medium।</li>
+          <li><b>X58 · লেখক প্রোমোশন (Promoted Books):</b> লেখক ছোট অঙ্কের টাকায় নিজের বই হোমে/সার্চে "প্রোমোটেড" হিসেবে দেখাতে পারবেন — "প্রোমোটেড" লেবেলসহ, স্বচ্ছভাবে। নতুন লেখকের সবচেয়ে বড় সমস্যা আবিষ্কার; LearnVow-এর জন্য নতুন আয়ের পথও। রোল: লেখক। খরচ: Medium।</li>
+          <li><b>X59 · অ্যাফিলিয়েট — ছাপা বইয়ের লিংক থেকে কমিশন:</b> যেসব বইয়ের ছাপা সংস্করণ LearnVow-তে নেই, সেগুলোর পাশে Rokomari-র মতো দোকানের অ্যাফিলিয়েট লিংক — পাঠক কিনলে LearnVow কমিশন পাবে। আয়ের চতুর্থ ধারা; বানানো সস্তা (লিংক + ট্র্যাকিং)। রোল: অ্যাডমিন। খরচ: Small–Medium।</li>
+          <li><b>X75 · বই ধার দেওয়া (এক বন্ধুকে ১৪ দিনের জন্য):</b> কেনা বই একবার এক বন্ধুকে ১৪ দিনের জন্য ধার দেওয়া যাবে — ধারের সময় নিজে পড়া যাবে না (Kindle/Kobo-র ধাঁচে); বন্ধুকে লিংক/ফোন নম্বরে পাঠালে সে অ্যাপে বইটা পাবে; ১৪ দিন পর বই আপনাআপনি ফিরে আসবে; এক বই একবারে একজনকেই ধার দেওয়া যায়। বাংলাদেশে বই ভাগ করে পড়া স্বাভাবিক — বৈধ ধার না থাকায় মানুষ চোরাই PDF-এ যায়; ধার নিতে বন্ধুকে অ্যাপ ইনস্টল করতেই হবে। ধারের নিয়ম লেখকের চুক্তিতে লিখতে হবে। রোল: পাঠক। খরচ: Medium।</li>
+        </ol>
+
+        <h3 style="margin-top:26px;font-size:19px">ঘ · লঞ্চের ফিচার — আন্তর্জাতিক (৭টি)</h3>
+        <ol class="plain">
+          <li><b>X30 · ভাষা: IP দিয়ে নয়, ব্যবহারকারীর পছন্দে।</b> ডিফল্ট ইংরেজি মূল পেজ + পূর্ণ বাংলা সংস্করণ; একবার বেছে নিলে সেটাই থাকে — ঠিক করা সিদ্ধান্ত অনুযায়ী।</li>
+          <li><b>X31 · বিদেশি লেখকদের প্রকাশ:</b> আন্তর্জাতিক পেআউট পদ্ধতি (ব্যাংক/Payoneer — প্রস্তাবিত), মুদ্রা অনুযায়ী দাম দেখানো ($), আন্তর্জাতিক সাবস্ক্রিপশন দাম এখনো অনির্ধারিত।</li>
+          <li><b>X32 · প্রবাসীদের প্রিন্ট:</b> ওয়াটারমার্কসহ লাইসেন্সকৃত প্রিন্ট-রেডি PDF (ব্যক্তিগত ছাপার জন্য, বেশি দামে) + আন্তর্জাতিক প্রিন্ট-অন-ডিমান্ড পার্টনার ডেলিভারি — ঠিক করা দুই প্রিন্ট পথ।</li>
+          <li><b>X33 · ওয়েব রিডার</b> (N11) — আবিষ্কার/SEO ও বিদেশি পাঠকের জন্য।</li>
+          <li><b>X34 · বুক ক্লাব ও সামাজিক ফিচার</b> (N1–N3) — লঞ্চেই থাকবে।</li>
+          <li><b>X35 · AI ফিচার</b> (N5) — রেকমেন্ডেশন ইঞ্জিন আগে; বাংলা AI কণ্ঠের মান যাচাই না করে অডিওবুক চালু নয়।</li>
+          <li><b>X60 · AI অনুবাদ সহায়তা (বাংলা ↔ ইংরেজি দ্বিভাষিক সংস্করণ):</b> লেখকের বইয়ের AI-অনুবাদের খসড়া — লেখক/অনুবাদক সম্পাদনা করে দ্বিতীয় ভাষার সংস্করণ প্রকাশ করবেন; অনুবাদিত বইয়ে "AI-সহায়তায় অনূদিত, মানব-সম্পাদিত" লেবেল থাকবে। বাংলা বইয়ের ইংরেজি সংস্করণ মানে প্রবাসী ও আন্তর্জাতিক পাঠক — আন্তর্জাতিক পাঠকের সবচেয়ে সস্তা পথ; মানব-সম্পাদনা বাধ্যতামূলক। রোল: লেখক। খরচ: Large।</li>
+        </ol>
+        <p class="chart-note"><b>হিসাব:</b> মূল চেকলিস্ট ৪৭ + সম্প্রসারিত X1–X82-র ৮০টি আইটেম + X102 (১টি) = ৮১টি X-আইটেম (X78, X79, X83, X84 নেওয়া হয়নি, তাই নম্বরে ফাঁক আছে) = <b>মোট ১২৮টি ফিচার</b> এখন এক তালিকায়। এর মধ্যে Must ২০টির অবস্থা উপরের চেকলিস্টে। <b>সব ৮১টি X-ফিচারই লঞ্চের</b> — কোনো পর্যায় নেই (২১ নভেম্বর ২০২৬-এর সিদ্ধান্ত)।</p>
+      </section>
+
+      <section id="notcopy">
+        <div class="sec-head">
+          <h2>লঞ্চে যা কপি করা যাবে না</h2>
+        </div>
+        <ol class="plain">
+          <li><b>৳৯৯-এ "সব বই অসীম" সাবস্ক্রিপশন।</b> বড়রা হয় $7.99–$11.99 নেয়, নয়তো কোটা বাঁধে (Everand-এর আনলক, Kindle+-এর ২০ বই)। কপি করতে হলে শিরোনাম নয়, কোটা/লেবেলের ব্যবস্থাটা কপি করো।</li>
+          <li><b>সব লেখকের জন্য খোলা রয়্যালটির প্রতিশ্রুতি (Wattpad ধাঁচে)।</b> Wattpad-এর টাকা আমন্ত্রিতদেরই; বেশিরভাগ লেখক $0 পান। সবাইকে রয়্যালটির আশা দিলে পেআউট নিয়ে বিবাদ তৈরি হবে। তার বদলে KDP/KWL ধাঁচে প্রকাশিত হার + ন্যূনতম পেআউট সীমা (M17)।</li>
+          <li><b>ক্যাটালগের আগে সামাজিক গ্রাফ।</b> Goodreads/Fable/Wattpad-এর সামাজিক দিক চলে কারণ ক্যাটালগ আর সম্প্রদায় আগে থেকেই আছে। Boitoi আর Rokomari দুজনেই বড় হয়েছে ক্যাটালগ + পেমেন্টের আস্থা দিয়ে।</li>
+        </ol>
+      </section>
+
+      <section id="decisions">
+        <div class="sec-head">
+          <h2>যেসব প্রশ্নের উত্তর এখনো খোলা</h2>
+          <p>এগুলো রিসার্চে মেলেনি বা তোমার সিদ্ধান্ত ছাড়া ঠিক করা যায় না। অনুমান করে ভরাট করা হয়নি।</p>
+        </div>
+        <ol class="plain">
+          <li><b>৳৯৯-এ ঠিক কী পাওয়া যাবে?</b> সব ইবুক, নাকি নির্ধারিত অংশ, নাকি মাসে কয়েকটা আনলক? অডিওবুক এর মধ্যে আছে কিনা? — M9/M10-এর লেবেল এই উত্তর ছাড়া লেখা যাবে না।</li>
+          <li><b>সাবস্ক্রিপশন-পড়ায় লেখকের ভাগের নিয়ম (M17)</b> — পুল হবে কিনা, কোন পড়া গণনায় আসবে, ন্যূনতম পেআউট কত, কোন মাধ্যমে (বিকাশ/নগদ/ব্যাংক)?</li>
+          <li><b>প্রিন্ট-অন-ডিমান্ডের হিসাব</b> — পার্টনার কে, পৃষ্ঠাপ্রতি ছাপার খরচ কত, ডেলিভারি COD নাকি আগাম পেমেন্ট? (Rokomari নজির: COD, অর্ডারপ্রতি ৳৫০।)</li>
+          <li><b>ম্যানুয়াল পেমেন্টের সেবা-সময়</b> — অ্যাডমিন কতক্ষণে TrxID অনুমোদন দেবে, মেয়াদ হবে পেমেন্টের তারিখ + ৩০ দিন, নবায়নের সতর্কতা কবে যাবে?</li>
+          <li><b>অটো পেমেন্ট এলে অটো-রিনিউ হবে কিনা</b> (S13) — Laravel-এর বিলিং নকশা এটার উপর নির্ভর করে।</li>
+          <li><b>Boitoi-তে সাবস্ক্রিপশন এসেছে কিনা যাচাই হয়নি:</b> তালিকায় বিজ্ঞাপিত নেই, জুন ২০২৬-এর রিভিউতে পাঠক চেয়েছেন। "Boitoi-তে সাবস্ক্রিপশন নেই" বলে উল্লেখ করার আগে Play তালিকা আবার দেখা উচিত।</li>
+          <li><b>Rokomari-র ইবুক সাবস্ক্রিপশন/অডিওবুক চালু হয়েছে কিনা যাচাই হয়নি:</b> ২০২৩-এ পরিকল্পিত ছিল; ২০২৬-এর তালিকায় দাম বা চালুর প্রমাণ মেলেনি। চালু বলে ধরা যাবে না।</li>
+          <li><b>Boitoi/Rokomari-র লেখক রয়্যালটির হার ও পেআউট সীমা প্রকাশিত নয়</b> — তাই M17-এর "প্রকাশিত নিয়ম" পরামর্শটা বেঞ্চমার্ক থেকে নয়, নকশার সিদ্ধান্ত।</li>
+          <li><b>অ্যাডমিন তালিকার ভিত্তি:</b> কোনো বড় প্ল্যাটফর্ম নিজের অ্যাডমিন প্যানেল প্রকাশ করে না; §M18-এর তালিকা ভেন্ডর-মান (KITABOO/ePlatform) + ম্যানুয়াল-পেমেন্ট ও প্রিন্ট মডেলের প্রয়োজন থেকে তৈরি। যাচাই হবে Laravel বিল্ডের সঙ্গে মিলিয়ে, কোনো বড়ের অ্যাডমিনের সঙ্গে নয়।</li>
+          <li><b>সম্প্রসারিত তালিকার (X1–X82) মর্যাদা:</b> যেগুলোতে “ঠিক করা সিদ্ধান্ত অনুযায়ী” লেখা আছে (ভাষা IP দিয়ে নয়, দুই প্রিন্ট পথ, গেটওয়ে লঞ্চেই) সেগুলো সিদ্ধান্ত; বাকি X আইটেমগুলোও লঞ্চের তালিকায় আছে — কোনটা আগে বানানো হবে, তা বিল্ডের ক্রম অনুযায়ী ঠিক হবে। সাবস্ক্রিপশন-পুল মডেলটাও (ঘাটতি ৩) এখনো প্রস্তাবিত, অনুমোদিত নয়।</li>
+        </ol>
+      </section>
+
+      <section id="sources">
+        <div class="sec-head">
+          <h2>সূত্র</h2>
+          <p class="src" style="color:var(--muted)">"সরাসরি যাচাই" = ১১ নভেম্বর ২০২৬-এ পেজটি খুলে পুরো পড়া হয়েছে। "সেকেন্ডারি" = সার্চের সারসংক্ষেপ/গাইড, সরাসরি খোলা হয়নি।</p>
+        </div>
+        <ul class="plain src">
+          <li><span class="lv">সরাসরি যাচাই</span> · Kindle অ্যাপ — <a href="https://play.google.com/store/apps/details?id=com.amazon.kindle&hl=en&gl=US">play.google.com/store/apps/details?id=com.amazon.kindle</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Google Play Books অ্যাপ — <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.books&hl=en_IN">play.google.com/store/apps/details?id=com.google.android.apps.books</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Play Books গিফট হেল্প — <a href="https://support.google.com/googleplay/answer/2850372?hl=en-GB&co=GENIE.Platform%3DDesktop">support.google.com/googleplay/answer/2850372</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Kobo Plus — <a href="https://www.kobo.com/uk/en/plus">kobo.com/uk/en/plus</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Kobo হেল্প: Features — <a href="https://help.kobo.com/hc/en-us/sections/360003253894-Features">help.kobo.com/hc/en-us/sections/360003253894-Features</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Kobo Writing Life — <a href="https://www.kobo.com/nz/en/p/writinglife">kobo.com/nz/en/p/writinglife</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Everand অ্যাপ — <a href="https://apps.apple.com/us/app/everand-audiobooks-ebooks/id542557212">apps.apple.com/us/app/everand-audiobooks-ebooks</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Wattpad অ্যাপ — <a href="https://play.google.com/store/apps/details/wattpad_free_books?id=wp.wattpad&hl=en_ZA">play.google.com/store/apps/details/wattpad_free_books</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Boitoi অ্যাপ — <a href="https://play.google.com/store/apps/details?id=ridmik.boitoi&hl=en_GB">play.google.com/store/apps/details?id=ridmik.boitoi</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Rokomari অ্যাপ — <a href="https://play.google.com/store/apps/details?id=com.rokomari&hl=en_ZA&gl=US">play.google.com/store/apps/details?id=com.rokomari</a></li>
+          <li><span class="lv">সরাসরি যাচাই</span> · Rokomari ইবুক লঞ্চ (Future Startup, নভ ২০২৩) — <a href="https://futurestartup.com/2023/11/20/rokomari-launches-ebook-sees-phenomenal-growth/">futurestartup.com/2023/11/20/rokomari-launches-ebook-sees-phenomenal-growth</a></li>
+          <li>সেকেন্ডারি · Fable অ্যাপ ও বুক ক্লাব — <a href="https://play.google.com/store/apps/details?id=co.fable.fable&hl=en_ZA">play.google.com/store/apps/details?id=co.fable.fable</a> · <a href="https://www.bookadoro.com/blog/best-book-club-app">bookadoro.com/blog/best-book-club-app</a></li>
+          <li>সেকেন্ডারি · Goodreads অ্যাপ — <a href="https://play.google.com/store/apps/details?id=com.goodreads&hl=en_CA">play.google.com/store/apps/details?id=com.goodreads</a></li>
+          <li>সেকেন্ডারি · Kindle+ দাম — <a href="https://gauravtiwari.org/kindle-unlimited/">gauravtiwari.org/kindle-unlimited</a> · <a href="https://comparesubscriptions.com/reading/is-kindle-unlimited-worth-it/">comparesubscriptions.com/reading/is-kindle-unlimited-worth-it</a></li>
+          <li>সেকেন্ডারি · KDP রয়্যালটি/ড্যাশবোর্ড/প্রিন্ট — <a href="https://sellersonar.com/blog/what-is-amazon-kdp/">sellersonar.com/blog/what-is-amazon-kdp</a> · <a href="https://blog.chapter.pub/kdp-dashboard-guide/">blog.chapter.pub/kdp-dashboard-guide</a> · <a href="https://blog.finxter.com/how-much-does-it-cost-to-self-publish-a-book-on-kdp/">blog.finxter.com/how-much-does-it-cost-to-self-publish-a-book-on-kdp</a></li>
+          <li>সেকেন্ডারি · Wattpad লেখক-আয় — <a href="https://scribecount.com/author-resource/publishing-wide/wattpad-for-indie-authors">scribecount.com/author-resource/publishing-wide/wattpad-for-indie-authors</a> · <a href="https://www.gemlist.io/blog/can-you-monetize-wattpad">gemlist.io/blog/can-you-monetize-wattpad</a></li>
+          <li>সেকেন্ডারি · Boitoi স্ব-প্রকাশ (TBS, ২০২১) — <a href="https://www.tbsnews.net/feature/panorama/boitoi-bondu-buzz-how-ridmik-plans-dominate-bangla-social-media-experience-230464?amp">tbsnews.net/feature/panorama/boitoi-bondu-buzz</a></li>
+          <li>সেকেন্ডারি · অ্যাডমিন/CMS/DRM মান — <a href="https://kitaboo.com/lp/ebook-platform">kitaboo.com/lp/ebook-platform</a> · <a href="https://www.eplatform.co/au/features/admin-tools">eplatform.co/au/features/admin-tools</a> · <a href="https://changethisfile.com/blog/ebook-drm-conversion">changethisfile.com/blog/ebook-drm-conversion</a></li>
+          <li>সেকেন্ডারি · Kobo ওয়েব রিডার — <a href="https://help.kobo.com/hc/en-us/articles/35996239522967-Kobo-Web-Reader-Navigation-Reading-Features">help.kobo.com/hc/en-us/articles/35996239522967</a></li>
+          <li>সেকেন্ডারি · Rokomari App Store (COD, Points, Look Inside) — <a href="https://apps.apple.com/us/app/rokomari-trusted-online-store/id1493045502">apps.apple.com/us/app/rokomari-trusted-online-store</a></li>
+        </ul>
+      </section>
+
+      <footer>
+        রিসার্চ পড়া হয়েছে ১১ নভেম্বর ২০২৬। দাম ও ফিচার স্টোর তালিকা অনুযায়ী — প্ল্যাটফর্মগুলো পরে বদলাতে পারে। যেখানে তথ্য পাওয়া যায়নি, সেখানে "যাচাই হয়নি" বা "বিজ্ঞাপিত নেই" লেখা আছে; অনুমান করে কিছু ভরাট করা হয়নি। আগের ৬টা সাজেশন (সর্ট, লেখক ফলো, গিফট, অভিধান, ট্রেন্ডিং, রেফারেল) + Collections ও Shelves প্রোটোটাইপে যোগ করা হয়েছে — প্রোটোটাইপ এখন ৭১ স্ক্রিন। এই পেজে তার সঙ্গে আরও ৩৫টা ফিচারের সম্প্রসারিত রোডম্যাপ যোগ করা হয়েছিল (মোট ৮২)। ১৯ নভেম্বর ২০২৬-এর আপডেটে নতুন ২৫টি সাজেশন (X36–X60) যোগ করা হয়েছে — মোট ১০৭টি ফিচার। একই দিনের পরের আপডেটে আরও ১৫টি কাজের ফিচার (X61–X75) যোগ করা হয়েছে — মোট ১২২টি ফিচার। একই দিনের আরেক আপডেটে ৪র্থ রাউন্ডের ৯টির মধ্যে বেছে নেওয়া ৫টি কাজের ফিচার (X76, X77, X80, X81, X82) যোগ করা হয়েছে — মোট ১২৭টি ফিচার। ২১ নভেম্বর ২০২৬-এর আপডেট: সব পর্যায় একসঙ্গে করা হয়েছে — ১২৭টি ফিচারই এখন লঞ্চের ফিচার; আগের পর্যায়ভিত্তিক পরিকল্পনা বাতিল। ২৯ নভেম্বর ২০২৬-এর আপডেটে X102 (SMS অটো-পেমেন্ট যাচাই — নিজের অ্যান্ড্রয়েড অ্যাপ, মাসিক ফি ৳০) যোগ হয়েছে — মোট ১২৮টি ফিচার।
+      </footer>
+    </div>
+
+    <script>
+      (function(){
+        var btns = document.querySelectorAll('.tabs button');
+        var items = document.querySelectorAll('#items .item');
+        function apply(f){
+          items.forEach(function(it){
+            it.classList.toggle('hidden', f !== 'all' && it.getAttribute('data-tier') !== f);
+          });
+          btns.forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-f') === f ? 'true' : 'false'); });
+        }
+        btns.forEach(function(b){
+          b.addEventListener('click', function(){ apply(b.getAttribute('data-f')); });
+        });
+      })();
+    </script>
+  </body>
+</html>
