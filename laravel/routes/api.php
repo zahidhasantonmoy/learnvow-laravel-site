@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\EngagementController;
 use App\Http\Controllers\Api\V1\LocalPresignedUploadController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
+use App\Http\Controllers\Api\V1\PrintController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
 use Illuminate\Http\JsonResponse;
@@ -209,6 +210,22 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/coupons/validate', [BillingController::class, 'validateCoupon'])
             ->middleware(['feature:coupons_v2', 'throttle:payments'])
             ->name('api.v1.coupons.validate');
+
+        // Print-on-Demand (bd_pod) & Licensed Watermarked Print-Ready PDF (print_pdf)
+        Route::get('/print-orders', [PrintController::class, 'index'])
+            ->name('api.v1.print_orders.index');
+
+        Route::post('/books/{slug}/print-order', [PrintController::class, 'createPodOrder'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.books.print_order');
+
+        Route::post('/books/{slug}/print-pdf', [PrintController::class, 'createPrintPdfOrder'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.books.print_pdf');
+
+        Route::get('/print-pdfs/{pdfDownload}/download', [PrintController::class, 'downloadPdf'])
+            ->middleware('throttle:downloads')
+            ->name('api.v1.print_pdfs.download');
 
         // Engagement & Growth APIs (feature-flagged)
         Route::middleware('feature:wishlist_collections')->group(function (): void {

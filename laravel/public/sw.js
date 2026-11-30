@@ -3,6 +3,7 @@ const CHAPTER_CACHE = 'learnvow-offline-chapters-v1';
 
 const SHELL_ASSETS = [
     '/manifest.webmanifest',
+    '/offline-library',
     '/fonts/noto-serif-bengali-bengali-400-normal.woff2',
     '/fonts/noto-serif-bengali-latin-400-normal.woff2',
     '/fonts/hind-siliguri-bengali-400-normal.woff2',

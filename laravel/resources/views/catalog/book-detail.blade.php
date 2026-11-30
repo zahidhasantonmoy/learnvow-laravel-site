@@ -293,6 +293,13 @@
                             </a>
                         @endif
 
+                        {{-- Print / Licensed PDF CTA (bd_pod & print_pdf only; intl_pod hidden at launch) --}}
+                        @if ($book->bd_pod || $book->print_pdf)
+                            <a href="{{ auth()->check() ? route('print.show', ['slug' => $book->slug]) : route('login') }}" data-action="order-print" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                                🖨 {{ __('launch.print.order_print_cta') }}
+                            </a>
+                        @endif
+
                         {{-- DRM-Free Direct EPUB Download for Free / Public-Domain Books --}}
                         @if ($book->is_free || $book->is_public_domain)
                             <a href="{{ route('books.download_free', ['slug' => $book->slug]) }}" data-action="download-drm-free" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-sm font-semibold transition">

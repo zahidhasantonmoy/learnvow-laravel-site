@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AudiobookProgress;
+use App\Models\UserBook;
 use App\Services\ReaderService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -72,6 +73,27 @@ class ReaderWebController extends Controller
         return view('reader.audiobook', [
             'book' => $book->loadMissing('author'),
             'audioProgress' => $audioProgress,
+        ]);
+    }
+
+    public function offlineLibrary(Request $request): View
+    {
+        $entitledBooks = $request->user() !== null
+            ? UserBook::query()
+                ->where('user_id', $request->user()->id)
+                ->active()
+                ->with('book:id,title,slug')
+                ->latest('granted_at')
+                ->get()
+                ->pluck('book')
+                ->filter()
+                ->unique('id')
+                ->values()
+            : collect();
+
+        return view('reader.offline-library', [
+            'entitledBooks' => $entitledBooks,
+            'noIndex' => true,
         ]);
     }
 }

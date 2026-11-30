@@ -62,6 +62,7 @@ class AssignedPrintOrderResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->where('type', 'bd_pod')
             ->where('assigned_partner_id', auth()->id() ?? 0);
     }
 

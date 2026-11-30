@@ -179,6 +179,20 @@ class AuthorStudioService
                 'release_at' => $releaseAt,
             ];
 
+            if (! empty($data['accept_author_contract'])) {
+                $attributes['author_contract_accepted_at'] = $book?->author_contract_accepted_at ?? now();
+                $attributes['author_contract_version'] = 'v1.0-2026';
+            }
+
+            if (! empty($data['submit_for_review'])
+                && array_key_exists('accept_author_contract', $data)
+                && ! $data['accept_author_contract']
+                && $book?->author_contract_accepted_at === null) {
+                throw ValidationException::withMessages([
+                    'accept_author_contract' => __('launch.legal.author_contract_required'),
+                ]);
+            }
+
             if ($book === null) {
                 $attributes['slug'] = $this->generateUniqueSlug($titleEn ?: $title);
                 $attributes['status'] = ! empty($data['submit_for_review']) ? 'in_review' : 'draft';
@@ -218,8 +232,13 @@ class AuthorStudioService
         });
     }
 
-    public function submitForReview(Author $author, Book $book, ?string $ip = null, ?string $userAgent = null): Book
-    {
+    public function submitForReview(
+        Author $author,
+        Book $book,
+        ?string $ip = null,
+        ?string $userAgent = null,
+        ?bool $contractAccepted = null,
+    ): Book {
         if ($book->author_id !== $author->id) {
             throw new AuthorizationException(__('author.errors.not_book_owner'));
         }
@@ -230,10 +249,18 @@ class AuthorStudioService
             ]);
         }
 
+        if ($contractAccepted === false && $book->author_contract_accepted_at === null) {
+            throw ValidationException::withMessages([
+                'accept_author_contract' => __('launch.legal.author_contract_required'),
+            ]);
+        }
+
         $before = ['status' => $book->status];
         $book->forceFill([
             'status' => 'in_review',
             'rejection_reason' => null,
+            'author_contract_accepted_at' => $book->author_contract_accepted_at ?? now(),
+            'author_contract_version' => $book->author_contract_version ?? 'v1.0-2026',
         ])->save();
 
         AuditLog::query()->create([
@@ -242,7 +269,10 @@ class AuthorStudioService
             'subject_type' => Book::class,
             'subject_id' => $book->id,
             'before' => $before,
-            'after' => ['status' => 'in_review'],
+            'after' => [
+                'status' => 'in_review',
+                'author_contract_version' => $book->author_contract_version,
+            ],
             'ip_address' => $ip,
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);

@@ -9,8 +9,10 @@ use App\Http\Controllers\AuthorStudioWebController;
 use App\Http\Controllers\BillingWebController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\GrowthWebController;
+use App\Http\Controllers\LegalAndSeoController;
 use App\Http\Controllers\LibraryEngagementWebController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PrintWebController;
 use App\Http\Controllers\ReaderWebController;
 use App\Http\Controllers\ReadingCircleWebController;
 use App\Http\Controllers\ReadingInsightsWebController;
@@ -19,6 +21,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])
     ->name('sitemap');
+
+Route::get('/llms.txt', [LegalAndSeoController::class, 'llmsTxt'])
+    ->name('llms.txt');
+
+Route::get('/offline-library', [ReaderWebController::class, 'offlineLibrary'])
+    ->name('offline.library');
 
 Route::post('/locale', [LocaleController::class, 'switch'])
     ->name('locale.switch');
@@ -176,6 +184,25 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::delete('/account/devices/{device}', [AccountDeviceController::class, 'destroy'])
         ->name('account.devices.destroy');
 
+    // Local Bangladesh Print-on-Demand (bd_pod) & Licensed Watermarked Print-Ready PDF (print_pdf)
+    Route::get('/books/{slug}/print', [PrintWebController::class, 'show'])
+        ->name('print.show');
+
+    Route::post('/books/{slug}/print-order', [PrintWebController::class, 'storePodOrder'])
+        ->middleware('throttle:payments')
+        ->name('print.order.store');
+
+    Route::post('/books/{slug}/print-pdf', [PrintWebController::class, 'storePrintPdfOrder'])
+        ->middleware('throttle:payments')
+        ->name('print.pdf.store');
+
+    Route::get('/print-orders', [PrintWebController::class, 'index'])
+        ->name('print_orders.index');
+
+    Route::get('/print-pdfs/{pdfDownload}/download', [PrintWebController::class, 'downloadPdf'])
+        ->middleware('throttle:downloads')
+        ->name('print_pdfs.download');
+
     // Author Studio Web (strictly approved `author` add-on role only, noindex)
     Route::prefix('author')
         ->middleware('author.approved')
@@ -253,39 +280,45 @@ Route::middleware('feature:quote_cards')->group(function (): void {
     Route::get('/quotes/{token}/image', [GrowthWebController::class, 'quoteCardImage'])->name('quotes.image');
 });
 
-// Public Catalog, Series & Reading Circles (unprefixed default + localized /{locale}/...)
-Route::get('/', [CatalogController::class, 'home'])->name('home');
-Route::get('/books', [CatalogController::class, 'browse'])->name('books.index');
-Route::get('/search', [CatalogController::class, 'browse'])->name('search');
-Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show');
-Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
-Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
-Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
-    ->middleware('feature:wishlist_collections')
-    ->name('series.show');
-Route::get('/clubs', [ReadingCircleWebController::class, 'index'])
-    ->middleware('feature:reading_circles')
-    ->name('clubs.index');
-Route::get('/clubs/{slug}', [ReadingCircleWebController::class, 'show'])
-    ->middleware('feature:reading_circles')
-    ->name('clubs.show');
+// Public Catalog, Legal, FAQ, Series & Reading Circles (unprefixed default + localized /{locale}/...)
+Route::middleware('public.cache:60')->group(function (): void {
+    Route::get('/', [CatalogController::class, 'home'])->name('home');
+    Route::get('/books', [CatalogController::class, 'browse'])->name('books.index');
+    Route::get('/search', [CatalogController::class, 'browse'])->name('search');
+    Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show');
+    Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
+    Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
+    Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq');
+    Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show');
+    Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
+        ->middleware('feature:wishlist_collections')
+        ->name('series.show');
+    Route::get('/clubs', [ReadingCircleWebController::class, 'index'])
+        ->middleware('feature:reading_circles')
+        ->name('clubs.index');
+    Route::get('/clubs/{slug}', [ReadingCircleWebController::class, 'show'])
+        ->middleware('feature:reading_circles')
+        ->name('clubs.show');
 
-Route::prefix('{locale}')
-    ->whereIn('locale', ['en', 'bn'])
-    ->group(function (): void {
-        Route::get('/', [CatalogController::class, 'home'])->name('home.localized');
-        Route::get('/books', [CatalogController::class, 'browse'])->name('books.index.localized');
-        Route::get('/search', [CatalogController::class, 'browse'])->name('search.localized');
-        Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show.localized');
-        Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show.localized');
-        Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
-        Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
-            ->middleware('feature:wishlist_collections')
-            ->name('series.show.localized');
-        Route::get('/clubs', [ReadingCircleWebController::class, 'index'])
-            ->middleware('feature:reading_circles')
-            ->name('clubs.index.localized');
-        Route::get('/clubs/{slug}', [ReadingCircleWebController::class, 'show'])
-            ->middleware('feature:reading_circles')
-            ->name('clubs.show.localized');
-    });
+    Route::prefix('{locale}')
+        ->whereIn('locale', ['en', 'bn'])
+        ->group(function (): void {
+            Route::get('/', [CatalogController::class, 'home'])->name('home.localized');
+            Route::get('/books', [CatalogController::class, 'browse'])->name('books.index.localized');
+            Route::get('/search', [CatalogController::class, 'browse'])->name('search.localized');
+            Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show.localized');
+            Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show.localized');
+            Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
+            Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq.localized');
+            Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show.localized');
+            Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
+                ->middleware('feature:wishlist_collections')
+                ->name('series.show.localized');
+            Route::get('/clubs', [ReadingCircleWebController::class, 'index'])
+                ->middleware('feature:reading_circles')
+                ->name('clubs.index.localized');
+            Route::get('/clubs/{slug}', [ReadingCircleWebController::class, 'show'])
+                ->middleware('feature:reading_circles')
+                ->name('clubs.show.localized');
+        });
+});

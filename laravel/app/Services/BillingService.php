@@ -1367,6 +1367,19 @@ class BillingService
         if ($order->type === 'subscription' && $order->user !== null) {
             $plan = $this->defaultPremiumPlan();
             $this->activateOrExtendSubscription($order->user, $plan, $payment, now());
+
+            return;
+        }
+
+        if ($order->type === 'print_pdf') {
+            $this->recordSaleAuthorEarnings($order);
+            app(PrintService::class)->provisionPrintPdfDownload($order);
+
+            return;
+        }
+
+        if ($order->type === 'print') {
+            $this->recordSaleAuthorEarnings($order);
         }
     }
 

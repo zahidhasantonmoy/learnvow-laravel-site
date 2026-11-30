@@ -248,6 +248,8 @@
                         <a href="{{ route('gifts.redeem') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('billing.gift.redeem_title') }}</a>
                     @endif
                     <a href="{{ route('wallet.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('billing.account_balance_label') }}</a>
+                    <a href="{{ route('print_orders.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('launch.print.my_orders_title') }}</a>
+                    <a href="{{ route('offline.library') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('launch.pwa.offline_library_title') }}</a>
                     <a href="{{ route('account.devices.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('drm.devices.manage_link') }}</a>
                     <a href="{{ route('subscription.show') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">LearnVow Premium</a>
                     <form method="POST" action="{{ route('logout') }}">
@@ -314,9 +316,11 @@
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
                     <ul class="space-y-2 text-sm">
-                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.help_faq') }}</a></li>
-                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.payment_guide') }}</a></li>
-                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.copyright_takedown') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/help') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.help_faq_title') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/legal/refund') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.refund_title') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/legal/copyright') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.copyright_title') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/legal/privacy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.privacy_title') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/legal/terms') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.terms_title') }}</a></li>
                     </ul>
                 </div>
             </div>

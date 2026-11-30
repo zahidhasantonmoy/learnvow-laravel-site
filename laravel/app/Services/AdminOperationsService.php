@@ -12,6 +12,8 @@ use App\Models\SubscriptionPlan;
 use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Notifications\LearnVowNotification;
+use App\Support\FeatureFlag;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -487,6 +489,30 @@ class AdminOperationsService
             userAgent: $userAgent,
         );
 
+        if (FeatureFlag::enabled('notifications')) {
+            $printOrder->loadMissing(['order', 'book', 'user']);
+            $orderRef = $printOrder->order?->order_number ?? ('#'.$printOrder->id);
+            $bookTitle = $printOrder->book?->title ?? 'Book';
+
+            $partner->notify(new LearnVowNotification(
+                event: 'print_order_assigned',
+                title: "New Print Order Assigned — {$orderRef}",
+                body: "Order {$orderRef} (\"{$bookTitle}\" x{$printOrder->quantity}) has been assigned to your print queue.",
+                actionUrl: url('/print-partner/assigned-print-orders'),
+                actionLabel: 'Open Print Partner Queue',
+                data: ['print_order_id' => $printOrder->id, 'status' => $nextStatus],
+            ));
+
+            $printOrder->user?->notify(new LearnVowNotification(
+                event: 'print_order_status',
+                title: "Print Order Received by Press — {$orderRef}",
+                body: "Your printed copy of \"{$bookTitle}\" has been assigned to our print partner ({$nextStatus}).",
+                actionUrl: route('print_orders.index'),
+                actionLabel: 'Track Print Order',
+                data: ['print_order_id' => $printOrder->id, 'status' => $nextStatus],
+            ));
+        }
+
         return $printOrder->fresh(['assignedPartner', 'book', 'order']);
     }
 
@@ -557,6 +583,29 @@ class AdminOperationsService
             ip: $ip,
             userAgent: $userAgent,
         );
+
+        if (FeatureFlag::enabled('notifications')) {
+            $printOrder->loadMissing(['order', 'book', 'user']);
+            $orderRef = $printOrder->order?->order_number ?? ('#'.$printOrder->id);
+            $bookTitle = $printOrder->book?->title ?? 'Book';
+            $trackingInfo = $printOrder->tracking_number
+                ? " Courier: {$printOrder->courier} · Tracking: {$printOrder->tracking_number}."
+                : '';
+
+            $printOrder->user?->notify(new LearnVowNotification(
+                event: 'print_order_status',
+                title: "Print Order Update ({$printOrder->status}) — {$orderRef}",
+                body: "Your print order for \"{$bookTitle}\" is now {$printOrder->status}.{$trackingInfo}",
+                actionUrl: route('print_orders.index'),
+                actionLabel: 'Track Print Order',
+                data: [
+                    'print_order_id' => $printOrder->id,
+                    'status' => $printOrder->status,
+                    'tracking_number' => $printOrder->tracking_number,
+                    'courier' => $printOrder->courier,
+                ],
+            ));
+        }
 
         return $printOrder->fresh(['assignedPartner', 'book', 'order']);
     }

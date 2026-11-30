@@ -116,14 +116,11 @@
 
             <div class="rounded-xl bg-paper-alt border border-border-warm p-4 space-y-2">
                 <p class="text-xs font-bold uppercase text-brand-deep">{{ __('author.publish.print_options') }}</p>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+                {{-- intl_pod exists in schema but stays hidden in UI until international launch --}}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="bd_pod" value="1" @checked(old('bd_pod', $book?->bd_pod)) class="accent-brand">
                         <span>{{ __('author.publish.bd_pod') }}</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" name="intl_pod" value="1" @checked(old('intl_pod', $book?->intl_pod)) class="accent-brand">
-                        <span>{{ __('author.publish.intl_pod') }}</span>
                     </label>
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="print_pdf" value="1" @checked(old('print_pdf', $book?->print_pdf)) class="accent-brand">
@@ -142,6 +139,17 @@
                     <label for="release_at" class="block text-xs font-bold text-navy mb-1">{{ __('author.publish.release_at') }}</label>
                     <input id="release_at" type="datetime-local" name="release_at" value="{{ old('release_at', $book?->release_at?->format('Y-m-d\TH:i')) }}" class="min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface text-sm">
                 </div>
+            </div>
+
+            <div class="rounded-xl bg-brand-soft/40 border border-brand/25 p-4 space-y-2">
+                <label class="flex items-start gap-2.5 text-xs sm:text-sm text-navy cursor-pointer">
+                    <input type="checkbox" name="accept_author_contract" value="1" @checked(old('accept_author_contract', $book?->author_contract_accepted_at !== null)) class="w-4 h-4 mt-0.5 accent-brand">
+                    <span>
+                        {{ __('launch.legal.author_contract_label') }}
+                        (<a href="{{ url('/'.app()->getLocale().'/legal/terms') }}" target="_blank" class="underline text-brand-deep font-semibold">{{ __('launch.legal.terms_title') }}</a> ·
+                        <a href="{{ url('/'.app()->getLocale().'/legal/copyright') }}" target="_blank" class="underline text-brand-deep font-semibold">{{ __('launch.legal.copyright_title') }}</a>)
+                    </span>
+                </label>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-2">

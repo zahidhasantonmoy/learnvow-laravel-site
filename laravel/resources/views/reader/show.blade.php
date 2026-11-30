@@ -326,6 +326,9 @@
             <button type="button" id="btn-remove-offline" class="w-full min-h-12 rounded-xl border border-border-warm bg-paper text-navy font-semibold text-sm cursor-pointer">
                 {{ __('reader.offline_panel.remove_btn') }}
             </button>
+            <a href="{{ route('offline.library') }}" class="w-full min-h-11 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper text-xs font-semibold">
+                {{ __('launch.pwa.offline_library_title') }} →
+            </a>
             <p id="offline-status" class="text-xs text-brand-deep font-medium"></p>
         @else
             <p class="text-sm text-navy/80">{{ __('reader.offline_panel.entitlement_required') }}</p>

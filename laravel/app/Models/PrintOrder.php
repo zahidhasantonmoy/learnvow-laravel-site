@@ -29,6 +29,7 @@ class PrintOrder extends Model
         'book_id',
         'print_edition_id',
         'type',
+        'payment_method',
         'status',
         'assigned_partner_id',
         'quantity',
@@ -37,6 +38,7 @@ class PrintOrder extends Model
         'total_poisha',
         'partner_cost_poisha',
         'author_share_poisha',
+        'platform_share_poisha',
         'shipping_name',
         'shipping_phone',
         'shipping_address',
@@ -61,6 +63,7 @@ class PrintOrder extends Model
             'total_poisha' => 'integer',
             'partner_cost_poisha' => 'integer',
             'author_share_poisha' => 'integer',
+            'platform_share_poisha' => 'integer',
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
         ];

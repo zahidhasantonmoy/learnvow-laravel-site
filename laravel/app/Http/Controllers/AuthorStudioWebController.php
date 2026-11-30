@@ -221,6 +221,7 @@ class AuthorStudioWebController extends Controller
             'print_pdf' => $request->boolean('print_pdf'),
             'is_preorder' => $request->boolean('is_preorder'),
             'submit_for_review' => $request->boolean('submit_for_review'),
+            'accept_author_contract' => $request->boolean('accept_author_contract'),
         ]);
     }
 

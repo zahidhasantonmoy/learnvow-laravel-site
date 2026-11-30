@@ -797,10 +797,17 @@ class LearnVowReader {
             }
         });
 
-        // Offline Cache Storage download
+        // Offline Cache Storage download (respects WiFi-only toggle)
         document.getElementById('btn-download-offline')?.addEventListener('click', async () => {
             if (!('caches' in window) || !this.config.canDownloadOffline) return;
             const statusEl = document.getElementById('offline-status');
+            if (localStorage.getItem('learnvow_wifi_only') === '1') {
+                const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                if (conn && (conn.type === 'cellular' || ['slow-2g', '2g', '3g'].includes(conn.effectiveType))) {
+                    if (statusEl) statusEl.textContent = 'WiFi-only mode is ON — connect to WiFi to download chapters.';
+                    return;
+                }
+            }
             const cache = await caches.open(CHAPTER_CACHE_NAME);
             let saved = 0;
             for (const ch of this.config.chapters) {

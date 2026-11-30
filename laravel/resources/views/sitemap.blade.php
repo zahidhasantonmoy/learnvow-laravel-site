@@ -17,6 +17,24 @@
             <changefreq>daily</changefreq>
             <priority>0.9</priority>
         </url>
+        <url>
+            <loc>{{ url('/' . $loc . '/help') }}</loc>
+            <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/help') }}" />
+            <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/help') }}" />
+            <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/help') }}" />
+            <changefreq>monthly</changefreq>
+            <priority>0.6</priority>
+        </url>
+        @foreach (['privacy', 'terms', 'refund', 'copyright'] as $legalSlug)
+            <url>
+                <loc>{{ url('/' . $loc . '/legal/' . $legalSlug) }}</loc>
+                <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/legal/' . $legalSlug) }}" />
+                <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/legal/' . $legalSlug) }}" />
+                <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/legal/' . $legalSlug) }}" />
+                <changefreq>monthly</changefreq>
+                <priority>0.4</priority>
+            </url>
+        @endforeach
     @endforeach
 
     @foreach ($categories as $category)
@@ -57,6 +75,33 @@
                 <lastmod>{{ $author->updated_at?->toAtomString() }}</lastmod>
                 <changefreq>weekly</changefreq>
                 <priority>0.7</priority>
+            </url>
+        @endforeach
+    @endforeach
+
+    @foreach ($series ?? [] as $seriesSlug)
+        @foreach (['en', 'bn'] as $loc)
+            <url>
+                <loc>{{ url('/' . $loc . '/series/' . $seriesSlug) }}</loc>
+                <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/series/' . $seriesSlug) }}" />
+                <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/series/' . $seriesSlug) }}" />
+                <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/series/' . $seriesSlug) }}" />
+                <changefreq>weekly</changefreq>
+                <priority>0.7</priority>
+            </url>
+        @endforeach
+    @endforeach
+
+    @foreach ($clubs ?? [] as $club)
+        @foreach (['en', 'bn'] as $loc)
+            <url>
+                <loc>{{ url('/' . $loc . '/clubs/' . $club->slug) }}</loc>
+                <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/clubs/' . $club->slug) }}" />
+                <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/clubs/' . $club->slug) }}" />
+                <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/clubs/' . $club->slug) }}" />
+                <lastmod>{{ $club->updated_at?->toAtomString() }}</lastmod>
+                <changefreq>weekly</changefreq>
+                <priority>0.6</priority>
             </url>
         @endforeach
     @endforeach

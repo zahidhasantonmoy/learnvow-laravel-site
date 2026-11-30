@@ -402,7 +402,7 @@ class BookService
     }
 
     /**
-     * @return array{books: Collection<int, Book>, authors: Collection<int, Author>, categories: Collection<int, Category>, pages: Collection<int, Page>}
+     * @return array<string, mixed>
      */
     public function getSitemapEntities(): array
     {
@@ -416,6 +416,18 @@ class BookService
                 ->orderBy('sort_order')
                 ->get(),
             'pages' => Page::query()->where('is_published', true)->select(['slug', 'updated_at'])->orderBy('slug')->get(),
+            'series' => Book::query()
+                ->published()
+                ->whereNotNull('series_slug')
+                ->select('series_slug')
+                ->distinct()
+                ->pluck('series_slug'),
+            'clubs' => \App\Models\ReadingCircle::query()
+                ->where('status', 'active')
+                ->where('is_public', true)
+                ->select(['slug', 'updated_at'])
+                ->orderByDesc('updated_at')
+                ->get(),
         ];
     }
 
