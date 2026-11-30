@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Observers\BookObserver;
 use Database\Factories\BookFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +18,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
+#[ObservedBy(BookObserver::class)]
 class Book extends Model implements HasMedia
 {
     /** @use HasFactory<BookFactory> */
@@ -33,6 +36,8 @@ class Book extends Model implements HasMedia
         'subtitle',
         'description',
         'description_en',
+        'search_aliases',
+        'sample_excerpt',
         'isbn',
         'language',
         'rights_territories',
@@ -82,6 +87,9 @@ class Book extends Model implements HasMedia
     }
 
     /**
+     * Columns indexed by Laravel Scout (real columns on `books` for the database driver,
+     * with `search_aliases` holding Bengali + English + transliterated author/title aliases).
+     *
      * @return array<string, mixed>
      */
     public function toSearchableArray(): array
@@ -91,8 +99,30 @@ class Book extends Model implements HasMedia
             'title' => $this->title,
             'title_en' => $this->title_en,
             'description' => $this->description,
-            'author_pen_name' => $this->author?->pen_name,
-            'author_pen_name_en' => $this->author?->pen_name_en,
+            'search_aliases' => $this->search_aliases,
+        ];
+    }
+
+    public function shouldBeSearchable(): bool
+    {
+        return $this->status === 'published';
+    }
+
+    /**
+     * @return array{thumb: ?string, card: ?string, detail: ?string}
+     */
+    public function coverUrls(): array
+    {
+        $media = $this->getFirstMedia('cover');
+
+        if ($media === null) {
+            return ['thumb' => null, 'card' => null, 'detail' => null];
+        }
+
+        return [
+            'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
+            'card' => $media->hasGeneratedConversion('card') ? $media->getUrl('card') : $media->getUrl(),
+            'detail' => $media->hasGeneratedConversion('detail') ? $media->getUrl('detail') : $media->getUrl(),
         ];
     }
 

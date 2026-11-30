@@ -2,11 +2,19 @@
 
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])
+    ->name('sitemap');
 
 Route::post('/locale', [LocaleController::class, 'switch'])
     ->name('locale.switch');
+
+Route::post('/locale/numerals', [LocaleController::class, 'toggleNumerals'])
+    ->name('locale.numerals');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [WebAuthController::class, 'showLogin'])
@@ -42,12 +50,26 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
     Route::post('/become-author', [AuthorApplicationWebController::class, 'store'])
         ->name('author.apply.store');
+
+    Route::post('/authors/{slug}/follow', [CatalogController::class, 'toggleFollow'])
+        ->name('author.follow');
 });
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+// Public Catalog (unprefixed default + localized /{locale}/...)
+Route::get('/', [CatalogController::class, 'home'])->name('home');
+Route::get('/books', [CatalogController::class, 'browse'])->name('books.index');
+Route::get('/search', [CatalogController::class, 'browse'])->name('search');
+Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show');
+Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
+Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
 
-Route::get('/{locale}', function () {
-    return view('welcome');
-})->whereIn('locale', ['en', 'bn'])->name('home.localized');
+Route::prefix('{locale}')
+    ->whereIn('locale', ['en', 'bn'])
+    ->group(function (): void {
+        Route::get('/', [CatalogController::class, 'home'])->name('home.localized');
+        Route::get('/books', [CatalogController::class, 'browse'])->name('books.index.localized');
+        Route::get('/search', [CatalogController::class, 'browse'])->name('search.localized');
+        Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show.localized');
+        Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show.localized');
+        Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
+    });

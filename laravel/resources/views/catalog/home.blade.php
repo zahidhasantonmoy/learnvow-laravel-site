@@ -1,0 +1,170 @@
+@extends('layouts.app', [
+    'title' => __('catalog.home_title'),
+    'metaDescription' => __('learnvow.meta_description'),
+])
+
+@php
+    $locale = app()->getLocale();
+    $localePrefix = '/' . $locale;
+@endphp
+
+@section('content')
+    {{-- Hero --}}
+    <section class="border-b border-border-warm bg-gradient-to-b from-paper-alt to-paper">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+            <div class="max-w-3xl space-y-5">
+                <p class="inline-flex items-center gap-2 rounded-full bg-brand-soft border border-brand/20 px-3.5 py-1 text-xs font-semibold text-brand-deep">
+                    <span>{{ __('learnvow.hero.badge') }}</span>
+                </p>
+
+                <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-deep leading-tight">
+                    {{ __('learnvow.hero.title') }}
+                </h1>
+
+                <p class="text-base sm:text-lg text-navy/85 leading-relaxed">
+                    {{ __('learnvow.hero.subtitle') }}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                        {{ __('learnvow.hero.cta_primary') }}
+                    </a>
+                    <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-surface hover:bg-brand-soft font-semibold transition">
+                        {{ __('learnvow.hero.cta_secondary') }}
+                    </a>
+                </div>
+
+                <div class="flex flex-wrap gap-x-6 gap-y-2 pt-3 text-xs sm:text-sm text-navy/80">
+                    <span>✓ {{ __('learnvow.hero.trust_bkash') }}</span>
+                    <span>✓ {{ __('learnvow.hero.trust_fonts') }}</span>
+                    <span>✓ {{ __('learnvow.hero.trust_sync') }}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 py-10">
+        {{-- Trending Now Rail --}}
+        <section aria-labelledby="rail-trending">
+            <div class="flex items-end justify-between gap-4 mb-5">
+                <div>
+                    <h2 id="rail-trending" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.trending') }}</h2>
+                    <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.trending_sub') }}</p>
+                </div>
+                <a href="{{ url($localePrefix . '/books?sort=popularity') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                    {{ __('catalog.rails.view_all') }} →
+                </a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                @foreach ($trending as $book)
+                    <x-book-card :book="$book" />
+                @endforeach
+            </div>
+        </section>
+
+        {{-- New This Week Rail --}}
+        <section aria-labelledby="rail-new">
+            <div class="flex items-end justify-between gap-4 mb-5">
+                <div>
+                    <h2 id="rail-new" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.new_this_week') }}</h2>
+                    <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.new_this_week_sub') }}</p>
+                </div>
+                <a href="{{ url($localePrefix . '/books?sort=newest') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                    {{ __('catalog.rails.view_all') }} →
+                </a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                @foreach ($newThisWeek as $book)
+                    <x-book-card :book="$book" />
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Bestsellers Rail --}}
+        <section aria-labelledby="rail-bestsellers">
+            <div class="flex items-end justify-between gap-4 mb-5">
+                <div>
+                    <h2 id="rail-bestsellers" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.bestsellers') }}</h2>
+                    <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.bestsellers_sub') }}</p>
+                </div>
+                <a href="{{ url($localePrefix . '/books?filter=paid&sort=popularity') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                    {{ __('catalog.rails.view_all') }} →
+                </a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                @foreach ($bestsellers as $book)
+                    <x-book-card :book="$book" />
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Free Books & Public-Domain Classics Rail --}}
+        <section aria-labelledby="rail-free" class="rounded-3xl bg-paper-alt border border-border-warm p-5 sm:p-8">
+            <div class="flex items-end justify-between gap-4 mb-5">
+                <div>
+                    <h2 id="rail-free" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.free_books') }}</h2>
+                    <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.free_books_sub') }}</p>
+                </div>
+                <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                    {{ __('catalog.rails.view_all') }} →
+                </a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                @foreach ($freeBooks as $book)
+                    <x-book-card :book="$book" />
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Categories Grid --}}
+        <section aria-labelledby="rail-categories">
+            <h2 id="rail-categories" class="font-serif text-2xl font-bold text-brand-deep mb-5">{{ __('catalog.rails.categories') }}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach ($categories as $category)
+                    @php
+                        $catName = $locale === 'bn' ? $category->name : $category->name_en;
+                        $catDesc = $locale === 'bn' ? ($category->description ?: $category->description_en) : ($category->description_en ?: $category->description);
+                    @endphp
+                    <a href="{{ url($localePrefix . '/categories/' . $category->slug) }}" class="rounded-2xl bg-surface border border-border-warm p-5 hover:border-brand transition flex flex-col justify-between gap-2 shadow-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-serif font-bold text-lg text-brand-deep">{{ $catName }}</h3>
+                            <span class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
+                                {{ \App\Support\BnNumeral::convert($category->published_books_count) }}
+                            </span>
+                        </div>
+                        @if ($catDesc)
+                            <p class="text-sm text-navy/75 line-clamp-2">{{ $catDesc }}</p>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Premium & Author Dual Callout --}}
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-3xl bg-brand-deep text-paper p-6 sm:p-8 flex flex-col justify-between gap-5">
+                <div class="space-y-2">
+                    <h2 class="font-serif text-2xl font-bold">{{ __('learnvow.sections.premium_title') }}</h2>
+                    <p class="text-sm sm:text-base text-paper/85">{{ __('learnvow.sections.premium_subtitle') }}</p>
+                </div>
+                <div>
+                    <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition">
+                        {{ __('learnvow.hero.cta_primary') }}
+                    </a>
+                </div>
+            </div>
+
+            <div class="rounded-3xl bg-surface border border-border-warm p-6 sm:p-8 flex flex-col justify-between gap-5">
+                <div class="space-y-2">
+                    <h2 class="font-serif text-2xl font-bold text-navy">{{ __('learnvow.sections.author_title') }}</h2>
+                    <p class="text-sm sm:text-base text-navy/80">{{ __('learnvow.sections.author_subtitle') }}</p>
+                </div>
+                <div>
+                    <a href="{{ route('author.apply') }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition">
+                        {{ __('learnvow.sections.author_cta') }}
+                    </a>
+                </div>
+            </div>
+        </section>
+    </div>
+@endsection

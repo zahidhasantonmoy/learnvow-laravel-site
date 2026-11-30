@@ -27,6 +27,7 @@ class BookFactory extends Factory
             'subtitle' => fake()->optional()->sentence(5),
             'description' => fake()->paragraphs(2, true),
             'description_en' => fake()->paragraphs(2, true),
+            'sample_excerpt' => fake()->paragraphs(2, true),
             'isbn' => null,
             'language' => 'bn',
             'rights_territories' => ['BD', 'GLOBAL'],

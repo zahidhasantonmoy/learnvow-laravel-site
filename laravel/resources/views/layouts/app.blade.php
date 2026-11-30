@@ -1,0 +1,289 @@
+@php
+    $locale = app()->getLocale();
+    $currentPath = '/' . ltrim(request()->path(), '/');
+    $pathWithoutLocale = preg_replace('#^/(en|bn)(/|$)#', '/', $currentPath) ?: '/';
+    $pathSuffix = $pathWithoutLocale === '/' ? '' : $pathWithoutLocale;
+
+    $enUrl = url('/en' . $pathSuffix);
+    $bnUrl = url('/bn' . $pathSuffix);
+    $canonicalUrl = $canonical ?? ($locale === 'bn' ? $bnUrl : $enUrl);
+    $pageTitle = $title ?? __('catalog.home_title');
+    $pageDescription = $metaDescription ?? __('learnvow.meta_description');
+    $ogType = $ogType ?? 'website';
+    $ogImage = $ogImage ?? url('/favicon.ico');
+    $useBnDigits = \App\Support\BnNumeral::shouldUseBengali();
+    $localePrefix = '/' . $locale;
+
+    $orgJsonLd = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => 'LearnVow',
+        'alternateName' => 'শেখার অঙ্গীকার',
+        'url' => url('/'),
+    ];
+
+    $websiteJsonLd = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => 'LearnVow',
+        'url' => url('/'),
+        'inLanguage' => ['en', 'bn'],
+        'potentialAction' => [
+            '@type' => 'SearchAction',
+            'target' => url($localePrefix . '/search') . '?q={search_term_string}',
+            'query-input' => 'required name=search_term_string',
+        ],
+    ];
+@endphp
+<!DOCTYPE html>
+<html lang="{{ $locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <link rel="alternate" hreflang="en" href="{{ $enUrl }}">
+    <link rel="alternate" hreflang="bn" href="{{ $bnUrl }}">
+    <link rel="alternate" hreflang="x-default" href="{{ $enUrl }}">
+
+    @if (!empty($noIndex))
+        <meta name="robots" content="noindex, follow">
+    @endif
+
+    <meta property="og:type" content="{{ $ogType }}">
+    <meta property="og:site_name" content="LearnVow">
+    <meta property="og:title" content="{{ $pageTitle }}">
+    <meta property="og:description" content="{{ $pageDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:locale" content="{{ $locale === 'bn' ? 'bn_BD' : 'en_US' }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $pageTitle }}">
+    <meta name="twitter:description" content="{{ $pageDescription }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+
+    <script type="application/ld+json">{!! json_encode($orgJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    <script type="application/ld+json">{!! json_encode($websiteJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    @stack('jsonld')
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
+</head>
+<body class="bg-paper text-navy min-h-screen flex flex-col" x-data="{ mobileMenu: false }">
+    {{-- Header --}}
+    <header class="sticky top-0 z-40 border-b border-border-warm bg-paper/95 backdrop-blur">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-3 py-3">
+                {{-- Brand --}}
+                <a href="{{ url($localePrefix) }}" class="flex items-center gap-2.5 shrink-0 min-h-12">
+                    <span class="w-9 h-9 rounded-xl bg-brand-deep text-paper font-serif font-bold text-lg flex items-center justify-center shadow-sm" aria-hidden="true">L</span>
+                    <span class="flex flex-col leading-tight">
+                        <span class="font-bold text-lg text-brand-deep tracking-tight">{{ __('learnvow.brand') }}</span>
+                        <span class="text-[11px] font-medium text-brand">{{ __('learnvow.tagline_bn') }}</span>
+                    </span>
+                </a>
+
+                {{-- Desktop Search Bar --}}
+                <form method="GET" action="{{ url($localePrefix . '/search') }}" role="search" class="hidden md:flex flex-1 max-w-md mx-2">
+                    <label for="header-search" class="sr-only">{{ __('learnvow.nav.search_label') }}</label>
+                    <div class="relative w-full flex">
+                        <input
+                            id="header-search"
+                            type="search"
+                            name="q"
+                            value="{{ request('q') }}"
+                            placeholder="{{ __('learnvow.nav.search_placeholder') }}"
+                            class="w-full min-h-12 pl-4 pr-24 rounded-xl border border-border-warm bg-surface text-sm text-navy placeholder:text-navy/50 focus:outline-none focus:ring-2 focus:ring-brand"
+                        >
+                        <button type="submit" class="absolute right-1.5 top-1.5 bottom-1.5 px-4 rounded-lg bg-brand hover:bg-brand-deep text-white text-sm font-medium transition cursor-pointer">
+                            {{ __('catalog.search.button') }}
+                        </button>
+                    </div>
+                </form>
+
+                {{-- Desktop Nav & Controls --}}
+                <nav aria-label="Primary" class="hidden lg:flex items-center gap-1">
+                    <a href="{{ url($localePrefix . '/books') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
+                        {{ __('learnvow.nav.browse') }}
+                    </a>
+                    <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
+                        {{ __('learnvow.nav.free_books') }}
+                    </a>
+                    <a href="{{ route('author.apply') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
+                        {{ __('learnvow.nav.publish') }}
+                    </a>
+                </nav>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    {{-- Bengali Numeral Toggle --}}
+                    <form method="POST" action="{{ route('locale.numerals') }}" class="hidden sm:inline-flex">
+                        @csrf
+                        <input type="hidden" name="bn_digits" value="{{ $useBnDigits ? '0' : '1' }}">
+                        <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
+                        <button
+                            type="submit"
+                            title="{{ __('catalog.book.numerals_toggle') }}"
+                            class="min-h-12 px-3 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition cursor-pointer"
+                        >
+                            {{ $useBnDigits ? '123' : '১২৩' }}
+                        </button>
+                    </form>
+
+                    {{-- Language Toggle (EN / বাংলা) --}}
+                    <form method="POST" action="{{ route('locale.switch') }}" class="inline-flex">
+                        @csrf
+                        <input type="hidden" name="locale" value="{{ $locale === 'bn' ? 'en' : 'bn' }}">
+                        <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
+                        <button
+                            type="submit"
+                            aria-label="{{ __('learnvow.nav.switch_language') }}"
+                            class="min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-brand-deep transition cursor-pointer"
+                        >
+                            {{ $locale === 'bn' ? __('learnvow.nav.language_en') : __('learnvow.nav.language_bn') }}
+                        </button>
+                    </form>
+
+                    {{-- Auth Actions --}}
+                    @auth
+                        <span class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-brand-soft text-brand-deep text-xs font-semibold">
+                            {{ auth()->user()->name }}
+                        </span>
+                        <form method="POST" action="{{ route('logout') }}" class="hidden sm:inline-flex">
+                            @csrf
+                            <button type="submit" class="min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-medium text-navy transition cursor-pointer">
+                                Log out
+                            </button>
+                        </form>
+                    @else
+                        <a href="{{ route('login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                            {{ __('learnvow.nav.login') }}
+                        </a>
+                        <a href="{{ route('login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
+                            {{ __('learnvow.nav.register') }}
+                        </a>
+                    @endauth
+
+                    {{-- Mobile Menu Button --}}
+                    <button
+                        type="button"
+                        @click="mobileMenu = !mobileMenu"
+                        :aria-expanded="mobileMenu.toString()"
+                        class="lg:hidden min-h-12 px-3 rounded-xl border border-border-warm bg-surface text-sm font-semibold text-navy inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <span x-text="mobileMenu ? '{{ __('learnvow.nav.close_menu') }}' : '{{ __('learnvow.nav.menu') }}'">{{ __('learnvow.nav.menu') }}</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Mobile Search Bar --}}
+            <form method="GET" action="{{ url($localePrefix . '/search') }}" role="search" class="md:hidden pb-3">
+                <label for="mobile-search" class="sr-only">{{ __('learnvow.nav.search_label') }}</label>
+                <div class="flex gap-2">
+                    <input
+                        id="mobile-search"
+                        type="search"
+                        name="q"
+                        value="{{ request('q') }}"
+                        placeholder="{{ __('learnvow.nav.search_placeholder') }}"
+                        class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface text-sm text-navy"
+                    >
+                    <button type="submit" class="min-h-12 px-4 rounded-xl bg-brand text-white text-sm font-semibold">
+                        {{ __('catalog.search.button') }}
+                    </button>
+                </div>
+            </form>
+
+            {{-- Mobile Nav Drawer --}}
+            <div x-show="mobileMenu" x-cloak class="lg:hidden pb-4 pt-2 border-t border-border-warm space-y-2">
+                <a href="{{ url($localePrefix) }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.home') }}</a>
+                <a href="{{ url($localePrefix . '/books') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.browse') }}</a>
+                <a href="{{ url($localePrefix . '/books?filter=free') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.free_books') }}</a>
+                <a href="{{ route('author.apply') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-semibold">Log out ({{ auth()->user()->name }})</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="block text-center min-h-12 px-4 py-3 rounded-xl bg-cta text-white font-semibold">{{ __('learnvow.nav.login') }} / {{ __('learnvow.nav.register') }}</a>
+                @endauth
+            </div>
+        </div>
+    </header>
+
+    @if (session('status'))
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <div role="status" class="rounded-xl bg-brand-soft border border-brand/25 px-4 py-3 text-sm font-medium text-brand-deep">
+                {{ session('status') }}
+            </div>
+        </div>
+    @endif
+
+    {{-- Main Content --}}
+    <main class="flex-1">
+        @yield('content')
+    </main>
+
+    {{-- Footer --}}
+    <footer class="mt-16 border-t border-border-warm bg-paper-alt text-navy">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-lg bg-brand-deep text-paper font-serif font-bold flex items-center justify-center" aria-hidden="true">L</span>
+                        <div>
+                            <p class="font-bold text-brand-deep">{{ __('learnvow.brand') }}</p>
+                            <p class="text-xs text-brand">{{ __('learnvow.tagline_bn') }}</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-navy/80 leading-relaxed">{{ __('learnvow.footer.about') }}</p>
+                    <div class="inline-flex items-center gap-2 rounded-lg bg-surface border border-border-warm px-3 py-2 text-xs font-medium text-navy">
+                        <span>{{ __('learnvow.footer.manual_payment_note') }}</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.explore') }}</h2>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.browse') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/books?filter=free') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.free_books') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.premium') }}</a></li>
+                        <li><a href="{{ url('/sitemap.xml') }}" class="hover:text-brand underline-offset-4 hover:underline">XML Sitemap</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.for_authors') }}</h2>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
+                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
+                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
+                    <ul class="space-y-2 text-sm">
+                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.help_faq') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.payment_guide') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.copyright_takedown') }}</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-10 pt-6 border-t border-border-warm flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-navy/70">
+                <p>{{ __('learnvow.footer.copyright', ['year' => now()->year]) }}</p>
+                <div class="flex items-center gap-3">
+                    <a href="{{ $enUrl }}" class="font-semibold {{ $locale === 'en' ? 'text-brand-deep underline' : 'hover:text-brand' }}">English</a>
+                    <span aria-hidden="true">·</span>
+                    <a href="{{ $bnUrl }}" class="font-semibold {{ $locale === 'bn' ? 'text-brand-deep underline' : 'hover:text-brand' }}">বাংলা</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    @livewireScripts
+</body>
+</html>

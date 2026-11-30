@@ -41,6 +41,32 @@ class LocaleController extends Controller
         return redirect()->to($target);
     }
 
+    public function toggleNumerals(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'bn_digits' => ['required', 'in:0,1'],
+            'redirect' => ['nullable', 'string', 'max:2048'],
+        ]);
+
+        Cookie::queue(
+            Cookie::make(
+                name: 'learnvow_bn_digits',
+                value: $validated['bn_digits'],
+                minutes: 60 * 24 * 365,
+                path: '/',
+                httpOnly: false,
+                sameSite: 'lax',
+            )
+        );
+
+        $redirect = $validated['redirect'] ?? '/';
+        if (! is_string($redirect) || ! str_starts_with($redirect, '/') || str_starts_with($redirect, '//')) {
+            $redirect = '/';
+        }
+
+        return redirect()->to($redirect);
+    }
+
     /**
      * @param  array<int, string>  $supported
      */

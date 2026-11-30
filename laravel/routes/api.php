@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AuthorApplicationController;
+use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,13 @@ Route::prefix('v1')->group(function (): void {
             'version' => 'v1',
         ]);
     })->name('api.v1.health');
+
+    // Public Catalog API (Guest-visible, API Resources, no raw storage paths)
+    Route::get('/books', [CatalogController::class, 'books'])->name('api.v1.books.index');
+    Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('api.v1.books.show');
+    Route::get('/search', [CatalogController::class, 'search'])->name('api.v1.search');
+    Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
+    Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('api.v1.authors.show');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/otp', [AuthController::class, 'requestOtp'])

@@ -316,7 +316,7 @@ class LearnVowSampleSeeder extends Seeder
         ];
 
         $books = [];
-        foreach ($bookSpecs as $spec) {
+        foreach ($bookSpecs as $index => $spec) {
             $tagSlugs = $spec['tags'];
             $author = $spec['author'];
             $categorySlug = $spec['category'];
@@ -330,6 +330,7 @@ class LearnVowSampleSeeder extends Seeder
                     'title_en' => $spec['title_en'],
                     'description' => $spec['description'],
                     'description_en' => $spec['description_en'],
+                    'sample_excerpt' => "প্রথম অধ্যায় — {$spec['title']}\n\n{$spec['description']}\n\n{$spec['description_en']}",
                     'language' => 'bn',
                     'rights_territories' => ['BD', 'GLOBAL'],
                     'price_bdt' => $spec['price_bdt'],
@@ -342,11 +343,11 @@ class LearnVowSampleSeeder extends Seeder
                     'published_year' => $spec['published_year'],
                     'status' => 'published',
                     'approved_by' => $admin->id,
-                    'published_at' => now()->subDays(10),
+                    'published_at' => now()->subDays(12 - $index),
                     'bd_pod' => $spec['bd_pod'],
                     'intl_pod' => false,
                     'print_pdf' => $spec['print_pdf'],
-                    'reads_count' => 120,
+                    'reads_count' => 80 + ($index * 35),
                 ]
             );
 

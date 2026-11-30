@@ -1,0 +1,353 @@
+@php
+    $locale = app()->getLocale();
+    $localePrefix = '/' . $locale;
+    $covers = $book->coverUrls();
+    $primaryTitle = $locale === 'bn' ? $book->title : ($book->title_en ?: $book->title);
+    $secondaryTitle = $locale === 'bn' ? $book->title_en : ($book->title !== $primaryTitle ? $book->title : null);
+    $authorName = $locale === 'bn'
+        ? ($book->author?->pen_name ?? '')
+        : ($book->author?->pen_name_en ?: ($book->author?->pen_name ?? ''));
+    $description = $locale === 'bn'
+        ? ($book->description ?: $book->description_en)
+        : ($book->description_en ?: $book->description);
+    $priceLabel = \App\Support\BnNumeral::formatPrice((int) $book->price_bdt);
+    $pageTitle = $primaryTitle . ($authorName ? ' — ' . $authorName : '') . ' | ' . __('learnvow.brand');
+    $metaDesc = \Illuminate\Support\Str::limit(strip_tags((string) ($description ?: $primaryTitle)), 155);
+    $canonical = url($localePrefix . '/books/' . $book->slug);
+
+    // Real published reviews ONLY for AggregateRating (never fake ratings).
+    $publishedReviews = $book->reviews;
+    $realReviewCount = $publishedReviews->count();
+    $realRatingAvg = $realReviewCount > 0 ? round((float) $publishedReviews->avg('rating'), 2) : null;
+
+    $bookJsonLd = array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'Book',
+        'name' => $book->title,
+        'alternateName' => $book->title_en ?: null,
+        'url' => $canonical,
+        'description' => $description,
+        'isbn' => $book->isbn ?: null, // Real ISBN only — never fake
+        'bookFormat' => 'https://schema.org/EBook',
+        'inLanguage' => $book->language ?: 'bn',
+        'numberOfPages' => $book->page_count ?: null,
+        'datePublished' => $book->published_year ? (string) $book->published_year : ($book->published_at?->format('Y-m-d')),
+        'image' => $covers['detail'] ?: null,
+        'author' => $book->author ? [
+            '@type' => 'Person',
+            'name' => $book->author->pen_name,
+            'url' => url($localePrefix . '/authors/' . $book->author->slug),
+        ] : null,
+        'offers' => [
+            '@type' => 'Offer',
+            'price' => number_format($book->price_bdt / 100, 2, '.', ''),
+            'priceCurrency' => 'BDT',
+            'availability' => 'https://schema.org/InStock',
+            'url' => $canonical,
+        ],
+        'aggregateRating' => $realReviewCount > 0 ? [
+            '@type' => 'AggregateRating',
+            'ratingValue' => $realRatingAvg,
+            'reviewCount' => $realReviewCount,
+            'bestRating' => 5,
+            'worstRating' => 1,
+        ] : null,
+    ], fn ($v) => $v !== null);
+
+    $breadcrumbElements = [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => __('catalog.breadcrumbs.home'), 'item' => url($localePrefix)],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => __('catalog.breadcrumbs.books'), 'item' => url($localePrefix . '/books')],
+    ];
+    if ($book->category) {
+        $breadcrumbElements[] = [
+            '@type' => 'ListItem',
+            'position' => 3,
+            'name' => $locale === 'bn' ? $book->category->name : $book->category->name_en,
+            'item' => url($localePrefix . '/categories/' . $book->category->slug),
+        ];
+    }
+    $breadcrumbElements[] = [
+        '@type' => 'ListItem',
+        'position' => count($breadcrumbElements) + 1,
+        'name' => $primaryTitle,
+        'item' => $canonical,
+    ];
+    $breadcrumbJsonLd = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => $breadcrumbElements,
+    ];
+@endphp
+
+@extends('layouts.app', [
+    'title' => $pageTitle,
+    'metaDescription' => $metaDesc,
+    'canonical' => $canonical,
+    'ogType' => 'book',
+    'ogImage' => $covers['detail'] ?? url('/favicon.ico'),
+])
+
+@push('jsonld')
+    <script type="application/ld+json">{!! json_encode($bookJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    <script type="application/ld+json">{!! json_encode($breadcrumbJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
+
+@section('content')
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+        {{-- Breadcrumbs --}}
+        <nav aria-label="Breadcrumb" class="text-xs sm:text-sm text-navy/70">
+            <ol class="flex flex-wrap items-center gap-1.5">
+                <li><a href="{{ url($localePrefix) }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.home') }}</a></li>
+                <li aria-hidden="true">/</li>
+                <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.books') }}</a></li>
+                @if ($book->category)
+                    <li aria-hidden="true">/</li>
+                    <li>
+                        <a href="{{ url($localePrefix . '/categories/' . $book->category->slug) }}" class="hover:text-brand">
+                            {{ $locale === 'bn' ? $book->category->name : $book->category->name_en }}
+                        </a>
+                    </li>
+                @endif
+                <li aria-hidden="true">/</li>
+                <li class="font-semibold text-brand-deep" aria-current="page">{{ $primaryTitle }}</li>
+            </ol>
+        </nav>
+
+        {{-- Main Book Detail Card --}}
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {{-- Cover Column --}}
+            <div class="lg:col-span-4 max-w-xs mx-auto lg:max-w-none w-full">
+                <div class="aspect-[2/3] rounded-2xl overflow-hidden border border-border-warm shadow-md bg-paper-alt">
+                    @if ($covers['detail'])
+                        <img
+                            src="{{ $covers['detail'] }}"
+                            srcset="{{ $covers['thumb'] }} 180w, {{ $covers['card'] }} 360w, {{ $covers['detail'] }} 720w"
+                            sizes="(max-width: 1024px) 320px, 360px"
+                            alt="{{ $book->title }} — {{ $authorName }}"
+                            width="360"
+                            height="540"
+                            fetchpriority="high"
+                            class="w-full h-full object-cover"
+                        >
+                    @else
+                        <div class="w-full h-full bg-gradient-to-br from-brand-deep to-brand text-paper p-6 flex flex-col justify-between">
+                            <span class="text-xs uppercase tracking-widest opacity-80">{{ $book->category?->name_en ?? 'LearnVow' }}</span>
+                            <div class="my-auto space-y-2">
+                                <p class="font-serif text-2xl sm:text-3xl font-bold leading-snug">{{ $book->title }}</p>
+                                @if ($book->title_en && $book->title_en !== $book->title)
+                                    <p class="text-sm opacity-85">{{ $book->title_en }}</p>
+                                @endif
+                            </div>
+                            <p class="text-sm border-t border-white/25 pt-3 opacity-90">{{ $authorName }}</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Metadata & Entitlement CTAs --}}
+            <div class="lg:col-span-8 space-y-6">
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($book->is_public_domain)
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft text-brand-deep">{{ __('catalog.book.public_domain') }}</span>
+                        @elseif ($book->is_free)
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft text-brand-deep">{{ __('catalog.book.free') }}</span>
+                        @elseif ($book->is_subscription_included)
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-deep text-paper">{{ __('catalog.book.in_premium') }}</span>
+                        @else
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface-muted text-navy">{{ __('catalog.book.not_in_premium') }}</span>
+                        @endif
+
+                        @if ($book->has_audiobook)
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border-warm text-navy">{{ __('catalog.book.audiobook_included') }}</span>
+                        @endif
+
+                        @if ($book->bd_pod || $book->print_pdf)
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border-warm text-navy">{{ __('catalog.book.print_available') }}</span>
+                        @endif
+                    </div>
+
+                    <h1 class="font-serif text-3xl sm:text-4xl font-bold text-brand-deep leading-tight">
+                        {{ $primaryTitle }}
+                    </h1>
+
+                    @if ($secondaryTitle)
+                        <p class="text-lg text-navy/75 font-serif">{{ $secondaryTitle }}</p>
+                    @endif
+
+                    @if ($book->author)
+                        <p class="text-base text-navy/85">
+                            {{ __('catalog.book.by') }}
+                            <a href="{{ url($localePrefix . '/authors/' . $book->author->slug) }}" class="font-bold text-brand hover:underline">
+                                {{ $authorName }}
+                            </a>
+                        </p>
+                    @endif
+                </div>
+
+                {{-- Meta Chips --}}
+                <dl class="flex flex-wrap gap-4 text-sm text-navy/80 border-y border-border-warm py-3">
+                    <div>
+                        <dt class="sr-only">Price</dt>
+                        <dd class="text-2xl font-bold text-brand-deep">{{ $priceLabel }}</dd>
+                    </div>
+                    @if ($book->page_count)
+                        <div class="flex items-center">
+                            <dd>{{ __('catalog.book.pages', ['count' => \App\Support\BnNumeral::convert($book->page_count)]) }}</dd>
+                        </div>
+                    @endif
+                    <div class="flex items-center">
+                        <dd>{{ $book->language === 'en' ? __('catalog.book.language_en') : __('catalog.book.language_bn') }}</dd>
+                    </div>
+                    @if ($realReviewCount > 0)
+                        <div class="flex items-center font-semibold text-navy">
+                            <dd>★ {{ \App\Support\BnNumeral::convert(number_format($realRatingAvg, 1)) }} ({{ \App\Support\BnNumeral::convert($realReviewCount) }})</dd>
+                        </div>
+                    @endif
+                </dl>
+
+                {{-- Role + Plan + Entitlement Action Panel --}}
+                <div class="rounded-2xl bg-surface border border-border-warm p-5 space-y-4" data-cta-mode="{{ $cta['mode'] }}">
+                    <div class="flex flex-wrap items-center gap-3">
+                        @if ($cta['primary_action'] === 'register_free')
+                            <a href="{{ route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.register_free') }}
+                            </a>
+                        @elseif ($cta['primary_action'] === 'login_to_buy')
+                            <a href="{{ route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.login_to_buy', ['price' => $priceLabel]) }}
+                            </a>
+                        @elseif ($cta['primary_action'] === 'read_free')
+                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.read_free') }}
+                            </a>
+                        @elseif ($cta['primary_action'] === 'read_owned')
+                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.read_owned') }}
+                            </a>
+                        @elseif ($cta['primary_action'] === 'read_premium')
+                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.read_premium') }}
+                            </a>
+                        @elseif ($cta['primary_action'] === 'read_own')
+                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.read_own') }}
+                            </a>
+                        @elseif ($cta['primary_action'] === 'buy')
+                            <a href="#sample-preview" data-action="buy-book" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                                {{ __('catalog.cta.buy_now', ['price' => $priceLabel]) }}
+                            </a>
+                        @else
+                            <span class="min-h-12 px-5 inline-flex items-center rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold">
+                                {{ __('catalog.cta.blocked') }}
+                            </span>
+                        @endif
+
+                        {{-- Secondary Buy-to-Own for Premium Readers --}}
+                        @if ($cta['mode'] === 'premium_read' && $cta['show_buy'])
+                            <a href="#sample-preview" data-action="buy-to-own" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-sm font-semibold transition">
+                                {{ __('catalog.cta.buy_to_own', ['price' => $priceLabel]) }}
+                            </a>
+                        @endif
+
+                        {{-- Premium Trial CTA when user does not have Premium --}}
+                        @if ($cta['show_premium_cta'])
+                            <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" data-action="start-premium" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-brand-soft/60 hover:bg-brand-soft text-sm font-semibold transition">
+                                {{ __('catalog.cta.start_premium') }}
+                            </a>
+                        @endif
+
+                        {{-- Gift CTA --}}
+                        @if ($cta['show_gift'])
+                            <a href="{{ auth()->check() ? '#sample-preview' : route('login') }}" data-action="gift-book" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper-alt hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                                {{ __('catalog.cta.gift_book') }}
+                            </a>
+                        @endif
+                    </div>
+
+                    @if ($cta['show_register_prompt'])
+                        <p class="text-xs text-navy/75">{{ __('catalog.cta.guest_note') }}</p>
+                    @elseif ($cta['mode'] === 'owned')
+                        <p class="text-xs text-brand-deep font-medium">{{ __('catalog.cta.owned_note') }}</p>
+                    @endif
+                </div>
+
+                {{-- Description --}}
+                <div class="space-y-2">
+                    <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('catalog.book.about_title') }}</h2>
+                    <p class="text-base text-navy/90 leading-relaxed whitespace-pre-line">{{ $description }}</p>
+
+                    @if ($book->tags->isNotEmpty())
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            @foreach ($book->tags as $tag)
+                                <span class="px-3 py-1 rounded-full bg-surface-muted text-xs font-medium text-navy">
+                                    #{{ $locale === 'bn' ? $tag->name : ($tag->name_en ?: $tag->name) }}
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </section>
+
+        {{-- Public Sample Chapter Preview (GEO Asset — Server-Rendered in Initial HTML) --}}
+        <section id="sample-preview" aria-labelledby="sample-heading" class="rounded-3xl bg-paper-alt border border-border-warm p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="sample-heading" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.book.sample_title') }}</h2>
+                <span class="px-3 py-1 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
+                    {{ __('catalog.book.sample_percent_badge', ['percent' => \App\Support\BnNumeral::convert($book->sample_percent)]) }}
+                </span>
+            </div>
+            <div class="font-serif text-base sm:text-lg leading-8 text-navy/95 max-w-3xl space-y-4 whitespace-pre-line">
+                {{ $book->sample_excerpt ?: __('catalog.book.sample_fallback') }}
+            </div>
+        </section>
+
+        {{-- Real Reader Reviews --}}
+        <section aria-labelledby="reviews-heading" class="space-y-4">
+            <h2 id="reviews-heading" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.book.reviews_title') }}</h2>
+
+            @if ($publishedReviews->isEmpty())
+                <div class="rounded-2xl bg-surface border border-border-warm p-6 text-sm text-navy/75">
+                    {{ __('catalog.book.reviews_empty') }}
+                </div>
+            @else
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @foreach ($publishedReviews as $review)
+                        <article class="rounded-2xl bg-surface border border-border-warm p-5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold text-navy">{{ $review->user?->name ?? 'Reader' }}</span>
+                                <span class="text-sm font-bold text-brand-deep">★ {{ \App\Support\BnNumeral::convert($review->rating) }}/5</span>
+                            </div>
+                            @if ($review->title)
+                                <h3 class="font-serif font-bold text-base text-navy">{{ $review->title }}</h3>
+                            @endif
+                            <p class="text-sm text-navy/85 leading-relaxed">{{ $review->body }}</p>
+                            @if ($review->is_verified_purchase)
+                                <p class="text-xs font-semibold text-brand">{{ __('catalog.book.verified_purchase') }}</p>
+                            @endif
+                            @if ($review->author_reply)
+                                <div class="mt-3 rounded-xl bg-paper-alt border border-border-warm p-3 text-xs sm:text-sm text-navy/90">
+                                    <p class="font-bold text-brand-deep mb-1">{{ __('catalog.book.author_reply_label') }}:</p>
+                                    <p>{{ $review->author_reply }}</p>
+                                </div>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+
+        {{-- Related Books --}}
+        @if ($related->isNotEmpty())
+            <section aria-labelledby="related-heading" class="space-y-4">
+                <h2 id="related-heading" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.book.related_title') }}</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    @foreach ($related as $relBook)
+                        <x-book-card :book="$relBook" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    </div>
+@endsection

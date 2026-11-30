@@ -56,3 +56,5 @@ Disallow: /wallet/
 Disallow: /account/
 Disallow: /admin/
 Disallow: /api/
+
+Sitemap: /sitemap.xml
