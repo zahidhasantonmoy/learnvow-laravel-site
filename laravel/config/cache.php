@@ -125,6 +125,22 @@ return [
     |
     */
 
-    'serializable_classes' => false,
+    'serializable_classes' => [
+        \Illuminate\Support\Collection::class,
+        \Illuminate\Database\Eloquent\Collection::class,
+        \App\Models\Book::class,
+        \App\Models\Author::class,
+        \App\Models\Category::class,
+        \App\Models\Tag::class,
+        \App\Models\Banner::class,
+        \App\Models\Page::class,
+        \App\Models\Review::class,
+        \App\Models\User::class,
+        \Spatie\MediaLibrary\MediaCollections\Models\Media::class,
+        \Spatie\MediaLibrary\MediaCollections\Models\Collections\MediaCollection::class,
+        \Illuminate\Database\Eloquent\Relations\Pivot::class,
+        \Carbon\Carbon::class,
+        \Illuminate\Support\Carbon::class,
+    ],
 
 ];
