@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\DeviceLimitExceededException;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\DeviceService;
+use App\Services\EntitlementService;
 use App\Services\ReaderService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +17,8 @@ class ReaderChapterController extends Controller
 {
     public function __construct(
         private readonly ReaderService $reader,
+        private readonly EntitlementService $entitlements,
+        private readonly DeviceService $devices,
     ) {}
 
     public function toc(Request $request, string $slug): JsonResponse
@@ -30,6 +36,40 @@ class ReaderChapterController extends Controller
         $chapterModel = $this->reader->resolveChapter($book, $chapter);
         $sampleMode = $request->query('mode') === 'sample';
 
+        // Re-validate entitlement via EntitlementService::resolve() on every chapter request
+        $access = $this->entitlements->resolve($user, $book);
+        if ($access === EntitlementService::ACCESS_NONE) {
+            return response()->json([
+                'message' => __('drm.errors.access_denied'),
+                'error' => 'account_blocked',
+            ], 403);
+        }
+
+        // Enforce 3-device limit on paid full-chapter streaming
+        $isPaid = ! $book->is_free && ! $book->is_public_domain;
+        if ($isPaid && $user !== null && ! $sampleMode && in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true)) {
+            try {
+                $this->devices->enforceForContentAccess(
+                    user: $user,
+                    deviceId: $request->header('X-Device-Id') ?: $request->query('device_id'),
+                    deviceName: $request->header('X-Device-Name'),
+                    platform: (string) ($request->header('X-Device-Platform') ?: 'web'),
+                    userAgent: $request->userAgent(),
+                );
+            } catch (DeviceLimitExceededException $e) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'error' => 'device_limit_exceeded',
+                    'manage_devices_url' => route('account.devices.index'),
+                ], 403);
+            } catch (AuthorizationException $e) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'error' => 'device_revoked',
+                ], 403);
+            }
+        }
+
         try {
             $payload = $this->reader->streamChapter($user, $book, $chapterModel, $sampleMode);
         } catch (AuthorizationException $e) {
@@ -40,7 +80,7 @@ class ReaderChapterController extends Controller
         }
 
         $response = response()->json($payload);
-        if (! $book->is_free) {
+        if ($isPaid) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
 
@@ -49,6 +89,7 @@ class ReaderChapterController extends Controller
 
     /**
      * Serve single-chapter XHTML strictly via a 15-minute cryptographically signed URL.
+     * Re-validates EntitlementService::resolve() + 3-device limit server-side on EVERY call.
      */
     public function streamSigned(Request $request, string $slug, string $chapter): Response
     {
@@ -58,9 +99,15 @@ class ReaderChapterController extends Controller
 
         $mode = (string) $request->query('mode', 'sample');
         $uid = (int) $request->query('uid', 0);
+        $targetUser = $user ?? ($uid > 0 ? User::query()->find($uid) : null);
 
-        // Re-validate entitlement server-side on every paid stream request.
-        if (! $book->is_free) {
+        $access = $this->entitlements->resolve($targetUser, $book);
+        if ($access === EntitlementService::ACCESS_NONE) {
+            abort(403, __('drm.errors.access_denied'));
+        }
+
+        $isPaid = ! $book->is_free && ! $book->is_public_domain;
+        if ($isPaid) {
             if ($mode === 'sample') {
                 $totalChapters = max(1, $book->chapters()->count());
                 $maxSample = $this->reader->maxSampleChapterNumber($book, $totalChapters);
@@ -68,9 +115,20 @@ class ReaderChapterController extends Controller
                     abort(403, 'Sample chapter boundary exceeded.');
                 }
             } else {
-                $targetUser = $user ?? ($uid > 0 ? \App\Models\User::query()->find($uid) : null);
-                if ($targetUser === null || ! $this->reader->hasFullAccess($targetUser, $book)) {
+                if ($targetUser === null || ! in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true)) {
                     abort(403, 'Entitlement is no longer active.');
+                }
+
+                try {
+                    $this->devices->enforceForContentAccess(
+                        user: $targetUser,
+                        deviceId: $request->header('X-Device-Id') ?: $request->query('device_id'),
+                        deviceName: $request->header('X-Device-Name'),
+                        platform: (string) ($request->header('X-Device-Platform') ?: 'web'),
+                        userAgent: $request->userAgent(),
+                    );
+                } catch (DeviceLimitExceededException|AuthorizationException $e) {
+                    abort(403, $e->getMessage());
                 }
             }
         }
@@ -96,7 +154,7 @@ HTML;
 
         return response($xhtml, 200, [
             'Content-Type' => 'application/xhtml+xml; charset=UTF-8',
-            'Cache-Control' => $book->is_free ? 'private, max-age=900' : 'private, no-store',
+            'Cache-Control' => $isPaid ? 'private, no-store' : 'private, max-age=900',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',
         ]);
     }

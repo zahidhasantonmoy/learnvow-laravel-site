@@ -48,21 +48,14 @@ class ReaderService
         return $book;
     }
 
+    public function resolveAccess(?User $user, Book $book): string
+    {
+        return $this->entitlements->resolve($user, $book);
+    }
+
     public function hasFullAccess(?User $user, Book $book): bool
     {
-        if ($book->is_free) {
-            return true;
-        }
-
-        if ($user === null) {
-            return false;
-        }
-
-        if ($book->author?->user_id === $user->id && ! $user->isBlocked()) {
-            return true;
-        }
-
-        return $this->entitlements->userCanAccessBook($user, $book);
+        return $this->entitlements->hasFullAccess($user, $book);
     }
 
     public function maxSampleChapterNumber(Book $book, int $totalChapters): int
@@ -105,11 +98,16 @@ class ReaderService
     {
         $totalChapters = max(1, $book->chapters()->count());
         $maxSampleChapter = $this->maxSampleChapterNumber($book, $totalChapters);
-        $hasFull = $this->hasFullAccess($user, $book);
+        $access = $this->entitlements->resolve($user, $book);
+        $isDrmFree = $book->is_free || $book->is_public_domain;
 
-        if ($book->is_free) {
+        if ($access === EntitlementService::ACCESS_NONE) {
+            throw new AuthorizationException('Your account is not permitted to stream this book.');
+        }
+
+        if ($isDrmFree) {
             $mode = 'free';
-        } elseif ($hasFull && ! $requestedSampleMode) {
+        } elseif (in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true) && ! $requestedSampleMode) {
             $mode = 'full';
         } elseif (($user === null || $requestedSampleMode) && $chapter->chapter_number <= $maxSampleChapter) {
             $mode = 'sample';
@@ -142,7 +140,10 @@ class ReaderService
                 'title' => $book->title,
                 'title_en' => $book->title_en,
                 'is_free' => $book->is_free,
-                'is_paid' => ! $book->is_free,
+                'is_public_domain' => $book->is_public_domain,
+                'is_drm_free' => $isDrmFree,
+                'is_paid' => ! $isDrmFree,
+                'entitlement' => $access,
                 'sample_percent' => $book->sample_percent,
                 'total_chapters' => $totalChapters,
                 'max_sample_chapter' => $maxSampleChapter,
@@ -191,10 +192,13 @@ class ReaderService
         $chapters = $book->chapters()->get();
         $totalChapters = $chapters->count();
         $maxSample = $this->maxSampleChapterNumber($book, $totalChapters);
-        $hasFull = $this->hasFullAccess($user, $book);
+        $access = $this->entitlements->resolve($user, $book);
+        $hasFull = in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true);
+        $isBlocked = $access === EntitlementService::ACCESS_NONE;
+        $isDrmFree = $book->is_free || $book->is_public_domain;
 
-        $toc = $chapters->map(function (BookChapter $chapter) use ($hasFull, $maxSample, $book): array {
-            $unlocked = $book->is_free || $hasFull || $chapter->chapter_number <= $maxSample;
+        $toc = $chapters->map(function (BookChapter $chapter) use ($hasFull, $isBlocked, $maxSample, $isDrmFree): array {
+            $unlocked = ! $isBlocked && ($isDrmFree || $hasFull || $chapter->chapter_number <= $maxSample);
 
             return [
                 'id' => $chapter->id,
@@ -211,13 +215,15 @@ class ReaderService
 
         $offlineBytes = $hasFull
             ? (int) $chapters->sum('size_bytes')
-            : (int) $chapters->filter(fn (BookChapter $ch) => $ch->chapter_number <= $maxSample)->sum('size_bytes');
+            : ($isBlocked ? 0 : (int) $chapters->filter(fn (BookChapter $ch) => $ch->chapter_number <= $maxSample)->sum('size_bytes'));
 
         $fixedLayoutFile = $book->files->firstWhere('is_fixed_layout', true);
 
         return [
             'book_slug' => $book->slug,
-            'is_paid' => ! $book->is_free,
+            'entitlement' => $access,
+            'is_drm_free' => $isDrmFree,
+            'is_paid' => ! $isDrmFree,
             'has_full_access' => $hasFull,
             'can_download_offline' => $hasFull,
             'offline_size_bytes' => $offlineBytes,
@@ -241,9 +247,14 @@ class ReaderService
             return [];
         }
 
+        $access = $this->entitlements->resolve($user, $book);
+        if ($access === EntitlementService::ACCESS_NONE) {
+            return [];
+        }
+
         $chapters = $book->chapters()->get();
         $maxSample = $this->maxSampleChapterNumber($book, $chapters->count());
-        $hasFull = $this->hasFullAccess($user, $book);
+        $hasFull = in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true);
 
         $matches = [];
         foreach ($chapters as $chapter) {

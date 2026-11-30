@@ -256,7 +256,11 @@ class LearnVowReader {
         let payload = null;
         try {
             const res = await fetch(url, {
-                headers: { Accept: 'application/json' },
+                headers: {
+                    Accept: 'application/json',
+                    'X-Device-Id': this.getDeviceId(),
+                    'X-Device-Platform': 'web',
+                },
                 credentials: 'same-origin',
             });
 
@@ -775,7 +779,14 @@ class LearnVowReader {
             for (const ch of this.config.chapters) {
                 if (!ch.unlocked) continue;
                 const url = `/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/chapters/${ch.chapter_number}`;
-                const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const res = await fetch(url, {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Device-Id': this.getDeviceId(),
+                        'X-Device-Platform': 'web',
+                    },
+                    credentials: 'same-origin',
+                });
                 if (res.ok) {
                     await cache.put(url, res.clone());
                     saved++;

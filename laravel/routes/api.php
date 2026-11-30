@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DictionaryController;
+use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
@@ -39,8 +40,16 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.chapters.show');
 
     Route::get('/books/{slug}/chapters/{chapter}/stream', [ReaderChapterController::class, 'streamSigned'])
-        ->middleware(['signed', 'reader.headers'])
+        ->middleware(['signed', 'throttle:chapters', 'reader.headers'])
         ->name('api.v1.chapters.stream');
+
+    Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])
+        ->middleware('throttle:downloads')
+        ->name('api.v1.books.download_free');
+
+    Route::get('/offline-downloads/{offlineDownload}/file', [OfflineDownloadController::class, 'downloadSigned'])
+        ->middleware(['signed', 'throttle:downloads', 'reader.headers'])
+        ->name('api.v1.offline_downloads.file');
 
     Route::get('/books/{slug}/search', [ReaderChapterController::class, 'search'])
         ->middleware('reader.headers')
@@ -130,6 +139,14 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('/notes', [ReaderSyncController::class, 'notes'])
             ->name('api.v1.notes.index');
+
+        // Offline Watermarked EPUB Downloads (tracked like pdf_downloads, 3-device enforced, rate-limited)
+        Route::get('/offline-downloads', [OfflineDownloadController::class, 'index'])
+            ->name('api.v1.offline_downloads.index');
+
+        Route::post('/books/{slug}/offline-download', [OfflineDownloadController::class, 'requestDownload'])
+            ->middleware(['throttle:downloads', 'reader.headers'])
+            ->name('api.v1.books.offline_download');
 
         // Money Flow API: Checkout, Manual TrxID, Account Balance, Gifts, Premium Subscriptions & Invoices
         Route::post('/orders', [BillingController::class, 'createOrder'])

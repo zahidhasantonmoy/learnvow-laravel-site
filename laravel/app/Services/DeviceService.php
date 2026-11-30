@@ -6,10 +6,74 @@ use App\Exceptions\DeviceLimitExceededException;
 use App\Models\AuditLog;
 use App\Models\Device;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 class DeviceService
 {
+    /**
+     * Enforce the 3-device limit on paid chapter streaming and offline downloads.
+     * - Rejects explicitly revoked devices immediately (Super Admin or user revocation).
+     * - Rejects a 4th device (or missing device fingerprint once 3 active devices exist).
+     */
+    public function enforceForContentAccess(
+        User $user,
+        ?string $deviceId,
+        ?string $deviceName = null,
+        string $platform = 'web',
+        ?string $userAgent = null,
+    ): ?Device {
+        $cleanId = $deviceId !== null ? trim($deviceId) : '';
+
+        return DB::transaction(function () use ($user, $cleanId, $deviceName, $platform, $userAgent): ?Device {
+            $activeCount = Device::query()
+                ->where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->count();
+
+            if ($cleanId === '') {
+                if ($activeCount >= Device::MAX_ACTIVE_DEVICES) {
+                    throw new DeviceLimitExceededException(__('drm.errors.device_limit_exceeded'));
+                }
+
+                return null;
+            }
+
+            $existing = Device::query()
+                ->where('user_id', $user->id)
+                ->where('device_id', $cleanId)
+                ->first();
+
+            if ($existing !== null) {
+                if ($existing->revoked_at !== null) {
+                    throw new AuthorizationException(__('drm.errors.device_revoked'));
+                }
+
+                $existing->update([
+                    'device_name' => $deviceName ?: $existing->device_name,
+                    'platform' => $platform ?: $existing->platform,
+                    'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : $existing->user_agent,
+                    'last_seen_at' => now(),
+                ]);
+
+                return $existing;
+            }
+
+            if ($activeCount >= Device::MAX_ACTIVE_DEVICES) {
+                throw new DeviceLimitExceededException(__('drm.errors.device_limit_exceeded'));
+            }
+
+            return Device::query()->create([
+                'user_id' => $user->id,
+                'device_id' => $cleanId,
+                'device_name' => $deviceName ?: ucfirst($platform).' Reader',
+                'platform' => $platform ?: 'web',
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+                'last_seen_at' => now(),
+            ]);
+        });
+    }
+
     /**
      * Register or touch a device fingerprint for a user, enforcing max 3 active devices.
      */

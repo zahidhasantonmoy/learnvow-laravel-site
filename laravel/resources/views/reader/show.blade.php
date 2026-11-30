@@ -275,7 +275,17 @@
                 {{ \App\Support\BnNumeral::convert($tocData['offline_size_kb']) }} KB
             </p>
         </div>
+        @if ($book->is_free || $book->is_public_domain)
+            <p class="text-xs font-medium text-brand-deep">{{ __('drm.drm_free_notice') }}</p>
+            <a href="{{ route('books.download_free', ['slug' => $book->slug]) }}" class="w-full min-h-12 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold text-sm">
+                {{ __('drm.drm_free_download_btn') }}
+            </a>
+        @endif
+
         @if ($tocData['can_download_offline'])
+            @if (! $book->is_free && ! $book->is_public_domain)
+                <p class="text-xs text-navy/75">{{ __('drm.social_drm_notice') }}</p>
+            @endif
             <button type="button" id="btn-download-offline" class="w-full min-h-12 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold text-sm cursor-pointer">
                 {{ __('reader.offline_panel.download_btn') }}
             </button>

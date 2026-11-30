@@ -215,10 +215,12 @@ class BookService
     }
 
     /**
-     * Compute deterministic CTA state respecting Role + Plan + Entitlement.
+     * Compute deterministic CTA state using EntitlementService::resolve() as the single authority.
      *
      * @return array{
      *     mode: string,
+     *     entitlement: string,
+     *     is_drm_free: bool,
      *     can_read: bool,
      *     show_buy: bool,
      *     show_gift: bool,
@@ -230,38 +232,31 @@ class BookService
      */
     public function resolveReaderCtaState(?User $user, Book $book): array
     {
+        $access = $this->entitlements->resolve($user, $book);
+        $isDrmFree = $book->is_free || $book->is_public_domain;
+
         // Guest (not logged in)
         if ($user === null) {
             return [
                 'mode' => 'guest',
-                'can_read' => false,
-                'show_buy' => ! $book->is_free,
-                'show_gift' => ! $book->is_free,
-                'show_premium_cta' => ! $book->is_free && $book->is_subscription_included,
+                'entitlement' => $access,
+                'is_drm_free' => $isDrmFree,
+                'can_read' => $isDrmFree,
+                'show_buy' => ! $isDrmFree,
+                'show_gift' => ! $isDrmFree,
+                'show_premium_cta' => ! $isDrmFree && $book->is_subscription_included,
                 'show_register_prompt' => true,
                 'is_own_book' => false,
-                'primary_action' => $book->is_free ? 'register_free' : 'login_to_buy',
+                'primary_action' => $isDrmFree ? 'register_free' : 'login_to_buy',
             ];
         }
 
-        // Author viewing own book (Edge Case 4: cannot buy own book)
-        if ($book->author?->user_id === $user->id) {
-            return [
-                'mode' => 'own_book',
-                'can_read' => true,
-                'show_buy' => false,
-                'show_gift' => false,
-                'show_premium_cta' => false,
-                'show_register_prompt' => false,
-                'is_own_book' => true,
-                'primary_action' => 'read_own',
-            ];
-        }
-
-        // Blocked user (banned/suspended)
-        if ($user->isBlocked()) {
+        // Blocked user (banned/suspended) — EntitlementService::resolve() returns 'none'
+        if ($access === EntitlementService::ACCESS_NONE) {
             return [
                 'mode' => 'blocked',
+                'entitlement' => $access,
+                'is_drm_free' => $isDrmFree,
                 'can_read' => false,
                 'show_buy' => false,
                 'show_gift' => false,
@@ -272,10 +267,28 @@ class BookService
             ];
         }
 
-        // Free book
-        if ($book->is_free) {
+        // Author viewing own book (Edge Case 4: cannot buy own book)
+        if ($book->author?->user_id === $user->id) {
+            return [
+                'mode' => 'own_book',
+                'entitlement' => $access,
+                'is_drm_free' => $isDrmFree,
+                'can_read' => true,
+                'show_buy' => false,
+                'show_gift' => false,
+                'show_premium_cta' => false,
+                'show_register_prompt' => false,
+                'is_own_book' => true,
+                'primary_action' => 'read_own',
+            ];
+        }
+
+        // Free / public-domain book (DRM-free by design)
+        if ($isDrmFree) {
             return [
                 'mode' => 'free_book',
+                'entitlement' => $access,
+                'is_drm_free' => true,
                 'can_read' => true,
                 'show_buy' => false,
                 'show_gift' => false,
@@ -286,17 +299,12 @@ class BookService
             ];
         }
 
-        // Explicitly owned / gifted entitlement
-        $hasDirectOwnership = UserBook::query()
-            ->where('user_id', $user->id)
-            ->where('book_id', $book->id)
-            ->whereIn('source', ['owned', 'gift'])
-            ->active()
-            ->exists();
-
-        if ($hasDirectOwnership) {
+        // Owned or gifted entitlement
+        if ($access === EntitlementService::ACCESS_OWNED) {
             return [
                 'mode' => 'owned',
+                'entitlement' => $access,
+                'is_drm_free' => false,
                 'can_read' => true,
                 'show_buy' => false,
                 'show_gift' => true,
@@ -308,9 +316,11 @@ class BookService
         }
 
         // Active Premium + book included in subscription
-        if ($book->is_subscription_included && $this->entitlements->userCanAccessBook($user, $book)) {
+        if ($access === EntitlementService::ACCESS_PREMIUM) {
             return [
                 'mode' => 'premium_read',
+                'entitlement' => $access,
+                'is_drm_free' => false,
                 'can_read' => true,
                 'show_buy' => true,
                 'show_gift' => true,
@@ -321,9 +331,11 @@ class BookService
             ];
         }
 
-        // Logged-in Reader without entitlement for paid book
+        // Logged-in Reader without entitlement for paid book (access === 'sample')
         return [
             'mode' => 'needs_purchase',
+            'entitlement' => $access,
+            'is_drm_free' => false,
             'can_read' => false,
             'show_buy' => true,
             'show_gift' => true,

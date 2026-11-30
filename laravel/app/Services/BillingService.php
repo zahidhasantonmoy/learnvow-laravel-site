@@ -7,6 +7,7 @@ use App\Models\AuthorEarning;
 use App\Models\Book;
 use App\Models\Coupon;
 use App\Models\GiftCode;
+use App\Models\OfflineDownload;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -759,11 +760,20 @@ class BillingService
                 }
             }
 
-            // 1. Revoke book & gift entitlements
+            // 1. Revoke book & gift entitlements + any offline download grants for this order
             UserBook::query()
                 ->where('order_id', $lockedOrder->id)
                 ->whereNull('revoked_at')
                 ->update(['revoked_at' => now()]);
+
+            OfflineDownload::query()
+                ->where('order_id', $lockedOrder->id)
+                ->whereNull('revoked_at')
+                ->update([
+                    'status' => 'revoked',
+                    'revoked_at' => now(),
+                    'revoked_reason' => "Order refunded: {$cleanReason}",
+                ]);
 
             // 2. Revoke any gift code generated from this order
             GiftCode::query()

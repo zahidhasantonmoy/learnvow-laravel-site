@@ -150,8 +150,10 @@
                     <div class="flex flex-wrap items-center gap-2">
                         @if ($book->is_public_domain)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft text-brand-deep">{{ __('catalog.book.public_domain') }}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900">{{ __('drm.drm_free_badge') }}</span>
                         @elseif ($book->is_free)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft text-brand-deep">{{ __('catalog.book.free') }}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900">{{ __('drm.drm_free_badge') }}</span>
                         @elseif ($book->is_subscription_included)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-deep text-paper">{{ __('catalog.book.in_premium') }}</span>
                         @else
@@ -263,7 +265,18 @@
                                 {{ __('catalog.cta.gift_book') }}
                             </a>
                         @endif
+
+                        {{-- DRM-Free Direct EPUB Download for Free / Public-Domain Books --}}
+                        @if ($book->is_free || $book->is_public_domain)
+                            <a href="{{ route('books.download_free', ['slug' => $book->slug]) }}" data-action="download-drm-free" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-sm font-semibold transition">
+                                {{ __('drm.drm_free_download_btn') }}
+                            </a>
+                        @endif
                     </div>
+
+                    @if ($book->is_free || $book->is_public_domain)
+                        <p class="text-xs text-brand-deep font-medium">{{ __('drm.drm_free_notice') }}</p>
+                    @endif
 
                     @if ($cta['show_register_prompt'])
                         <p class="text-xs text-navy/75">{{ __('catalog.cta.guest_note') }}</p>

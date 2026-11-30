@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AccountDeviceController;
+use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
 use App\Http\Controllers\BillingWebController;
@@ -106,7 +108,19 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::post('/subscription/cancel', [BillingWebController::class, 'cancelSubscription'])
         ->middleware('throttle:payments')
         ->name('subscription.cancel');
+
+    // User Device Management Screen (max 3 active devices)
+    Route::get('/account/devices', [AccountDeviceController::class, 'index'])
+        ->name('account.devices.index');
+
+    Route::delete('/account/devices/{device}', [AccountDeviceController::class, 'destroy'])
+        ->name('account.devices.destroy');
 });
+
+// Direct DRM-free EPUB download for free / public-domain books (no watermark, clearly labeled)
+Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])
+    ->middleware('throttle:downloads')
+    ->name('books.download_free');
 
 // Web Reader (noindex + strict CSP; blocked in robots.txt; streams sample or entitled chapters)
 Route::get('/reader/{slug}', [ReaderWebController::class, 'show'])
