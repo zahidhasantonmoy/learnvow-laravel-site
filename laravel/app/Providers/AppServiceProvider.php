@@ -2,12 +2,33 @@
 
 namespace App\Providers;
 
+use App\Models\Author;
+use App\Models\AuthorPayout;
+use App\Models\Book;
+use App\Models\Device;
+use App\Models\Payment;
+use App\Models\PrintOrder;
+use App\Models\Report;
+use App\Models\Review;
 use App\Models\User;
+use App\Policies\AuthorPayoutPolicy;
+use App\Policies\AuthorPolicy;
+use App\Policies\BookPolicy;
+use App\Policies\DevicePolicy;
+use App\Policies\PaymentPolicy;
+use App\Policies\PrintOrderPolicy;
+use App\Policies\ReportPolicy;
+use App\Policies\ReviewPolicy;
+use App\Policies\RolePolicy;
+use App\Policies\UserPolicy;
+use App\Support\PhoneNormalizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Models\Role;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,18 +39,73 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(Book::class, BookPolicy::class);
+        Gate::policy(Author::class, AuthorPolicy::class);
+        Gate::policy(Payment::class, PaymentPolicy::class);
+        Gate::policy(AuthorPayout::class, AuthorPayoutPolicy::class);
+        Gate::policy(PrintOrder::class, PrintOrderPolicy::class);
+        Gate::policy(Report::class, ReportPolicy::class);
+        Gate::policy(Review::class, ReviewPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Device::class, DevicePolicy::class);
+        Gate::policy(Role::class, RolePolicy::class);
+
+        // Super Admin has full access, except invariants checked inside policies (e.g. buying own book, deleting sole super-admin).
         Gate::before(function (User $user, string $ability): ?bool {
-            return $user->hasRole('super-admin') ? true : null;
+            if (! $user->isSuperAdmin() || $user->isBlocked()) {
+                return null;
+            }
+
+            if (in_array($ability, ['buy', 'delete', 'suspendOrBan'], true)) {
+                return null;
+            }
+
+            return true;
         });
 
-        RateLimiter::for('auth', function (Request $request): Limit {
-            return Limit::perMinute(10)->by($request->ip());
+        // Platform-wide Gates strictly aligned with docs/03-roles-and-permissions.md
+        Gate::define('settings.manage', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
+        Gate::define('pricing.manage', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
+        Gate::define('roles.manage', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
+        Gate::define('payouts.approve', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
+        Gate::define('payments.verify-manual', fn (User $user): bool => ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin']));
+        Gate::define('support.reply', fn (User $user): bool => ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin', 'support']));
+
+        // Rate limit ALL auth endpoints (per phone/email AND per IP).
+        RateLimiter::for('auth', function (Request $request): array {
+            $identifier = mb_strtolower(trim((string) ($request->input('phone') ?: $request->input('email') ?: 'anon')));
+
+            return [
+                Limit::perMinute(10)->by('auth-ip:'.$request->ip()),
+                Limit::perMinute(5)->by('auth-id:'.$identifier),
+            ];
         });
 
         RateLimiter::for('otp', function (Request $request): array {
+            $rawPhone = (string) $request->input('phone', 'unknown');
+            try {
+                $phoneKey = PhoneNormalizer::normalize($rawPhone);
+            } catch (Throwable) {
+                $phoneKey = preg_replace('/\s+/', '', $rawPhone) ?: 'unknown';
+            }
+
             return [
-                Limit::perMinute(3)->by('otp-phone:'.$request->input('phone', 'unknown')),
+                Limit::perMinute(3)->by('otp-phone:'.$phoneKey),
                 Limit::perMinute(10)->by('otp-ip:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('otp-verify', function (Request $request): array {
+            $rawPhone = (string) $request->input('phone', 'unknown');
+            try {
+                $phoneKey = PhoneNormalizer::normalize($rawPhone);
+            } catch (Throwable) {
+                $phoneKey = preg_replace('/\s+/', '', $rawPhone) ?: 'unknown';
+            }
+
+            return [
+                Limit::perMinute(5)->by('otp-verify-phone:'.$phoneKey),
+                Limit::perMinute(15)->by('otp-verify-ip:'.$request->ip()),
             ];
         });
 

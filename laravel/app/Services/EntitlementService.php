@@ -87,25 +87,43 @@ class EntitlementService
 
     public function userCanAccessBook(User $user, Book $book): bool
     {
+        if ($user->status === 'banned') {
+            return false;
+        }
+
         if ($book->is_free) {
             return true;
         }
 
-        $hasEntitlement = UserBook::query()
+        $ownedOrGift = UserBook::query()
             ->where('user_id', $user->id)
             ->where('book_id', $book->id)
+            ->whereIn('source', ['owned', 'gift', 'free'])
             ->active()
             ->exists();
 
-        if ($hasEntitlement) {
+        if ($ownedOrGift) {
             return true;
         }
 
-        if ($book->is_subscription_included) {
-            $activeSub = $user->activeSubscription()->first();
-            if ($activeSub !== null && $activeSub->isCurrentlyActive()) {
-                return true;
-            }
+        // Banned or suspended accounts are blocked from Premium access.
+        if ($user->isBlocked()) {
+            return false;
+        }
+
+        $hasSubscriptionRow = UserBook::query()
+            ->where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->where('source', 'subscription')
+            ->active()
+            ->exists();
+
+        if ($hasSubscriptionRow) {
+            return true;
+        }
+
+        if ($book->is_subscription_included && $user->canUsePremium()) {
+            return true;
         }
 
         return false;

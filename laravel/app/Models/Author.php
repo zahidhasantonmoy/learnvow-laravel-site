@@ -35,8 +35,11 @@ class Author extends Model
         'bank_name',
         'bank_branch',
         'bank_routing_number',
+        'id_document_disk',
+        'id_document_path',
         'approved_by',
         'approved_at',
+        'rejection_reason',
     ];
 
     /**
@@ -52,6 +55,7 @@ class Author extends Model
         'bank_name',
         'bank_branch',
         'bank_routing_number',
+        'id_document_path',
     ];
 
     /**

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\DeviceLimitExceededException;
+use App\Models\AuditLog;
+use App\Models\Device;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class DeviceService
+{
+    /**
+     * Register or touch a device fingerprint for a user, enforcing max 3 active devices.
+     */
+    public function registerOrTouch(
+        User $user,
+        string $deviceId,
+        ?string $deviceName = null,
+        string $platform = 'web',
+        ?string $userAgent = null,
+    ): Device {
+        $deviceId = trim($deviceId);
+
+        return DB::transaction(function () use ($user, $deviceId, $deviceName, $platform, $userAgent): Device {
+            $existing = Device::query()
+                ->where('user_id', $user->id)
+                ->where('device_id', $deviceId)
+                ->first();
+
+            if ($existing !== null && $existing->revoked_at === null) {
+                $existing->update([
+                    'device_name' => $deviceName ?: $existing->device_name,
+                    'platform' => $platform,
+                    'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : $existing->user_agent,
+                    'last_seen_at' => now(),
+                ]);
+
+                return $existing;
+            }
+
+            $activeCount = Device::query()
+                ->where('user_id', $user->id)
+                ->whereNull('revoked_at')
+                ->count();
+
+            if ($activeCount >= Device::MAX_ACTIVE_DEVICES) {
+                throw new DeviceLimitExceededException();
+            }
+
+            if ($existing !== null) {
+                $existing->update([
+                    'device_name' => $deviceName ?: $existing->device_name,
+                    'platform' => $platform,
+                    'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : $existing->user_agent,
+                    'last_seen_at' => now(),
+                    'revoked_at' => null,
+                ]);
+
+                return $existing;
+            }
+
+            return Device::query()->create([
+                'user_id' => $user->id,
+                'device_id' => $deviceId,
+                'device_name' => $deviceName ?: ucfirst($platform).' Device',
+                'platform' => $platform,
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+                'last_seen_at' => now(),
+            ]);
+        });
+    }
+
+    public function revoke(Device $device, User $actor, ?string $ip = null, ?string $userAgent = null): Device
+    {
+        return DB::transaction(function () use ($device, $actor, $ip, $userAgent): Device {
+            $before = ['revoked_at' => $device->revoked_at?->toIso8601String()];
+
+            $device->update(['revoked_at' => now()]);
+
+            // Revoke any Sanctum Bearer tokens bound to this device fingerprint.
+            $device->user->tokens()
+                ->where('name', 'device:'.$device->device_id)
+                ->delete();
+
+            AuditLog::query()->create([
+                'actor_id' => $actor->id,
+                'action' => 'device.revoked',
+                'subject_type' => Device::class,
+                'subject_id' => $device->id,
+                'before' => $before,
+                'after' => [
+                    'user_id' => $device->user_id,
+                    'device_id' => $device->device_id,
+                    'revoked_at' => $device->revoked_at?->toIso8601String(),
+                ],
+                'ip_address' => $ip,
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+                'created_at' => now(),
+            ]);
+
+            return $device->fresh();
+        });
+    }
+}

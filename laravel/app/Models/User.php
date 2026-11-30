@@ -18,12 +18,27 @@ class User extends Authenticatable implements FilamentUser
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
+    public const ACCOUNT_STATUSES = [
+        'active',
+        'trial',
+        'expired',
+        'suspended',
+        'banned',
+        'pending-approval',
+    ];
+
+    public const BLOCKED_STATUSES = [
+        'suspended',
+        'banned',
+    ];
+
     /**
      * @var list<string>
      */
     protected $fillable = [
         'name',
         'email',
+        'google_id',
         'phone',
         'password',
         'locale',
@@ -67,6 +82,29 @@ class User extends Authenticatable implements FilamentUser
     public function isSuperAdmin(): bool
     {
         return $this->hasRole('super-admin');
+    }
+
+    public function isBlocked(): bool
+    {
+        return in_array($this->status, self::BLOCKED_STATUSES, true);
+    }
+
+    public function canUsePremium(): bool
+    {
+        if ($this->isBlocked()) {
+            return false;
+        }
+
+        $subscription = $this->activeSubscription()->first();
+
+        return $subscription !== null && $subscription->isCurrentlyActive();
+    }
+
+    public function isApprovedAuthor(): bool
+    {
+        return ! $this->isBlocked()
+            && $this->hasRole('author')
+            && $this->author?->status === 'approved';
     }
 
     public function author(): HasOne

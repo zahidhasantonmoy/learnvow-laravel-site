@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Exceptions\AccountBlockedException;
+use App\Exceptions\DeviceLimitExceededException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\EmailLoginRequest;
+use App\Http\Requests\Auth\RequestOtpRequest;
+use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Services\AuthService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Laravel\Socialite\Facades\Socialite;
+use Throwable;
+
+class WebAuthController extends Controller
+{
+    public function __construct(
+        private readonly AuthService $auth,
+    ) {}
+
+    public function showLogin(): View
+    {
+        return view('auth.login');
+    }
+
+    public function requestOtp(RequestOtpRequest $request): RedirectResponse
+    {
+        try {
+            $otp = $this->auth->requestOtp(
+                rawPhone: $request->validated('phone'),
+                ipAddress: $request->ip(),
+            );
+        } catch (AccountBlockedException $e) {
+            return back()->withErrors(['phone' => $e->getMessage()])->withInput();
+        }
+
+        return redirect()
+            ->route('login')
+            ->with('otp_phone', $otp->phone)
+            ->with('status', __('auth.otp_sent'));
+    }
+
+    public function verifyOtp(VerifyOtpRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $deviceId = $this->resolveWebDeviceId($request, $data['device_id'] ?? null);
+
+        try {
+            $result = $this->auth->verifyOtp(
+                rawPhone: $data['phone'],
+                code: $data['code'],
+                deviceId: $deviceId,
+                deviceName: $data['device_name'] ?? 'Web Browser',
+                platform: 'web',
+                userAgent: $request->userAgent(),
+                name: $data['name'] ?? null,
+            );
+        } catch (AccountBlockedException|DeviceLimitExceededException $e) {
+            return back()->withErrors(['phone' => $e->getMessage()])->withInput();
+        }
+
+        Auth::guard('web')->login($result['user'], true);
+        $request->session()->regenerate();
+        Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
+
+        return redirect()->intended(route('home'));
+    }
+
+    public function loginWithEmail(EmailLoginRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $deviceId = $this->resolveWebDeviceId($request, $data['device_id'] ?? null);
+
+        try {
+            $result = $this->auth->loginWithEmail(
+                email: $data['email'],
+                password: $data['password'],
+                deviceId: $deviceId,
+                deviceName: $data['device_name'] ?? 'Web Browser',
+                platform: 'web',
+                userAgent: $request->userAgent(),
+            );
+        } catch (AccountBlockedException|DeviceLimitExceededException $e) {
+            return back()->withErrors(['email' => $e->getMessage()])->withInput();
+        }
+
+        Auth::guard('web')->login($result['user'], true);
+        $request->session()->regenerate();
+        Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
+
+        return redirect()->intended(route('home'));
+    }
+
+    public function redirectToGoogle(): RedirectResponse
+    {
+        return Socialite::driver('google')->redirect();
+    }
+
+    public function handleGoogleCallback(Request $request): RedirectResponse
+    {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+        } catch (Throwable) {
+            return redirect()->route('login')->withErrors(['google' => __('auth.google_unavailable')]);
+        }
+
+        $email = $googleUser->getEmail();
+        if (! is_string($email) || $email === '') {
+            return redirect()->route('login')->withErrors(['google' => __('auth.google_unavailable')]);
+        }
+
+        $deviceId = $this->resolveWebDeviceId($request, null);
+
+        try {
+            $result = $this->auth->loginOrRegisterWithGoogle(
+                googleId: (string) $googleUser->getId(),
+                email: $email,
+                name: (string) ($googleUser->getName() ?: $googleUser->getNickname() ?: 'LearnVow Reader'),
+                deviceId: $deviceId,
+                deviceName: 'Web Browser (Google)',
+                platform: 'web',
+                userAgent: $request->userAgent(),
+            );
+        } catch (AccountBlockedException|DeviceLimitExceededException $e) {
+            return redirect()->route('login')->withErrors(['google' => $e->getMessage()]);
+        }
+
+        Auth::guard('web')->login($result['user'], true);
+        $request->session()->regenerate();
+        Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
+
+        return redirect()->intended(route('home'));
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home');
+    }
+
+    private function resolveWebDeviceId(Request $request, ?string $provided): string
+    {
+        if (is_string($provided) && trim($provided) !== '') {
+            return trim($provided);
+        }
+
+        $cookieDeviceId = $request->cookie('learnvow_device_id');
+        if (is_string($cookieDeviceId) && trim($cookieDeviceId) !== '') {
+            return trim($cookieDeviceId);
+        }
+
+        return 'web-'.Str::uuid()->toString();
+    }
+}

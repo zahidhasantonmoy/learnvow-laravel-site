@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePremiumAccess;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -17,10 +19,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecurityHeaders::class,
             SetLocale::class,
+            EnsureAccountIsActive::class,
+        ]);
+
+        $middleware->api(append: [
+            EnsureAccountIsActive::class,
         ]);
 
         $middleware->alias([
             'set-locale' => SetLocale::class,
+            'account.active' => EnsureAccountIsActive::class,
+            'premium.active' => EnsurePremiumAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
