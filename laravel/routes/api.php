@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AuthorApplicationController;
+use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DictionaryController;
+use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +48,11 @@ Route::prefix('v1')->group(function (): void {
 
     Route::get('/dictionary', [DictionaryController::class, 'lookup'])
         ->name('api.v1.dictionary.lookup');
+
+    // Signature-verified Payment Gateway Webhook (SSLCommerz Phase 2 stub)
+    Route::post('/webhooks/payments/{driver}', [PaymentWebhookController::class, 'handle'])
+        ->middleware('throttle:payments')
+        ->name('api.v1.webhooks.payments');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/otp', [AuthController::class, 'requestOtp'])
@@ -123,5 +130,51 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('/notes', [ReaderSyncController::class, 'notes'])
             ->name('api.v1.notes.index');
+
+        // Money Flow API: Checkout, Manual TrxID, Account Balance, Gifts, Premium Subscriptions & Invoices
+        Route::post('/orders', [BillingController::class, 'createOrder'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.orders.store');
+
+        Route::post('/payments/manual', [BillingController::class, 'submitManualPayment'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.payments.manual');
+
+        Route::post('/orders/{order}/pay-wallet', [BillingController::class, 'payWithWallet'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.orders.pay-wallet');
+
+        Route::get('/orders/{order}/invoice', [BillingController::class, 'invoice'])
+            ->name('api.v1.orders.invoice');
+
+        Route::post('/books/{slug}/gift', [BillingController::class, 'giftBook'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.books.gift');
+
+        Route::post('/gifts/redeem', [BillingController::class, 'redeemGift'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.gifts.redeem');
+
+        Route::get('/wallet', [BillingController::class, 'wallet'])
+            ->name('api.v1.wallet.show');
+
+        Route::post('/wallet/topup', [BillingController::class, 'walletTopup'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.wallet.topup');
+
+        Route::get('/subscriptions', [BillingController::class, 'subscriptionStatus'])
+            ->name('api.v1.subscriptions.index');
+
+        Route::post('/subscriptions', [BillingController::class, 'createSubscription'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.subscriptions.store');
+
+        Route::patch('/subscriptions/auto-renew', [BillingController::class, 'toggleAutoRenew'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.subscriptions.auto_renew');
+
+        Route::post('/subscriptions/cancel', [BillingController::class, 'cancelSubscription'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.subscriptions.cancel');
     });
 });

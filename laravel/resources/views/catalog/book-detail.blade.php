@@ -234,7 +234,7 @@
                                 {{ __('catalog.cta.read_own') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'buy')
-                            <a href="#sample-preview" data-action="buy-book" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                            <a href="{{ route('checkout.book', ['slug' => $book->slug]) }}" data-action="buy-book" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.buy_now', ['price' => $priceLabel]) }}
                             </a>
                         @else
@@ -245,21 +245,21 @@
 
                         {{-- Secondary Buy-to-Own for Premium Readers --}}
                         @if ($cta['mode'] === 'premium_read' && $cta['show_buy'])
-                            <a href="#sample-preview" data-action="buy-to-own" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-sm font-semibold transition">
+                            <a href="{{ route('checkout.book', ['slug' => $book->slug]) }}" data-action="buy-to-own" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-sm font-semibold transition">
                                 {{ __('catalog.cta.buy_to_own', ['price' => $priceLabel]) }}
                             </a>
                         @endif
 
                         {{-- Premium Trial CTA when user does not have Premium --}}
                         @if ($cta['show_premium_cta'])
-                            <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" data-action="start-premium" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-brand-soft/60 hover:bg-brand-soft text-sm font-semibold transition">
+                            <a href="{{ auth()->check() ? route('subscription.show') : route('login') }}" data-action="start-premium" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-brand-soft/60 hover:bg-brand-soft text-sm font-semibold transition">
                                 {{ __('catalog.cta.start_premium') }}
                             </a>
                         @endif
 
                         {{-- Gift CTA --}}
                         @if ($cta['show_gift'])
-                            <a href="{{ auth()->check() ? '#sample-preview' : route('login') }}" data-action="gift-book" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper-alt hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                            <a href="{{ auth()->check() ? route('checkout.book', ['slug' => $book->slug, 'mode' => 'gift']) : route('login') }}" data-action="gift-book" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper-alt hover:bg-surface-muted text-sm font-semibold text-navy transition">
                                 {{ __('catalog.cta.gift_book') }}
                             </a>
                         @endif

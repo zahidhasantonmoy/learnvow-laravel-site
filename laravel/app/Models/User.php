@@ -130,7 +130,7 @@ class User extends Authenticatable implements FilamentUser
     public function activeSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)
-            ->whereIn('status', ['trial', 'active', 'grace'])
+            ->whereIn('status', ['trial', 'active', 'grace', 'cancelled'])
             ->latestOfMany('ends_at');
     }
 

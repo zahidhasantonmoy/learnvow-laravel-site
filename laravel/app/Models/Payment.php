@@ -28,7 +28,11 @@ class Payment extends Model
         'status',
         'verified_by',
         'verified_at',
+        'verification_note',
         'rejection_reason',
+        'duplicate_trx_flagged',
+        'duplicate_attempts_count',
+        'amount_mismatch',
         'meta',
     ];
 
@@ -41,8 +45,16 @@ class Payment extends Model
             'amount_poisha' => 'integer',
             'fee_poisha' => 'integer',
             'verified_at' => 'datetime',
+            'duplicate_trx_flagged' => 'boolean',
+            'duplicate_attempts_count' => 'integer',
+            'amount_mismatch' => 'boolean',
             'meta' => 'array',
         ];
+    }
+
+    public function isPendingVerification(): bool
+    {
+        return in_array($this->status, ['submitted', 'pending'], true);
     }
 
     public function order(): BelongsTo

@@ -6,6 +6,7 @@ use App\Models\Author;
 use App\Models\AuthorPayout;
 use App\Models\Book;
 use App\Models\Device;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PrintOrder;
 use App\Models\Report;
@@ -15,6 +16,7 @@ use App\Policies\AuthorPayoutPolicy;
 use App\Policies\AuthorPolicy;
 use App\Policies\BookPolicy;
 use App\Policies\DevicePolicy;
+use App\Policies\OrderPolicy;
 use App\Policies\PaymentPolicy;
 use App\Policies\PrintOrderPolicy;
 use App\Policies\ReportPolicy;
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Book::class, BookPolicy::class);
         Gate::policy(Author::class, AuthorPolicy::class);
+        Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(Payment::class, PaymentPolicy::class);
         Gate::policy(AuthorPayout::class, AuthorPayoutPolicy::class);
         Gate::policy(PrintOrder::class, PrintOrderPolicy::class);

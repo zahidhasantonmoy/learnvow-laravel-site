@@ -41,9 +41,18 @@ class EntitlementService
             return null;
         }
 
-        $isGift = $order->type === 'gift' && $order->recipient_user_id !== null;
-        $targetUserId = $isGift ? $order->recipient_user_id : $order->user_id;
-        $source = $isGift ? 'gift' : 'owned';
+        if ($order->type === 'gift') {
+            if ($order->recipient_user_id === null) {
+                // Unlinked gift orders activate via GiftCode redemption — never grant the book to the sender.
+                return null;
+            }
+
+            $targetUserId = $order->recipient_user_id;
+            $source = 'gift';
+        } else {
+            $targetUserId = $order->user_id;
+            $source = 'owned';
+        }
 
         return UserBook::query()->updateOrCreate(
             [
@@ -53,7 +62,7 @@ class EntitlementService
             ],
             [
                 'order_id' => $order->id,
-                'granted_by_user_id' => $isGift ? $order->user_id : null,
+                'granted_by_user_id' => $source === 'gift' ? $order->user_id : null,
                 'granted_at' => $order->paid_at ?? now(),
                 'expires_at' => null,
                 'revoked_at' => null,

@@ -149,9 +149,12 @@
 
                     {{-- Auth Actions --}}
                     @auth
-                        <span class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-brand-soft text-brand-deep text-xs font-semibold">
-                            {{ auth()->user()->name }}
-                        </span>
+                        <a href="{{ route('wallet.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-brand-deep transition">
+                            {{ __('billing.account_balance_label') }}
+                        </a>
+                        <a href="{{ route('subscription.show') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl bg-brand-soft text-brand-deep text-xs font-semibold hover:opacity-90 transition">
+                            Premium
+                        </a>
                         <form method="POST" action="{{ route('logout') }}" class="hidden sm:inline-flex">
                             @csrf
                             <button type="submit" class="min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-medium text-navy transition cursor-pointer">
@@ -204,6 +207,8 @@
                 <a href="{{ url($localePrefix . '/books?filter=free') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.free_books') }}</a>
                 <a href="{{ route('author.apply') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
                 @auth
+                    <a href="{{ route('wallet.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('billing.account_balance_label') }}</a>
+                    <a href="{{ route('subscription.show') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">LearnVow Premium</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-semibold">Log out ({{ auth()->user()->name }})</button>

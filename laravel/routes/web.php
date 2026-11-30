@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
+use App\Http\Controllers\BillingWebController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ReaderWebController;
@@ -58,6 +59,53 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::get('/reader/{slug}/notebook', [ReaderWebController::class, 'notebook'])
         ->middleware('reader.headers')
         ->name('reader.notebook');
+
+    // Checkout, Account Balance ("অ্যাকাউন্ট ব্যালেন্স"), Gift Redemption, Invoices & LearnVow Premium (noindex)
+    Route::get('/checkout/books/{slug}', [BillingWebController::class, 'showBookCheckout'])
+        ->name('checkout.book');
+
+    Route::post('/checkout/books/{slug}', [BillingWebController::class, 'processBookCheckout'])
+        ->middleware('throttle:payments')
+        ->name('checkout.book.store');
+
+    Route::get('/orders/{order}', [BillingWebController::class, 'showOrder'])
+        ->name('orders.show');
+
+    Route::get('/orders/{order}/invoice', [BillingWebController::class, 'downloadInvoice'])
+        ->name('orders.invoice');
+
+    Route::get('/wallet', [BillingWebController::class, 'showWallet'])
+        ->name('wallet.index');
+
+    Route::post('/wallet/topup', [BillingWebController::class, 'submitWalletTopup'])
+        ->middleware('throttle:payments')
+        ->name('wallet.topup');
+
+    Route::get('/gifts/redeem', [BillingWebController::class, 'showRedeemGift'])
+        ->name('gifts.redeem');
+
+    Route::post('/gifts/redeem', [BillingWebController::class, 'redeemGift'])
+        ->middleware('throttle:payments')
+        ->name('gifts.redeem.store');
+
+    Route::get('/subscription', [BillingWebController::class, 'showSubscription'])
+        ->name('subscription.show');
+
+    Route::post('/subscription/trial', [BillingWebController::class, 'startTrial'])
+        ->middleware('throttle:payments')
+        ->name('subscription.trial');
+
+    Route::post('/subscription/renew', [BillingWebController::class, 'renewSubscription'])
+        ->middleware('throttle:payments')
+        ->name('subscription.renew');
+
+    Route::post('/subscription/auto-renew', [BillingWebController::class, 'updateAutoRenew'])
+        ->middleware('throttle:payments')
+        ->name('subscription.auto_renew');
+
+    Route::post('/subscription/cancel', [BillingWebController::class, 'cancelSubscription'])
+        ->middleware('throttle:payments')
+        ->name('subscription.cancel');
 });
 
 // Web Reader (noindex + strict CSP; blocked in robots.txt; streams sample or entitled chapters)

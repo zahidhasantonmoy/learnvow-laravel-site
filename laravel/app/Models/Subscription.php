@@ -46,8 +46,20 @@ class Subscription extends Model
 
     public function isCurrentlyActive(): bool
     {
-        return in_array($this->status, ['trial', 'active', 'grace'], true)
-            && ($this->ends_at === null || $this->ends_at->isFuture() || ($this->grace_ends_at !== null && $this->grace_ends_at->isFuture()));
+        if (in_array($this->status, ['trial', 'active'], true)) {
+            return $this->ends_at === null || $this->ends_at->isFuture();
+        }
+
+        if ($this->status === 'grace') {
+            return $this->grace_ends_at !== null && $this->grace_ends_at->isFuture();
+        }
+
+        // Cancelled subscriptions retain full Premium access until ends_at.
+        if ($this->status === 'cancelled') {
+            return $this->ends_at !== null && $this->ends_at->isFuture();
+        }
+
+        return false;
     }
 
     public function user(): BelongsTo

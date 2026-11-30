@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[ObservedBy(OrderObserver::class)]
 class Order extends Model
@@ -25,6 +26,7 @@ class Order extends Model
         'type',
         'recipient_user_id',
         'recipient_contact',
+        'gift_message',
         'coupon_id',
         'subtotal_poisha',
         'discount_poisha',
@@ -33,6 +35,8 @@ class Order extends Model
         'currency',
         'status',
         'paid_at',
+        'refunded_at',
+        'refund_reason',
         'notes',
     ];
 
@@ -47,6 +51,7 @@ class Order extends Model
             'fee_poisha' => 'integer',
             'total_poisha' => 'integer',
             'paid_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
     }
 
@@ -73,6 +78,16 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function latestPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->latestOfMany();
+    }
+
+    public function giftCode(): HasOne
+    {
+        return $this->hasOne(GiftCode::class);
     }
 
     public function userBooks(): HasMany
