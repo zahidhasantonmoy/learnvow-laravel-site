@@ -126,7 +126,7 @@ class BillingService
         }
 
         $subtotalPoisha = $book->effectivePricePoisha();
-        [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha);
+        [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha, $book);
         $grossPoisha = max(0, $subtotalPoisha - $discountPoisha);
         $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
         $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
@@ -1615,7 +1615,7 @@ class BillingService
     /**
      * @return array{0: ?Coupon, 1: int}
      */
-    private function resolveCouponDiscount(User $buyer, ?string $couponCode, int $subtotalPoisha): array
+    private function resolveCouponDiscount(User $buyer, ?string $couponCode, int $subtotalPoisha, ?Book $book = null): array
     {
         if ($couponCode === null || trim($couponCode) === '') {
             return [null, 0];
@@ -1627,6 +1627,12 @@ class BillingService
             ->first();
 
         if ($coupon === null) {
+            throw ValidationException::withMessages([
+                'coupon_code' => __('billing.errors.invalid_coupon'),
+            ]);
+        }
+
+        if ($coupon->book_id !== null && ($book === null || (int) $coupon->book_id !== (int) $book->id)) {
             throw ValidationException::withMessages([
                 'coupon_code' => __('billing.errors.invalid_coupon'),
             ]);

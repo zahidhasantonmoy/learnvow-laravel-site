@@ -2,26 +2,40 @@
 
 namespace App\Providers;
 
+use App\Models\AuditLog;
 use App\Models\Author;
 use App\Models\AuthorPayout;
+use App\Models\Banner;
 use App\Models\Book;
+use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Device;
 use App\Models\Order;
+use App\Models\Page;
 use App\Models\Payment;
+use App\Models\PlatformSetting;
 use App\Models\PrintOrder;
 use App\Models\Report;
 use App\Models\Review;
+use App\Models\SupportTicket;
 use App\Models\User;
+use App\Policies\AuditLogPolicy;
 use App\Policies\AuthorPayoutPolicy;
 use App\Policies\AuthorPolicy;
+use App\Policies\BannerPolicy;
 use App\Policies\BookPolicy;
+use App\Policies\CategoryPolicy;
+use App\Policies\CouponPolicy;
 use App\Policies\DevicePolicy;
 use App\Policies\OrderPolicy;
+use App\Policies\PagePolicy;
 use App\Policies\PaymentPolicy;
+use App\Policies\PlatformSettingPolicy;
 use App\Policies\PrintOrderPolicy;
 use App\Policies\ReportPolicy;
 use App\Policies\ReviewPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\SupportTicketPolicy;
 use App\Policies\UserPolicy;
 use App\Support\PhoneNormalizer;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -52,6 +66,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Device::class, DevicePolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Coupon::class, CouponPolicy::class);
+        Gate::policy(Category::class, CategoryPolicy::class);
+        Gate::policy(Banner::class, BannerPolicy::class);
+        Gate::policy(Page::class, PagePolicy::class);
+        Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
+        Gate::policy(AuditLog::class, AuditLogPolicy::class);
+        Gate::policy(PlatformSetting::class, PlatformSettingPolicy::class);
 
         // Super Admin has full access, except invariants checked inside policies (e.g. buying own book, deleting sole super-admin).
         Gate::before(function (User $user, string $ability): ?bool {
@@ -71,6 +92,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('pricing.manage', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
         Gate::define('roles.manage', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
         Gate::define('payouts.approve', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
+        Gate::define('finance.export', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
         Gate::define('payments.verify-manual', fn (User $user): bool => ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin']));
         Gate::define('support.reply', fn (User $user): bool => ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin', 'support']));
 

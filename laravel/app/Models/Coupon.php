@@ -21,6 +21,7 @@ class Coupon extends Model
         'description',
         'type',
         'value',
+        'book_id',
         'min_order_poisha',
         'max_discount_poisha',
         'usage_limit',
@@ -48,6 +49,11 @@ class Coupon extends Model
             'expires_at' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function book(): BelongsTo
+    {
+        return $this->belongsTo(Book::class);
     }
 
     public function creator(): BelongsTo

@@ -6,6 +6,7 @@ use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\User;
+use App\Services\AdminOperationsService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -142,21 +143,55 @@ class UserResource extends Resource
                     ->visible(fn (User $record): bool => ! $record->isSuperAdmin() && $record->status !== 'suspended')
                     ->authorize(fn (User $record): bool => auth()->user()?->can('suspendOrBan', $record) ?? false)
                     ->requiresConfirmation()
-                    ->action(fn (User $record) => $record->update(['status' => 'suspended'])),
+                    ->action(function (User $record): void {
+                        $before = ['status' => $record->status];
+                        $record->update(['status' => 'suspended']);
+                        app(AdminOperationsService::class)->recordAudit(
+                            action: 'user.suspended',
+                            subject: $record,
+                            actor: auth()->user(),
+                            before: $before,
+                            after: ['status' => 'suspended'],
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
                 Action::make('ban')
                     ->color('danger')
                     ->visible(fn (User $record): bool => ! $record->isSuperAdmin() && $record->status !== 'banned')
                     ->authorize(fn (User $record): bool => auth()->user()?->can('suspendOrBan', $record) ?? false)
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
+                        $before = ['status' => $record->status];
                         $record->update(['status' => 'banned']);
                         $record->tokens()->delete();
+                        app(AdminOperationsService::class)->recordAudit(
+                            action: 'user.banned',
+                            subject: $record,
+                            actor: auth()->user(),
+                            before: $before,
+                            after: ['status' => 'banned'],
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
                     }),
                 Action::make('activate')
                     ->color('success')
                     ->visible(fn (User $record): bool => $record->isBlocked())
                     ->authorize(fn (User $record): bool => auth()->user()?->can('suspendOrBan', $record) ?? false)
-                    ->action(fn (User $record) => $record->update(['status' => 'active'])),
+                    ->action(function (User $record): void {
+                        $before = ['status' => $record->status];
+                        $record->update(['status' => 'active']);
+                        app(AdminOperationsService::class)->recordAudit(
+                            action: 'user.activated',
+                            subject: $record,
+                            actor: auth()->user(),
+                            before: $before,
+                            after: ['status' => 'active'],
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
             ]);
     }
 

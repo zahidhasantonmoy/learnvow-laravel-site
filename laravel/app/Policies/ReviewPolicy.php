@@ -7,6 +7,16 @@ use App\Models\User;
 
 class ReviewPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin', 'support']);
+    }
+
+    public function view(User $user, Review $review): bool
+    {
+        return $this->viewAny($user);
+    }
+
     public function moderate(User $user, Review $review): bool
     {
         return ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin', 'support']);

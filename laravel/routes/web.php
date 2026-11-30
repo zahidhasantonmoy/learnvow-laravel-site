@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountDeviceController;
+use App\Http\Controllers\AdminFinanceExportController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
@@ -160,6 +161,17 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
             Route::post('/promotions/{promotion}/cancel', [AuthorStudioWebController::class, 'cancelPromotion'])
                 ->name('author.promotions.cancel');
+        });
+
+    // Super Admin ONLY finance Excel exports (enforced via Gate::authorize('finance.export'))
+    Route::prefix('admin/exports')
+        ->middleware('throttle:payments')
+        ->group(function (): void {
+            Route::get('/orders', [AdminFinanceExportController::class, 'orders'])
+                ->name('admin.exports.orders');
+
+            Route::get('/payouts', [AdminFinanceExportController::class, 'payouts'])
+                ->name('admin.exports.payouts');
         });
 });
 

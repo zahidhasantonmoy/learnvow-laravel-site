@@ -1,0 +1,586 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AuditLog;
+use App\Models\Book;
+use App\Models\PlatformSetting;
+use App\Models\PrintOrder;
+use App\Models\Report;
+use App\Models\Review;
+use App\Models\SubscriptionPlan;
+use App\Models\SupportMessage;
+use App\Models\SupportTicket;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Authoritative service for Admin, Super Admin, Support, and Print Partner operational actions.
+ * Every state-changing action enforces Laravel Policies/Gates server-side and writes to audit_logs.
+ */
+class AdminOperationsService
+{
+    public const SETTING_GROUPS = [
+        'premium_monthly_poisha' => 'pricing',
+        'default_author_share_pct' => 'pricing',
+        'manual_fee_bps' => 'payments',
+        'trial_days' => 'pricing',
+        'grace_days' => 'pricing',
+        'min_payout_poisha' => 'payouts',
+        'bkash_number' => 'payments',
+        'nagad_number' => 'payments',
+    ];
+
+    /**
+     * Effective platform settings combining DB overrides with LearnVow config & SubscriptionPlan defaults.
+     *
+     * @return array<string, int|string>
+     */
+    public function currentSettings(): array
+    {
+        $stored = PlatformSetting::query()->pluck('value', 'key')->all();
+        $premiumPlan = SubscriptionPlan::query()->where('slug', 'learnvow-premium')->first();
+
+        return [
+            'premium_monthly_poisha' => (int) ($stored['premium_monthly_poisha']
+                ?? $premiumPlan?->price_poisha
+                ?? config('learnvow.money.premium_monthly_poisha', 9900)),
+            'default_author_share_pct' => (int) ($stored['default_author_share_pct']
+                ?? config('learnvow.money.author_share_pct', 80)),
+            'manual_fee_bps' => (int) ($stored['manual_fee_bps']
+                ?? config('learnvow.payments.fee_bps.manual', 0)),
+            'trial_days' => (int) ($stored['trial_days']
+                ?? $premiumPlan?->trial_days
+                ?? config('learnvow.money.trial_days', 7)),
+            'grace_days' => (int) ($stored['grace_days']
+                ?? config('learnvow.money.grace_days', 3)),
+            'min_payout_poisha' => (int) ($stored['min_payout_poisha']
+                ?? config('learnvow.money.min_payout_poisha', 50000)),
+            'bkash_number' => (string) ($stored['bkash_number']
+                ?? config('learnvow.payments.manual_accounts.bkash.number', '01700-000000')),
+            'nagad_number' => (string) ($stored['nagad_number']
+                ?? config('learnvow.payments.manual_accounts.nagad.number', '01700-000000')),
+        ];
+    }
+
+    /**
+     * Super Admin ONLY: update platform settings, pricing, and default revenue share.
+     * Syncs subscription_plans and writes a full before/after audit log entry.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, int|string>
+     */
+    public function updateSettings(
+        User $actor,
+        array $input,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): array {
+        if (Gate::forUser($actor)->denies('settings.manage') || Gate::forUser($actor)->denies('pricing.manage')) {
+            throw new AuthorizationException('Only Super Admin may modify platform settings or prices.');
+        }
+
+        $before = $this->currentSettings();
+
+        $premiumPoisha = isset($input['premium_monthly_poisha']) ? (int) $input['premium_monthly_poisha'] : (int) $before['premium_monthly_poisha'];
+        $authorSharePct = isset($input['default_author_share_pct']) ? (int) $input['default_author_share_pct'] : (int) $before['default_author_share_pct'];
+        $manualFeeBps = isset($input['manual_fee_bps']) ? (int) $input['manual_fee_bps'] : (int) $before['manual_fee_bps'];
+        $trialDays = isset($input['trial_days']) ? (int) $input['trial_days'] : (int) $before['trial_days'];
+        $graceDays = isset($input['grace_days']) ? (int) $input['grace_days'] : (int) $before['grace_days'];
+        $minPayoutPoisha = isset($input['min_payout_poisha']) ? (int) $input['min_payout_poisha'] : (int) $before['min_payout_poisha'];
+        $bkashNumber = isset($input['bkash_number']) ? trim((string) $input['bkash_number']) : (string) $before['bkash_number'];
+        $nagadNumber = isset($input['nagad_number']) ? trim((string) $input['nagad_number']) : (string) $before['nagad_number'];
+
+        $errors = [];
+        if ($premiumPoisha < 100) {
+            $errors['premium_monthly_poisha'] = 'Subscription price must be at least 100 poisha (৳1).';
+        }
+        if ($authorSharePct < 1 || $authorSharePct > 100) {
+            $errors['default_author_share_pct'] = 'Author revenue share must be between 1% and 100%.';
+        }
+        if ($manualFeeBps < 0 || $manualFeeBps > 5000) {
+            $errors['manual_fee_bps'] = 'Manual payment fee must be between 0 and 5000 basis points.';
+        }
+        if ($trialDays < 0 || $trialDays > 90) {
+            $errors['trial_days'] = 'Trial days must be between 0 and 90.';
+        }
+        if ($graceDays < 0 || $graceDays > 30) {
+            $errors['grace_days'] = 'Grace days must be between 0 and 30.';
+        }
+        if ($minPayoutPoisha < 1000) {
+            $errors['min_payout_poisha'] = 'Minimum payout threshold must be at least 1000 poisha (৳10).';
+        }
+        if ($bkashNumber === '' || $nagadNumber === '') {
+            $errors['bkash_number'] = 'Merchant payment numbers are required.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $after = [
+            'premium_monthly_poisha' => $premiumPoisha,
+            'default_author_share_pct' => $authorSharePct,
+            'manual_fee_bps' => $manualFeeBps,
+            'trial_days' => $trialDays,
+            'grace_days' => $graceDays,
+            'min_payout_poisha' => $minPayoutPoisha,
+            'bkash_number' => $bkashNumber,
+            'nagad_number' => $nagadNumber,
+        ];
+
+        DB::transaction(function () use ($actor, $before, $after, $ip, $userAgent): void {
+            $firstSetting = null;
+
+            foreach ($after as $key => $value) {
+                $row = PlatformSetting::query()->updateOrCreate(
+                    ['key' => $key],
+                    [
+                        'value' => (string) $value,
+                        'group' => self::SETTING_GROUPS[$key] ?? 'general',
+                        'updated_by' => $actor->id,
+                    ]
+                );
+
+                $firstSetting ??= $row;
+            }
+
+            SubscriptionPlan::query()
+                ->where('slug', 'learnvow-premium')
+                ->update([
+                    'price_poisha' => $after['premium_monthly_poisha'],
+                    'trial_days' => $after['trial_days'],
+                ]);
+
+            $this->recordAudit(
+                action: 'settings.updated',
+                subject: $firstSetting,
+                actor: $actor,
+                before: $before,
+                after: $after,
+                ip: $ip,
+                userAgent: $userAgent,
+            );
+        });
+
+        return $after;
+    }
+
+    /**
+     * Hide or unhide a book pending moderation/takedown review (Admin, Super Admin, Support).
+     */
+    public function toggleBookVisibility(
+        Book $book,
+        User $actor,
+        bool $hide,
+        string $reason,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): Book {
+        if (Gate::forUser($actor)->denies('hideReported', $book)) {
+            throw new AuthorizationException('You are not authorized to hide or unhide books.');
+        }
+
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'A moderation reason is required.',
+            ]);
+        }
+
+        $before = ['status' => $book->status];
+        $newStatus = $hide ? 'taken_down' : 'published';
+
+        $book->forceFill([
+            'status' => $newStatus,
+            'rejection_reason' => $hide ? $cleanReason : null,
+        ])->save();
+
+        $this->recordAudit(
+            action: $hide ? 'book.hidden' : 'book.unhidden',
+            subject: $book,
+            actor: $actor,
+            before: $before,
+            after: [
+                'status' => $newStatus,
+                'reason' => $cleanReason,
+            ],
+            ip: $ip,
+            userAgent: $userAgent,
+        );
+
+        return $book->fresh();
+    }
+
+    /**
+     * Moderate a review (Admin, Super Admin, Support).
+     */
+    public function moderateReview(
+        Review $review,
+        User $actor,
+        string $status,
+        ?string $note = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): Review {
+        if (Gate::forUser($actor)->denies('moderate', $review)) {
+            throw new AuthorizationException('You are not authorized to moderate reviews.');
+        }
+
+        if (! in_array($status, ['published', 'hidden', 'removed'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'Invalid review moderation status.',
+            ]);
+        }
+
+        $before = ['status' => $review->status];
+        $review->forceFill(['status' => $status])->save();
+
+        $this->recordAudit(
+            action: 'review.moderated',
+            subject: $review,
+            actor: $actor,
+            before: $before,
+            after: [
+                'status' => $status,
+                'book_id' => $review->book_id,
+                'note' => $note !== null ? trim($note) : null,
+            ],
+            ip: $ip,
+            userAgent: $userAgent,
+        );
+
+        return $review->fresh();
+    }
+
+    /**
+     * Process a takedown/moderation report within the 48h SLA (Admin, Super Admin, Support).
+     * Supported actions: hide_book, unhide_book, hide_review, resolve, dismiss.
+     */
+    public function handleReport(
+        Report $report,
+        User $actor,
+        string $action,
+        string $notes,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): Report {
+        if (Gate::forUser($actor)->denies('review', $report)) {
+            throw new AuthorizationException('You are not authorized to review reports.');
+        }
+
+        $allowedActions = ['hide_book', 'unhide_book', 'hide_review', 'resolve', 'dismiss'];
+        if (! in_array($action, $allowedActions, true)) {
+            throw ValidationException::withMessages([
+                'action' => 'Unsupported report action.',
+            ]);
+        }
+
+        $cleanNotes = trim($notes);
+        if ($cleanNotes === '') {
+            throw ValidationException::withMessages([
+                'notes' => 'Resolution notes are mandatory.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($report, $actor, $action, $cleanNotes, $ip, $userAgent): Report {
+            $locked = Report::query()
+                ->whereKey($report->id)
+                ->with('reportable')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $before = [
+                'status' => $locked->status,
+                'reviewed_by' => $locked->reviewed_by,
+                'resolution_notes' => $locked->resolution_notes,
+            ];
+
+            $newReportStatus = match ($action) {
+                'hide_book', 'hide_review' => 'action_taken',
+                'unhide_book', 'resolve' => 'resolved',
+                'dismiss' => 'dismissed',
+            };
+
+            if ($action === 'hide_book' || $action === 'unhide_book') {
+                if (! $locked->reportable instanceof Book) {
+                    throw ValidationException::withMessages([
+                        'action' => 'This report does not target a book.',
+                    ]);
+                }
+
+                $this->toggleBookVisibility(
+                    book: $locked->reportable,
+                    actor: $actor,
+                    hide: $action === 'hide_book',
+                    reason: $cleanNotes,
+                    ip: $ip,
+                    userAgent: $userAgent,
+                );
+            } elseif ($action === 'hide_review') {
+                if (! $locked->reportable instanceof Review) {
+                    throw ValidationException::withMessages([
+                        'action' => 'This report does not target a review.',
+                    ]);
+                }
+
+                $this->moderateReview(
+                    review: $locked->reportable,
+                    actor: $actor,
+                    status: 'hidden',
+                    note: $cleanNotes,
+                    ip: $ip,
+                    userAgent: $userAgent,
+                );
+            }
+
+            $locked->forceFill([
+                'status' => $newReportStatus,
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+                'resolution_notes' => $cleanNotes,
+            ])->save();
+
+            $this->recordAudit(
+                action: "report.{$action}",
+                subject: $locked,
+                actor: $actor,
+                before: $before,
+                after: [
+                    'status' => $newReportStatus,
+                    'reportable_type' => $locked->reportable_type,
+                    'reportable_id' => $locked->reportable_id,
+                    'resolution_notes' => $cleanNotes,
+                    'within_sla' => $locked->sla_due_at !== null ? now()->lte($locked->sla_due_at) : null,
+                ],
+                ip: $ip,
+                userAgent: $userAgent,
+            );
+
+            return $locked->fresh(['reportable', 'reviewer']);
+        });
+    }
+
+    /**
+     * Reply to a customer support ticket (Admin, Super Admin, Support).
+     */
+    public function replyToSupportTicket(
+        SupportTicket $ticket,
+        User $actor,
+        string $body,
+        string $status = 'replied',
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): SupportMessage {
+        if (Gate::forUser($actor)->denies('reply', $ticket)) {
+            throw new AuthorizationException('You are not authorized to reply to support tickets.');
+        }
+
+        $cleanBody = trim($body);
+        if ($cleanBody === '') {
+            throw ValidationException::withMessages([
+                'body' => 'Reply message cannot be empty.',
+            ]);
+        }
+
+        if (! in_array($status, ['open', 'replied', 'resolved', 'closed'], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'Invalid ticket status.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($ticket, $actor, $cleanBody, $status, $ip, $userAgent): SupportMessage {
+            $locked = SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            $before = [
+                'status' => $locked->status,
+                'assigned_to' => $locked->assigned_to,
+            ];
+
+            $senderRole = $actor->isSuperAdmin()
+                ? 'super-admin'
+                : ($actor->hasRole('admin') ? 'admin' : 'support');
+
+            $message = SupportMessage::query()->create([
+                'support_ticket_id' => $locked->id,
+                'sender_id' => $actor->id,
+                'sender_role' => $senderRole,
+                'body' => $cleanBody,
+            ]);
+
+            $locked->forceFill([
+                'status' => $status,
+                'assigned_to' => $locked->assigned_to ?? $actor->id,
+                'last_replied_by' => $actor->id,
+                'last_replied_at' => now(),
+            ])->save();
+
+            $this->recordAudit(
+                action: 'support.replied',
+                subject: $locked,
+                actor: $actor,
+                before: $before,
+                after: [
+                    'status' => $status,
+                    'message_id' => $message->id,
+                    'assigned_to' => $locked->assigned_to,
+                ],
+                ip: $ip,
+                userAgent: $userAgent,
+            );
+
+            return $message->fresh(['sender', 'ticket']);
+        });
+    }
+
+    /**
+     * Assign a print order to an active Print Partner (Admin, Super Admin).
+     */
+    public function assignPrintPartner(
+        PrintOrder $printOrder,
+        User $actor,
+        int $partnerId,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): PrintOrder {
+        if (Gate::forUser($actor)->denies('assignPartner', $printOrder)) {
+            throw new AuthorizationException('Only Admin or Super Admin may assign print orders.');
+        }
+
+        $partner = User::query()->find($partnerId);
+        if ($partner === null || $partner->isBlocked() || ! $partner->hasRole('print-partner')) {
+            throw ValidationException::withMessages([
+                'assigned_partner_id' => 'Selected user must be an active Print Partner.',
+            ]);
+        }
+
+        $before = [
+            'assigned_partner_id' => $printOrder->assigned_partner_id,
+            'status' => $printOrder->status,
+        ];
+
+        $nextStatus = $printOrder->status === 'pending' ? 'received' : $printOrder->status;
+
+        $printOrder->forceFill([
+            'assigned_partner_id' => $partner->id,
+            'status' => $nextStatus,
+        ])->save();
+
+        $this->recordAudit(
+            action: 'print_order.assigned',
+            subject: $printOrder,
+            actor: $actor,
+            before: $before,
+            after: [
+                'assigned_partner_id' => $partner->id,
+                'status' => $nextStatus,
+            ],
+            ip: $ip,
+            userAgent: $userAgent,
+        );
+
+        return $printOrder->fresh(['assignedPartner', 'book', 'order']);
+    }
+
+    /**
+     * Update Print Order status pipeline: received -> printing -> shipped -> delivered (+ tracking notes).
+     * Print Partners may ONLY update their own assigned print orders (enforced by PrintOrderPolicy).
+     */
+    public function updatePrintOrderStatus(
+        PrintOrder $printOrder,
+        User $actor,
+        string $status,
+        ?string $trackingNumber = null,
+        ?string $courier = null,
+        ?string $trackingNotes = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): PrintOrder {
+        if (Gate::forUser($actor)->denies('updateStatus', $printOrder)) {
+            throw new AuthorizationException('You are not authorized to update this print order.');
+        }
+
+        $allowed = $actor->hasAnyRole(['admin', 'super-admin'])
+            ? array_merge(['pending'], PrintOrder::PIPELINE_STATUSES, ['cancelled'])
+            : PrintOrder::PIPELINE_STATUSES;
+
+        if (! in_array($status, $allowed, true)) {
+            throw ValidationException::withMessages([
+                'status' => 'Invalid print order status transition.',
+            ]);
+        }
+
+        $before = [
+            'status' => $printOrder->status,
+            'tracking_number' => $printOrder->tracking_number,
+            'courier' => $printOrder->courier,
+            'tracking_notes' => $printOrder->tracking_notes,
+        ];
+
+        $updates = [
+            'status' => $status,
+            'tracking_number' => $trackingNumber !== null ? trim($trackingNumber) : $printOrder->tracking_number,
+            'courier' => $courier !== null ? trim($courier) : $printOrder->courier,
+            'tracking_notes' => $trackingNotes !== null ? trim($trackingNotes) : $printOrder->tracking_notes,
+        ];
+
+        if ($status === 'shipped' && $printOrder->shipped_at === null) {
+            $updates['shipped_at'] = now();
+        }
+
+        if ($status === 'delivered' && $printOrder->delivered_at === null) {
+            $updates['shipped_at'] ??= $printOrder->shipped_at ?? now();
+            $updates['delivered_at'] = now();
+        }
+
+        $printOrder->forceFill($updates)->save();
+
+        $this->recordAudit(
+            action: 'print_order.status_updated',
+            subject: $printOrder,
+            actor: $actor,
+            before: $before,
+            after: [
+                'status' => $printOrder->status,
+                'tracking_number' => $printOrder->tracking_number,
+                'courier' => $printOrder->courier,
+                'tracking_notes' => $printOrder->tracking_notes,
+            ],
+            ip: $ip,
+            userAgent: $userAgent,
+        );
+
+        return $printOrder->fresh(['assignedPartner', 'book', 'order']);
+    }
+
+    /**
+     * Reusable audit trail writer for Filament CRUD/admin mutations.
+     *
+     * @param  array<string, mixed>|null  $before
+     * @param  array<string, mixed>  $after
+     */
+    public function recordAudit(
+        string $action,
+        ?Model $subject,
+        User $actor,
+        ?array $before,
+        array $after,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): AuditLog {
+        return AuditLog::query()->create([
+            'actor_id' => $actor->id,
+            'action' => $action,
+            'subject_type' => $subject !== null ? $subject::class : null,
+            'subject_id' => $subject?->getKey(),
+            'before' => $before,
+            'after' => $after,
+            'ip_address' => $ip,
+            'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+        ]);
+    }
+}

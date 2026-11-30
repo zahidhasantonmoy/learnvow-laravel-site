@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\BookResource\Pages\ListBooks;
 use App\Models\Book;
 use App\Models\User;
+use App\Services\AdminOperationsService;
 use App\Services\AuthorStudioService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -13,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use UnitEnum;
 
 class BookResource extends Resource
@@ -60,6 +62,9 @@ class BookResource extends Resource
                 TextColumn::make('price_bdt')
                     ->label('Price')
                     ->formatStateUsing(fn (int $state, Book $record): string => $record->is_free ? 'Free' : '৳'.number_format($state / 100, 2)),
+                TextColumn::make('files_count')
+                    ->counts('files')
+                    ->label('Files'),
                 TextColumn::make('is_preorder')
                     ->label('Pre-Order')
                     ->formatStateUsing(fn (bool $state, Book $record): string => $state && $record->release_at ? 'Releases '.$record->release_at->format('d M Y') : '—'),
@@ -91,6 +96,21 @@ class BookResource extends Resource
                     ]),
             ])
             ->recordActions([
+                Action::make('preview')
+                    ->label('Inspect Files & Metadata')
+                    ->icon('heroicon-o-eye')
+                    ->color('info')
+                    ->modalHeading(fn (Book $record): string => 'Metadata & File Check: '.$record->title)
+                    ->modalSubmitAction(false)
+                    ->modalContent(function (Book $record): View {
+                        $record->loadMissing(['author', 'category', 'files']);
+
+                        return view('filament.modals.book-preview', [
+                            'book' => $record,
+                            'files' => $record->files,
+                            'chapterCount' => $record->chapters()->count(),
+                        ]);
+                    }),
                 Action::make('approve')
                     ->label('Approve & Publish')
                     ->color('success')
@@ -120,6 +140,48 @@ class BookResource extends Resource
                         app(AuthorStudioService::class)->rejectBook(
                             book: $record,
                             admin: auth()->user(),
+                            reason: (string) $data['reason'],
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
+                Action::make('hide')
+                    ->label('Hide / Takedown')
+                    ->color('warning')
+                    ->visible(fn (Book $record): bool => $record->status === 'published')
+                    ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
+                    ->form([
+                        Textarea::make('reason')
+                            ->label('Moderation / Takedown Reason')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (Book $record, array $data): void {
+                        app(AdminOperationsService::class)->toggleBookVisibility(
+                            book: $record,
+                            actor: auth()->user(),
+                            hide: true,
+                            reason: (string) $data['reason'],
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
+                Action::make('unhide')
+                    ->label('Restore / Unhide')
+                    ->color('success')
+                    ->visible(fn (Book $record): bool => $record->status === 'taken_down')
+                    ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
+                    ->form([
+                        Textarea::make('reason')
+                            ->label('Restore Note')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (Book $record, array $data): void {
+                        app(AdminOperationsService::class)->toggleBookVisibility(
+                            book: $record,
+                            actor: auth()->user(),
+                            hide: false,
                             reason: (string) $data['reason'],
                             ip: request()->ip(),
                             userAgent: request()->userAgent(),

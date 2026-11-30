@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Filament\PrintPartner\Resources;
+
+use App\Filament\PrintPartner\Resources\AssignedPrintOrderResource\Pages\ListAssignedPrintOrders;
+use App\Models\PrintOrder;
+use App\Models\User;
+use App\Services\AdminOperationsService;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Minimal external Print Partner resource:
+ * STRICTLY scoped to print orders assigned to auth()->id().
+ * Pipeline: received -> printing -> shipped -> delivered, with tracking notes.
+ */
+class AssignedPrintOrderResource extends Resource
+{
+    protected static ?string $model = PrintOrder::class;
+
+    protected static ?string $slug = 'assigned-print-orders';
+
+    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-printer';
+
+    protected static ?string $navigationLabel = 'My Print Queue';
+
+    protected static ?string $modelLabel = 'Assigned Print Order';
+
+    protected static ?string $pluralModelLabel = 'Assigned Print Orders';
+
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && ! $user->isBlocked() && $user->hasRole('print-partner');
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->where('assigned_partner_id', auth()->id() ?? 0);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('created_at', 'desc')
+            ->columns([
+                TextColumn::make('order.order_number')
+                    ->label('Order #')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('book.title')
+                    ->label('Book')
+                    ->searchable(),
+                TextColumn::make('quantity')->label('Qty'),
+                TextColumn::make('shipping_name')
+                    ->label('Ship To')
+                    ->description(fn (PrintOrder $record): string => trim(($record->shipping_address ?? '').', '.($record->shipping_city ?? '').' ('.($record->shipping_phone ?? '').')', ', ()')),
+                TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'received' => 'gray',
+                        'printing' => 'warning',
+                        'shipped' => 'info',
+                        'delivered' => 'success',
+                        default => 'gray',
+                    }),
+                TextColumn::make('courier')->placeholder('—'),
+                TextColumn::make('tracking_number')->label('Tracking #')->placeholder('—'),
+                TextColumn::make('tracking_notes')->label('Notes')->limit(50)->placeholder('—'),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->options([
+                        'received' => 'Received',
+                        'printing' => 'Printing',
+                        'shipped' => 'Shipped',
+                        'delivered' => 'Delivered',
+                    ]),
+            ])
+            ->recordActions([
+                Action::make('update_pipeline')
+                    ->label('Update Status')
+                    ->icon('heroicon-o-truck')
+                    ->color('primary')
+                    ->authorize(fn (PrintOrder $record): bool => auth()->user()?->can('updateStatus', $record) ?? false)
+                    ->fillForm(fn (PrintOrder $record): array => [
+                        'status' => in_array($record->status, PrintOrder::PIPELINE_STATUSES, true) ? $record->status : 'received',
+                        'courier' => $record->courier,
+                        'tracking_number' => $record->tracking_number,
+                        'tracking_notes' => $record->tracking_notes,
+                    ])
+                    ->form([
+                        Select::make('status')
+                            ->label('Fulfillment Pipeline')
+                            ->required()
+                            ->options([
+                                'received' => 'Received',
+                                'printing' => 'Printing',
+                                'shipped' => 'Shipped',
+                                'delivered' => 'Delivered',
+                            ]),
+                        TextInput::make('courier')->maxLength(64),
+                        TextInput::make('tracking_number')->maxLength(100),
+                        Textarea::make('tracking_notes')
+                            ->label('Tracking / Fulfillment Notes')
+                            ->rows(3)
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (PrintOrder $record, array $data): void {
+                        app(AdminOperationsService::class)->updatePrintOrderStatus(
+                            printOrder: $record,
+                            actor: auth()->user(),
+                            status: (string) $data['status'],
+                            trackingNumber: $data['tracking_number'] ?? null,
+                            courier: $data['courier'] ?? null,
+                            trackingNotes: $data['tracking_notes'] ?? null,
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
+            ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListAssignedPrintOrders::route('/'),
+        ];
+    }
+}

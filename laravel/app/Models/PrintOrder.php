@@ -13,6 +13,13 @@ class PrintOrder extends Model
     /** @use HasFactory<PrintOrderFactory> */
     use HasFactory;
 
+    public const PIPELINE_STATUSES = [
+        'received',
+        'printing',
+        'shipped',
+        'delivered',
+    ];
+
     /**
      * @var list<string>
      */
@@ -37,6 +44,7 @@ class PrintOrder extends Model
         'shipping_country',
         'tracking_number',
         'courier',
+        'tracking_notes',
         'shipped_at',
         'delivered_at',
     ];

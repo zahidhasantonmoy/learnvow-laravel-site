@@ -41,4 +41,9 @@ class PrintOrderPolicy
 
         return $user->hasRole('print-partner') && $printOrder->assigned_partner_id === $user->id;
     }
+
+    public function assignPartner(User $user, PrintOrder $printOrder): bool
+    {
+        return ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin']);
+    }
 }
