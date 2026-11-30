@@ -4,6 +4,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AuthorApplicationController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
+use App\Http\Controllers\Api\V1\DictionaryController;
+use App\Http\Controllers\Api\V1\ReaderChapterController;
+use App\Http\Controllers\Api\V1\ReaderSyncController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +26,26 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/search', [CatalogController::class, 'search'])->name('api.v1.search');
     Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('api.v1.authors.show');
+
+    // Reader Chapter Streaming, In-Book Search & Dictionary (server-side entitlement checked)
+    Route::get('/books/{slug}/chapters', [ReaderChapterController::class, 'toc'])
+        ->middleware('reader.headers')
+        ->name('api.v1.chapters.toc');
+
+    Route::get('/books/{slug}/chapters/{chapter}', [ReaderChapterController::class, 'show'])
+        ->middleware(['throttle:chapters', 'reader.headers'])
+        ->name('api.v1.chapters.show');
+
+    Route::get('/books/{slug}/chapters/{chapter}/stream', [ReaderChapterController::class, 'streamSigned'])
+        ->middleware(['signed', 'reader.headers'])
+        ->name('api.v1.chapters.stream');
+
+    Route::get('/books/{slug}/search', [ReaderChapterController::class, 'search'])
+        ->middleware('reader.headers')
+        ->name('api.v1.books.inbook_search');
+
+    Route::get('/dictionary', [DictionaryController::class, 'lookup'])
+        ->name('api.v1.dictionary.lookup');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/otp', [AuthController::class, 'requestOtp'])
@@ -69,5 +92,36 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('/author/apply', [AuthorApplicationController::class, 'store'])
             ->name('api.v1.author.apply');
+
+        // Reader Sync API (CFI reading progress, bookmarks, 4-color highlights & notes)
+        Route::get('/reading-progress/{slug}', [ReaderSyncController::class, 'showProgress'])
+            ->name('api.v1.reading-progress.show');
+
+        Route::post('/reading-progress', [ReaderSyncController::class, 'upsertProgress'])
+            ->name('api.v1.reading-progress.upsert');
+
+        Route::get('/bookmarks', [ReaderSyncController::class, 'listBookmarks'])
+            ->name('api.v1.bookmarks.index');
+
+        Route::post('/bookmarks', [ReaderSyncController::class, 'storeBookmark'])
+            ->name('api.v1.bookmarks.store');
+
+        Route::delete('/bookmarks/{bookmark}', [ReaderSyncController::class, 'destroyBookmark'])
+            ->name('api.v1.bookmarks.destroy');
+
+        Route::get('/highlights', [ReaderSyncController::class, 'listHighlights'])
+            ->name('api.v1.highlights.index');
+
+        Route::post('/highlights', [ReaderSyncController::class, 'storeHighlight'])
+            ->name('api.v1.highlights.store');
+
+        Route::patch('/highlights/{highlight}', [ReaderSyncController::class, 'updateHighlight'])
+            ->name('api.v1.highlights.update');
+
+        Route::delete('/highlights/{highlight}', [ReaderSyncController::class, 'destroyHighlight'])
+            ->name('api.v1.highlights.destroy');
+
+        Route::get('/notes', [ReaderSyncController::class, 'notes'])
+            ->name('api.v1.notes.index');
     });
 });

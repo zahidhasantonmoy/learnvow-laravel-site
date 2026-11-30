@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePremiumAccess;
+use App\Http\Middleware\ReaderSecurityHeaders;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->statefulApi();
+
         $middleware->web(append: [
             SecurityHeaders::class,
             SetLocale::class,
@@ -30,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'set-locale' => SetLocale::class,
             'account.active' => EnsureAccountIsActive::class,
             'premium.active' => EnsurePremiumAccess::class,
+            'reader.headers' => ReaderSecurityHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

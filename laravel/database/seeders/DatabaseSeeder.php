@@ -10,6 +10,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RolesAndSuperAdminSeeder::class,
+            DictionarySeeder::class,
             LearnVowSampleSeeder::class,
         ]);
     }

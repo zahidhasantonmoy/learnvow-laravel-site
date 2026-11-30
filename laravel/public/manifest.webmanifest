@@ -1,0 +1,17 @@
+{
+    "name": "LearnVow — শেখার অঙ্গীকার",
+    "short_name": "LearnVow",
+    "description": "Bangladesh-first Bangla & English ebook and audiobook reader with offline PWA Cache Storage.",
+    "start_url": "/en",
+    "display": "standalone",
+    "background_color": "#FDF8EE",
+    "theme_color": "#1B5E3B",
+    "lang": "bn",
+    "icons": [
+        {
+            "src": "/favicon.ico",
+            "sizes": "48x48",
+            "type": "image/x-icon"
+        }
+    ]
+}

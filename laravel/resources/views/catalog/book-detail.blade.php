@@ -218,19 +218,19 @@
                                 {{ __('catalog.cta.login_to_buy', ['price' => $priceLabel]) }}
                             </a>
                         @elseif ($cta['primary_action'] === 'read_free')
-                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.read_free') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'read_owned')
-                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.read_owned') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'read_premium')
-                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.read_premium') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'read_own')
-                            <a href="#sample-preview" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
+                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.read_own') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'buy')
@@ -300,6 +300,11 @@
             </div>
             <div class="font-serif text-base sm:text-lg leading-8 text-navy/95 max-w-3xl space-y-4 whitespace-pre-line">
                 {{ $book->sample_excerpt ?: __('catalog.book.sample_fallback') }}
+            </div>
+            <div class="pt-2">
+                <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-surface hover:bg-brand-soft text-sm font-semibold transition">
+                    {{ __('reader.open_sample_reader') }} →
+                </a>
             </div>
         </section>
 

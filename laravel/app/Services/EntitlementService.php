@@ -111,19 +111,29 @@ class EntitlementService
             return false;
         }
 
-        $hasSubscriptionRow = UserBook::query()
-            ->where('user_id', $user->id)
-            ->where('book_id', $book->id)
-            ->where('source', 'subscription')
-            ->active()
-            ->exists();
+        // Subscription-sourced access requires BOTH active entitlement and non-expired subscription.
+        if (! $book->is_subscription_included) {
+            return false;
+        }
 
-        if ($hasSubscriptionRow) {
+        if ($user->canUsePremium()) {
             return true;
         }
 
-        if ($book->is_subscription_included && $user->canUsePremium()) {
-            return true;
+        $subscriptionRow = UserBook::query()
+            ->where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->where('source', 'subscription')
+            ->with('subscription')
+            ->active()
+            ->first();
+
+        if ($subscriptionRow !== null) {
+            if ($subscriptionRow->subscription !== null) {
+                return $subscriptionRow->subscription->isCurrentlyActive();
+            }
+
+            return $subscriptionRow->expires_at !== null && $subscriptionRow->expires_at->isFuture();
         }
 
         return false;

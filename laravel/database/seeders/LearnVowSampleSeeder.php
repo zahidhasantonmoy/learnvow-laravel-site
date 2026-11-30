@@ -8,6 +8,7 @@ use App\Models\AuthorEarning;
 use App\Models\AuthorPayout;
 use App\Models\Banner;
 use App\Models\Book;
+use App\Models\BookChapter;
 use App\Models\BookFile;
 use App\Models\Bookmark;
 use App\Models\Category;
@@ -362,15 +363,53 @@ class LearnVowSampleSeeder extends Seeder
                     'mime_type' => 'application/epub+zip',
                     'size_bytes' => 1_250_000,
                     'checksum_sha256' => hash('sha256', $book->slug),
-                    'chapter_count' => 12,
+                    'chapter_count' => 5,
                     'toc_json' => [
-                        ['id' => 'ch-1', 'title' => 'প্রথম অধ্যায়', 'order' => 1],
-                        ['id' => 'ch-2', 'title' => 'দ্বিতীয় অধ্যায়', 'order' => 2],
+                        ['id' => 'ch-1', 'title' => 'অধ্যায় ১ — সূচনা', 'order' => 1],
+                        ['id' => 'ch-2', 'title' => 'অধ্যায় ২ — যাত্রা', 'order' => 2],
+                        ['id' => 'ch-3', 'title' => 'অধ্যায় ৩ — গভীর পাঠ', 'order' => 3],
+                        ['id' => 'ch-4', 'title' => 'অধ্যায় ৪ — ভাবনা', 'order' => 4],
+                        ['id' => 'ch-5', 'title' => 'অধ্যায় ৫ — উপসংহার', 'order' => 5],
                     ],
                     'is_fixed_layout' => false,
                     'is_active' => true,
                 ]
             );
+
+            $chapterTemplates = [
+                1 => ['bn' => 'অধ্যায় ১ — সূচনা', 'en' => 'Chapter 1 — Opening'],
+                2 => ['bn' => 'অধ্যায় ২ — যাত্রা', 'en' => 'Chapter 2 — The Journey'],
+                3 => ['bn' => 'অধ্যায় ৩ — গভীর পাঠ', 'en' => 'Chapter 3 — Deep Study'],
+                4 => ['bn' => 'অধ্যায় ৪ — ভাবনা ও বিশ্লেষণ', 'en' => 'Chapter 4 — Reflection'],
+                5 => ['bn' => 'অধ্যায় ৫ — উপসংহার', 'en' => 'Chapter 5 — Closing Notes'],
+            ];
+
+            foreach ($chapterTemplates as $chNum => $chTitles) {
+                $chHtml = sprintf(
+                    '<h2>%s</h2><p>শেখার অঙ্গীকার নিয়ে %s বইটির %s শুরু হচ্ছে। %s</p><p>পুরান ঢাকার গলিতে বৃষ্টি নামলে শহরের কোলাহল কিছুটা কমে আসে, আর পাঠক নিরবচ্ছিন্ন মনোযোগ দিয়ে চিরায়ত সাহিত্যের প্রজ্ঞা ও ঐতিহ্য অনুভব করতে পারেন।</p><p>%s — Every chapter is rendered with self-hosted Bengali typography so যুক্তাক্ষর remain crisp across phones and desktops.</p>',
+                    e($chTitles['bn']),
+                    e($book->title),
+                    e($chTitles['bn']),
+                    e((string) $book->description),
+                    e((string) $book->description_en)
+                );
+
+                BookChapter::query()->firstOrCreate(
+                    ['book_id' => $book->id, 'chapter_number' => $chNum],
+                    [
+                        'title' => $chTitles['bn'],
+                        'title_en' => $chTitles['en'],
+                        'slug' => 'chapter-'.$chNum,
+                        'content_disk' => 'r2',
+                        'content_path' => "books/private/{$book->slug}/chapters/ch-{$chNum}.xhtml",
+                        'content_html' => $chHtml,
+                        'word_count' => 360 + ($chNum * 45),
+                        'estimated_minutes' => max(2, (int) ceil((360 + ($chNum * 45)) / 180)),
+                        'size_bytes' => strlen($chHtml),
+                        'is_sample' => $book->is_free || $chNum === 1,
+                    ]
+                );
+            }
 
             if ($book->bd_pod) {
                 PrintEdition::query()->firstOrCreate(

@@ -168,6 +168,11 @@ class Book extends Model implements HasMedia
         return $this->hasMany(BookFile::class);
     }
 
+    public function chapters(): HasMany
+    {
+        return $this->hasMany(BookChapter::class)->orderBy('chapter_number');
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);

@@ -1,0 +1,807 @@
+import ePub from 'epubjs';
+import JSZip from 'jszip';
+
+const SETTINGS_KEY = 'learnvow_reader_settings_v1';
+const OFFLINE_QUEUE_KEY = 'learnvow_progress_queue_v1';
+const CHAPTER_CACHE_NAME = 'learnvow-offline-chapters-v1';
+
+const THEMES = {
+    paper: { bg: '#FDF8EE', fg: '#14304A', panel: '#FAF5EA', border: '#E5DEC9' },
+    sepia: { bg: '#F4ECD8', fg: '#3B2F23', panel: '#ECE1C7', border: '#D7C7A5' },
+    night: { bg: '#111820', fg: '#E5E7EB', panel: '#18222D', border: '#2A3948' },
+    white: { bg: '#FFFFFF', fg: '#111827', panel: '#F9FAFB', border: '#E5E7EB' },
+};
+
+const FONT_SIZES = [15, 17, 19, 22, 25];
+const MARGINS = { compact: 14, comfortable: 28, wide: 52 };
+
+const FONT_STACKS = {
+    'Noto Serif Bengali': "'Noto Serif Bengali', 'Literata', Georgia, serif",
+    'Hind Siliguri': "'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
+    'Noto Sans Bengali': "'Noto Sans Bengali', 'Hind Siliguri', sans-serif",
+    Literata: "'Literata', 'Noto Serif Bengali', Georgia, serif",
+};
+
+function readSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        return {
+            mode: saved.mode === 'scroll' ? 'scroll' : 'paginated',
+            theme: THEMES[saved.theme] ? saved.theme : 'paper',
+            fontFamily: FONT_STACKS[saved.fontFamily] ? saved.fontFamily : 'Noto Serif Bengali',
+            sizeStep: Math.min(5, Math.max(1, Number(saved.sizeStep || 3))),
+            lineHeight: Number(saved.lineHeight || 1.8),
+            margin: MARGINS[saved.margin] ? saved.margin : 'comfortable',
+            brightness: Math.min(100, Math.max(60, Number(saved.brightness || 100))),
+        };
+    } catch {
+        return {
+            mode: 'paginated',
+            theme: 'paper',
+            fontFamily: 'Noto Serif Bengali',
+            sizeStep: 3,
+            lineHeight: 1.8,
+            margin: 'comfortable',
+            brightness: 100,
+        };
+    }
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function saveSettings(settings) {
+    try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+        // Ignore storage quota errors
+    }
+}
+
+async function buildVirtualEpubBlob(bookTitle, chapterTitle, chapterHtml, language = 'bn') {
+    const zip = new JSZip();
+    zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+    zip.file(
+        'META-INF/container.xml',
+        `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>`
+    );
+
+    const safeTitle = (chapterTitle || bookTitle || 'Chapter').replace(/[<>&"]/g, '');
+    const safeBook = (bookTitle || 'LearnVow').replace(/[<>&"]/g, '');
+
+    zip.file(
+        'OEBPS/content.opf',
+        `<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">learnvow-stream</dc:identifier>
+    <dc:title>${safeBook}</dc:title>
+    <dc:language>${language}</dc:language>
+  </metadata>
+  <manifest>
+    <item id="ch1" href="chapter.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine>
+    <itemref idref="ch1"/>
+  </spine>
+</package>`
+    );
+
+    const origin = window.location.origin;
+    zip.file(
+        'OEBPS/chapter.xhtml',
+        `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="${language}">
+<head>
+  <meta charset="utf-8"/>
+  <title>${safeTitle}</title>
+  <style>
+    @font-face { font-family: 'Noto Serif Bengali'; src: url('${origin}/fonts/noto-serif-bengali-bengali-400-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'Hind Siliguri'; src: url('${origin}/fonts/hind-siliguri-bengali-400-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'Noto Sans Bengali'; src: url('${origin}/fonts/noto-sans-bengali-bengali-400-normal.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'Literata'; src: url('${origin}/fonts/literata-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+    body { margin: 0; line-height: 1.8; word-break: break-word; }
+    h1, h2, h3 { line-height: 1.35; margin-bottom: 0.75em; }
+    p { margin: 0 0 1em 0; }
+  </style>
+</head>
+<body>${chapterHtml}</body>
+</html>`
+    );
+
+    return zip.generateAsync({ type: 'arraybuffer' });
+}
+
+class LearnVowReader {
+    constructor(config) {
+        this.config = config;
+        this.settings = readSettings();
+        this.currentChapterNumber = config.initialChapterNumber || 1;
+        this.currentChapter = null;
+        this.currentCfi = config.initialCfi || null;
+        this.bookInstance = null;
+        this.rendition = null;
+        this.readingSeconds = Number(config.initialReadingSeconds || 0);
+        this.lastSyncedAt = 0;
+        this.pressTimer = null;
+
+        this.viewerEl = document.getElementById('epub-viewer');
+        this.fallbackEl = document.getElementById('chapter-fallback');
+        this.shellEl = document.getElementById('reader-shell');
+        this.chapterTitleEl = document.getElementById('reader-chapter-title');
+        this.progressBarEl = document.getElementById('reader-progress-bar');
+        this.progressTextEl = document.getElementById('reader-progress-text');
+        this.timeLeftEl = document.getElementById('reader-time-left');
+        this.syncBadgeEl = document.getElementById('reader-sync-badge');
+        this.lockedPanelEl = document.getElementById('reader-locked-panel');
+
+        this.init();
+    }
+
+    async init() {
+        this.registerServiceWorker();
+        this.applyShellAppearance();
+        this.bindControls();
+        this.bindPaidProtection();
+        this.startReadingTimer();
+        this.flushOfflineQueue();
+        window.addEventListener('online', () => this.flushOfflineQueue());
+
+        await this.loadChapter(this.currentChapterNumber);
+    }
+
+    registerServiceWorker() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+    }
+
+    csrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    }
+
+    getDeviceId() {
+        let id = localStorage.getItem('learnvow_device_fp');
+        if (!id) {
+            id = 'web-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+            localStorage.setItem('learnvow_device_fp', id);
+        }
+        return id;
+    }
+
+    applyShellAppearance() {
+        const theme = THEMES[this.settings.theme] || THEMES.paper;
+        if (this.shellEl) {
+            this.shellEl.style.backgroundColor = theme.bg;
+            this.shellEl.style.color = theme.fg;
+            this.shellEl.style.filter = `brightness(${this.settings.brightness}%)`;
+        }
+        if (this.fallbackEl) {
+            this.fallbackEl.style.fontFamily = FONT_STACKS[this.settings.fontFamily];
+            this.fallbackEl.style.fontSize = `${FONT_SIZES[this.settings.sizeStep - 1]}px`;
+            this.fallbackEl.style.lineHeight = String(this.settings.lineHeight);
+            this.fallbackEl.style.paddingLeft = `${MARGINS[this.settings.margin]}px`;
+            this.fallbackEl.style.paddingRight = `${MARGINS[this.settings.margin]}px`;
+        }
+        this.applyRenditionTheme();
+        this.syncSettingsInputs();
+    }
+
+    applyRenditionTheme() {
+        if (!this.rendition) return;
+        const theme = THEMES[this.settings.theme] || THEMES.paper;
+        const px = FONT_SIZES[this.settings.sizeStep - 1];
+        const marginPx = MARGINS[this.settings.margin];
+
+        this.rendition.themes.default({
+            body: {
+                background: `${theme.bg} !important`,
+                color: `${theme.fg} !important`,
+                'font-family': `${FONT_STACKS[this.settings.fontFamily]} !important`,
+                'font-size': `${px}px !important`,
+                'line-height': `${this.settings.lineHeight} !important`,
+                padding: `18px ${marginPx}px !important`,
+                ...(this.config.isPaid
+                    ? { '-webkit-user-select': 'none', 'user-select': 'none' }
+                    : {}),
+            },
+            'p, li, div': {
+                'font-family': `${FONT_STACKS[this.settings.fontFamily]} !important`,
+                'line-height': `${this.settings.lineHeight} !important`,
+            },
+        });
+    }
+
+    syncSettingsInputs() {
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = String(val);
+        };
+        setVal('setting-font-family', this.settings.fontFamily);
+        setVal('setting-size-step', this.settings.sizeStep);
+        setVal('setting-line-height', this.settings.lineHeight);
+        setVal('setting-margin', this.settings.margin);
+        setVal('setting-brightness', this.settings.brightness);
+
+        document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+            const active = btn.getAttribute('data-theme-btn') === this.settings.theme;
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('ring-2', active);
+            btn.classList.toggle('ring-brand', active);
+        });
+        document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+            const active = btn.getAttribute('data-mode-btn') === this.settings.mode;
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('bg-brand', active);
+            btn.classList.toggle('text-white', active);
+        });
+    }
+
+    async loadChapter(chapterNumber) {
+        const modeParam = this.config.sampleMode ? '?mode=sample' : '';
+        const url = `/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/chapters/${chapterNumber}${modeParam}`;
+
+        let payload = null;
+        try {
+            const res = await fetch(url, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+
+            if (res.status === 403) {
+                this.showLockedPanel();
+                return;
+            }
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            payload = await res.json();
+        } catch {
+            // Try offline Cache Storage if network failed
+            if ('caches' in window) {
+                const cache = await caches.open(CHAPTER_CACHE_NAME);
+                const cached = await cache.match(url);
+                if (cached) {
+                    payload = await cached.json();
+                }
+            }
+        }
+
+        if (!payload || !payload.chapter) {
+            this.showLockedPanel();
+            return;
+        }
+
+        this.hideLockedPanel();
+        this.currentChapterNumber = payload.chapter.chapter_number;
+        this.currentChapter = payload.chapter;
+        this.currentCfi = `epubcfi(/6/${this.currentChapterNumber}!/4/2/2:0)`;
+
+        if (this.chapterTitleEl) {
+            this.chapterTitleEl.textContent = payload.chapter.title;
+        }
+
+        await this.renderChapterContent(payload.book, payload.chapter);
+        this.updateProgressIndicators(0);
+        this.syncProgress(true);
+    }
+
+    async renderChapterContent(book, chapter) {
+        // Always populate accessible fallback layer
+        if (this.fallbackEl) {
+            this.fallbackEl.innerHTML = chapter.content_html || '';
+            this.attachWordLongPress(this.fallbackEl);
+        }
+
+        if (!this.viewerEl) return;
+
+        try {
+            if (this.bookInstance) {
+                this.bookInstance.destroy();
+                this.bookInstance = null;
+                this.rendition = null;
+            }
+            this.viewerEl.innerHTML = '';
+
+            const buffer = await buildVirtualEpubBlob(
+                book.title,
+                chapter.title,
+                chapter.content_html || '',
+                this.config.language || 'bn'
+            );
+
+            this.bookInstance = ePub(buffer);
+            this.rendition = this.bookInstance.renderTo(this.viewerEl, {
+                width: '100%',
+                height: this.settings.mode === 'scroll' ? '100%' : '68vh',
+                flow: this.settings.mode === 'scroll' ? 'scrolled-doc' : 'paginated',
+                manager: this.settings.mode === 'scroll' ? 'continuous' : 'default',
+                spread: 'none',
+            });
+
+            this.applyRenditionTheme();
+
+            this.rendition.hooks.content.register((contents) => {
+                const doc = contents.document;
+                if (this.config.isPaid) {
+                    doc.addEventListener('contextmenu', (e) => e.preventDefault());
+                    doc.addEventListener('copy', (e) => e.preventDefault());
+                    doc.addEventListener('cut', (e) => e.preventDefault());
+                }
+                this.attachWordLongPress(doc.body);
+            });
+
+            this.rendition.on('relocated', (location) => {
+                if (location?.start?.cfi) {
+                    this.currentCfi = location.start.cfi;
+                }
+                const pct = location?.start?.percentage || 0;
+                this.updateProgressIndicators(pct);
+                this.syncProgress(false);
+            });
+
+            await this.rendition.display();
+            if (this.fallbackEl) {
+                this.fallbackEl.classList.add('hidden');
+            }
+            this.viewerEl.classList.remove('hidden');
+        } catch {
+            if (this.viewerEl) this.viewerEl.classList.add('hidden');
+            if (this.fallbackEl) this.fallbackEl.classList.remove('hidden');
+        }
+    }
+
+    updateProgressIndicators(withinChapterFraction = 0) {
+        const totalChapters = Math.max(1, this.config.chapters.length);
+        const chapterIdx = Math.max(0, this.currentChapterNumber - 1);
+        const overallFraction = Math.min(1, (chapterIdx + Math.max(0, Math.min(1, withinChapterFraction))) / totalChapters);
+        const percent = Math.round(overallFraction * 100);
+
+        const totalPages = Math.max(1, Number(this.config.totalPages || totalChapters * 20));
+        const currentPage = Math.max(1, Math.min(totalPages, Math.round(overallFraction * totalPages) || 1));
+
+        const estMinutes = Math.max(1, Number(this.currentChapter?.estimated_minutes || 4));
+        const minsLeft = Math.max(1, Math.ceil(estMinutes * (1 - Math.max(0, Math.min(0.95, withinChapterFraction)))));
+
+        this.lastComputedPercent = percent;
+        this.lastComputedPage = currentPage;
+        this.lastComputedTotalPages = totalPages;
+
+        if (this.progressBarEl) {
+            this.progressBarEl.style.width = `${percent}%`;
+        }
+        if (this.progressTextEl) {
+            const template = this.config.i18n.pageProgress || 'Page :page of :total';
+            this.progressTextEl.textContent = `${template.replace(':page', String(currentPage)).replace(':total', String(totalPages))} (${percent}%)`;
+        }
+        if (this.timeLeftEl) {
+            const tpl = this.config.i18n.timeLeft || ':minutes min left in chapter';
+            this.timeLeftEl.textContent = tpl.replace(':minutes', String(minsLeft));
+        }
+    }
+
+    startReadingTimer() {
+        setInterval(() => {
+            if (!document.hidden) {
+                this.readingSeconds += 5;
+            }
+            if (Date.now() - this.lastSyncedAt >= 30000) {
+                this.syncProgress(false);
+            }
+        }, 5000);
+    }
+
+    async syncProgress(force = false) {
+        if (!this.config.isAuthenticated || !this.currentChapter) return;
+
+        const now = Date.now();
+        if (!force && now - this.lastSyncedAt < 30000) {
+            return;
+        }
+        this.lastSyncedAt = now;
+
+        const payload = {
+            book_slug: this.config.bookSlug,
+            cfi: this.currentCfi,
+            percent: this.lastComputedPercent || 0,
+            chapter: this.currentChapter.title,
+            page: this.lastComputedPage || 1,
+            total_pages: this.lastComputedTotalPages || 100,
+            reading_seconds: this.readingSeconds,
+            device_id: this.getDeviceId(),
+        };
+
+        try {
+            const res = await fetch('/api/v1/reading-progress', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload),
+            });
+
+            if (res.ok && this.syncBadgeEl) {
+                this.syncBadgeEl.textContent = this.config.i18n.synced;
+            }
+        } catch {
+            this.queueOfflineProgress(payload);
+            if (this.syncBadgeEl) {
+                this.syncBadgeEl.textContent = this.config.i18n.syncOfflineQueued;
+            }
+        }
+    }
+
+    queueOfflineProgress(payload) {
+        try {
+            const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+            queue.push(payload);
+            localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue.slice(-10)));
+        } catch {
+            // ignore
+        }
+    }
+
+    async flushOfflineQueue() {
+        if (!this.config.isAuthenticated || !navigator.onLine) return;
+        try {
+            const queue = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+            if (!queue.length) return;
+            const latest = queue[queue.length - 1];
+            const res = await fetch('/api/v1/reading-progress', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(latest),
+            });
+            if (res.ok) {
+                localStorage.removeItem(OFFLINE_QUEUE_KEY);
+            }
+        } catch {
+            // keep queued
+        }
+    }
+
+    attachWordLongPress(rootEl) {
+        if (!rootEl) return;
+        const triggerLookup = (target, clientX, clientY) => {
+            const word = this.extractWordFromEvent(target, clientX, clientY);
+            if (word && word.length >= 2) {
+                this.lookupDictionary(word);
+            }
+        };
+
+        rootEl.addEventListener('pointerdown', (e) => {
+            clearTimeout(this.pressTimer);
+            this.pressTimer = setTimeout(() => triggerLookup(e.target, e.clientX, e.clientY), 450);
+        });
+        rootEl.addEventListener('pointerup', () => clearTimeout(this.pressTimer));
+        rootEl.addEventListener('pointercancel', () => clearTimeout(this.pressTimer));
+        rootEl.addEventListener('dblclick', (e) => triggerLookup(e.target, e.clientX, e.clientY));
+    }
+
+    extractWordFromEvent(target, x, y) {
+        const doc = target?.ownerDocument || document;
+        const selection = doc.getSelection?.()?.toString()?.trim();
+        if (selection && !selection.includes(' ')) {
+            return selection;
+        }
+        let range = null;
+        if (doc.caretRangeFromPoint) {
+            range = doc.caretRangeFromPoint(x, y);
+        }
+        if (range && range.startContainer && range.startContainer.nodeType === Node.TEXT_NODE) {
+            const text = range.startContainer.textContent || '';
+            const offset = range.startOffset;
+            const left = text.slice(0, offset).match(/[\p{L}\p{M}]+$/u)?.[0] || '';
+            const right = text.slice(offset).match(/^[\p{L}\p{M}]+/u)?.[0] || '';
+            return (left + right).trim();
+        }
+        return '';
+    }
+
+    async lookupDictionary(word) {
+        const panel = document.getElementById('drawer-dictionary');
+        const input = document.getElementById('dict-word-input');
+        const resultEl = document.getElementById('dict-result');
+        if (panel) panel.classList.remove('hidden');
+        if (input) input.value = word;
+        if (!resultEl) return;
+
+        resultEl.textContent = '…';
+        try {
+            const res = await fetch(`/api/v1/dictionary?word=${encodeURIComponent(word)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            const data = await res.json();
+            if (!data.found || !data.entry) {
+                resultEl.innerHTML = `<p class="text-sm opacity-80">${(this.config.i18n.dictNotFound || 'Not found').replace(':word', word.replace(/</g, '&lt;'))}</p>`;
+                return;
+            }
+            const e = data.entry;
+            resultEl.innerHTML = `
+                <div class="space-y-2">
+                    <div>
+                        <p class="font-serif text-xl font-bold text-brand-deep">${escapeHtml(e.word)}</p>
+                        <p class="text-xs opacity-75">${escapeHtml(e.pronunciation || '')} ${e.part_of_speech ? '· ' + escapeHtml(e.part_of_speech) : ''}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold uppercase opacity-70">${escapeHtml(this.config.i18n.meaningBn)}</p>
+                        <p class="text-sm">${escapeHtml(e.meaning_bn)}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold uppercase opacity-70">${escapeHtml(this.config.i18n.meaningEn)}</p>
+                        <p class="text-sm">${escapeHtml(e.meaning_en)}</p>
+                    </div>
+                    ${e.example_bn ? `<p class="text-xs italic opacity-80 border-t border-border-warm pt-2">${escapeHtml(e.example_bn)}</p>` : ''}
+                </div>
+            `;
+        } catch {
+            resultEl.textContent = 'Offline — dictionary lookup unavailable.';
+        }
+    }
+
+    bindPaidProtection() {
+        if (!this.config.isPaid) return;
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('#reader-stage')) e.preventDefault();
+        });
+        document.addEventListener('copy', (e) => {
+            if (e.target.closest('#reader-stage')) e.preventDefault();
+        });
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && ['c', 's', 'p', 'u'].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    showLockedPanel() {
+        if (this.lockedPanelEl) this.lockedPanelEl.classList.remove('hidden');
+    }
+
+    hideLockedPanel() {
+        if (this.lockedPanelEl) this.lockedPanelEl.classList.add('hidden');
+    }
+
+    bindControls() {
+        // Prev / Next navigation
+        document.getElementById('btn-prev-chapter')?.addEventListener('click', () => {
+            if (this.rendition && this.settings.mode === 'paginated') {
+                this.rendition.prev().catch(() => {});
+            }
+            if (this.currentChapterNumber > 1) {
+                this.loadChapter(this.currentChapterNumber - 1);
+            }
+        });
+        document.getElementById('btn-next-chapter')?.addEventListener('click', () => {
+            if (this.currentChapterNumber < this.config.chapters.length) {
+                this.loadChapter(this.currentChapterNumber + 1);
+            }
+        });
+
+        // TOC links
+        document.querySelectorAll('[data-toc-chapter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const num = Number(btn.getAttribute('data-toc-chapter'));
+                document.getElementById('drawer-toc')?.classList.add('hidden');
+                this.loadChapter(num);
+            });
+        });
+
+        // Drawer toggles
+        document.querySelectorAll('[data-toggle-drawer]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-toggle-drawer');
+                document.querySelectorAll('[data-reader-drawer]').forEach((d) => {
+                    if (d.id !== targetId) d.classList.add('hidden');
+                });
+                document.getElementById(targetId)?.classList.toggle('hidden');
+            });
+        });
+        document.querySelectorAll('[data-close-drawers]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-reader-drawer]').forEach((d) => d.classList.add('hidden'));
+            });
+        });
+
+        // Settings bindings
+        document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                this.settings.theme = btn.getAttribute('data-theme-btn');
+                saveSettings(this.settings);
+                this.applyShellAppearance();
+            });
+        });
+        document.querySelectorAll('[data-mode-btn]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                this.settings.mode = btn.getAttribute('data-mode-btn');
+                saveSettings(this.settings);
+                this.syncSettingsInputs();
+                if (this.currentChapter) {
+                    this.renderChapterContent({ title: this.config.bookTitle }, this.currentChapter);
+                }
+            });
+        });
+        document.getElementById('setting-font-family')?.addEventListener('change', (e) => {
+            this.settings.fontFamily = e.target.value;
+            saveSettings(this.settings);
+            this.applyShellAppearance();
+        });
+        document.getElementById('setting-size-step')?.addEventListener('input', (e) => {
+            this.settings.sizeStep = Number(e.target.value);
+            saveSettings(this.settings);
+            this.applyShellAppearance();
+        });
+        document.getElementById('setting-line-height')?.addEventListener('change', (e) => {
+            this.settings.lineHeight = Number(e.target.value);
+            saveSettings(this.settings);
+            this.applyShellAppearance();
+        });
+        document.getElementById('setting-margin')?.addEventListener('change', (e) => {
+            this.settings.margin = e.target.value;
+            saveSettings(this.settings);
+            this.applyShellAppearance();
+        });
+        document.getElementById('setting-brightness')?.addEventListener('input', (e) => {
+            this.settings.brightness = Number(e.target.value);
+            saveSettings(this.settings);
+            this.applyShellAppearance();
+        });
+
+        // In-book search
+        document.getElementById('inbook-search-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const q = document.getElementById('inbook-search-input')?.value?.trim() || '';
+            const listEl = document.getElementById('inbook-search-results');
+            if (!q || !listEl) return;
+
+            const res = await fetch(`/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/search?q=${encodeURIComponent(q)}`, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            const data = await res.json();
+            if (!data.matches || data.matches.length === 0) {
+                listEl.innerHTML = `<p class="text-sm opacity-75">${this.config.i18n.noMatches}</p>`;
+                return;
+            }
+            listEl.innerHTML = data.matches
+                .map(
+                    (m) => `
+                    <button type="button" data-search-ch="${Number(m.chapter_number)}" class="w-full text-left p-3 rounded-xl border border-border-warm hover:bg-brand-soft/40 transition space-y-1 cursor-pointer">
+                        <p class="text-xs font-bold text-brand-deep">${escapeHtml(m.chapter_title)}</p>
+                        <p class="text-xs opacity-85 line-clamp-2">${escapeHtml(m.snippet)}</p>
+                    </button>`
+                )
+                .join('');
+            listEl.querySelectorAll('[data-search-ch]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('drawer-search')?.classList.add('hidden');
+                    this.loadChapter(Number(btn.getAttribute('data-search-ch')));
+                });
+            });
+        });
+
+        // Dictionary manual lookup
+        document.getElementById('dict-search-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const word = document.getElementById('dict-word-input')?.value?.trim() || '';
+            if (word) this.lookupDictionary(word);
+        });
+
+        // Bookmark save
+        document.getElementById('btn-save-bookmark')?.addEventListener('click', async () => {
+            if (!this.config.isAuthenticated || !this.currentChapter) {
+                window.location.href = '/login';
+                return;
+            }
+            const res = await fetch('/api/v1/bookmarks', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    book_slug: this.config.bookSlug,
+                    cfi: this.currentCfi || `epubcfi(/6/${this.currentChapterNumber}!/4/2/2:0)`,
+                    chapter: this.currentChapter.title,
+                    page: this.lastComputedPage || 1,
+                    label: this.currentChapter.title,
+                }),
+            });
+            if (res.ok && this.syncBadgeEl) {
+                this.syncBadgeEl.textContent = '★ Bookmarked';
+            }
+        });
+
+        // Highlight + Note form
+        document.getElementById('highlight-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!this.config.isAuthenticated) {
+                window.location.href = '/login';
+                return;
+            }
+            const form = e.target;
+            const res = await fetch('/api/v1/highlights', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': this.csrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    book_slug: this.config.bookSlug,
+                    cfi_range: this.currentCfi || `epubcfi(/6/${this.currentChapterNumber}!/4/2/2,/1:0,/1:40)`,
+                    selected_text: form.selected_text.value,
+                    color: form.color.value,
+                    note: form.note.value,
+                    chapter: this.currentChapter?.title || '',
+                }),
+            });
+            if (res.ok) {
+                form.reset();
+                document.getElementById('drawer-highlight')?.classList.add('hidden');
+                if (this.syncBadgeEl) this.syncBadgeEl.textContent = 'Highlight saved';
+            }
+        });
+
+        // Offline Cache Storage download
+        document.getElementById('btn-download-offline')?.addEventListener('click', async () => {
+            if (!('caches' in window) || !this.config.canDownloadOffline) return;
+            const statusEl = document.getElementById('offline-status');
+            const cache = await caches.open(CHAPTER_CACHE_NAME);
+            let saved = 0;
+            for (const ch of this.config.chapters) {
+                if (!ch.unlocked) continue;
+                const url = `/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/chapters/${ch.chapter_number}`;
+                const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (res.ok) {
+                    await cache.put(url, res.clone());
+                    saved++;
+                }
+            }
+            if (statusEl) {
+                statusEl.textContent = `${this.config.i18n.offlineReady} (${saved}/${this.config.chapters.length})`;
+            }
+        });
+
+        document.getElementById('btn-remove-offline')?.addEventListener('click', async () => {
+            if (!('caches' in window)) return;
+            const cache = await caches.open(CHAPTER_CACHE_NAME);
+            for (const ch of this.config.chapters) {
+                await cache.delete(`/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/chapters/${ch.chapter_number}`);
+            }
+            const statusEl = document.getElementById('offline-status');
+            if (statusEl) statusEl.textContent = '';
+        });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const configEl = document.getElementById('learnvow-reader-config');
+    if (configEl) {
+        const config = JSON.parse(configEl.textContent || '{}');
+        window.learnVowReader = new LearnVowReader(config);
+    }
+});

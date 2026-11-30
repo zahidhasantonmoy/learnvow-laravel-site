@@ -1,0 +1,293 @@
+@php
+    $locale = app()->getLocale();
+    $localePrefix = '/' . $locale;
+    $isPaid = ! $book->is_free;
+    $readerConfig = [
+        'bookSlug' => $book->slug,
+        'bookTitle' => $book->title,
+        'language' => $book->language ?: 'bn',
+        'isPaid' => $isPaid,
+        'sampleMode' => $sampleMode,
+        'isAuthenticated' => auth()->check(),
+        'canDownloadOffline' => $tocData['can_download_offline'],
+        'totalPages' => $book->page_count ?: (count($tocData['chapters']) * 25),
+        'initialChapterNumber' => $initialChapterNumber,
+        'initialCfi' => $initialCfi,
+        'initialReadingSeconds' => $notebook['progress']?->reading_seconds ?? 0,
+        'chapters' => $tocData['chapters'],
+        'i18n' => [
+            'pageProgress' => __('reader.page_progress'),
+            'timeLeft' => __('reader.time_left'),
+            'synced' => __('reader.synced'),
+            'syncOfflineQueued' => __('reader.sync_offline_queued'),
+            'noMatches' => __('reader.search_panel.no_matches'),
+            'dictNotFound' => __('reader.dictionary_panel.not_found'),
+            'meaningBn' => __('reader.dictionary_panel.meaning_bn'),
+            'meaningEn' => __('reader.dictionary_panel.meaning_en'),
+            'offlineReady' => __('reader.offline_panel.ready'),
+        ],
+    ];
+@endphp
+<!DOCTYPE html>
+<html lang="{{ $locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#1B5E3B">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <title>{{ $book->title }} — {{ __('reader.title_suffix') }} | {{ __('learnvow.brand') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/reader.js'])
+</head>
+<body class="bg-paper text-navy min-h-screen overflow-x-hidden">
+    <div id="reader-shell" class="min-h-screen flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
+        {{-- Top Toolbar --}}
+        <header class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-3 sm:px-6 py-2.5">
+            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs sm:text-sm font-semibold text-navy hover:bg-surface-muted">
+                        ← {{ __('reader.back_to_book') }}
+                    </a>
+                    <div class="min-w-0">
+                        <h1 class="font-serif font-bold text-sm sm:text-base text-brand-deep truncate">{{ $book->title }}</h1>
+                        <div class="flex items-center gap-2 text-[11px] text-navy/70">
+                            <span id="reader-chapter-title" class="truncate"></span>
+                            @if ($sampleMode)
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">{{ __('reader.sample_mode_badge') }}</span>
+                            @endif
+                            @if ($tocData['is_fixed_layout'])
+                                <span class="px-2 py-0.5 rounded-full bg-surface-muted text-navy font-semibold">{{ __('reader.fixed_layout_badge') }}</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-toggle-drawer="drawer-toc" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
+                    <button type="button" data-toggle-drawer="drawer-search" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
+                    <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                    <button type="button" id="btn-save-bookmark" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">★ {{ __('reader.bookmark') }}</button>
+                    <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
+                    @auth
+                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
+                    @endauth
+                    <button type="button" data-toggle-drawer="drawer-offline" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
+                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-11 px-3.5 rounded-xl bg-brand text-white text-xs font-bold cursor-pointer">Aa {{ __('reader.settings') }}</button>
+                </div>
+            </div>
+        </header>
+
+        {{-- Main Reading Stage --}}
+        <main id="reader-stage" class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-6 relative {{ $isPaid ? 'select-none' : '' }}">
+            @if ($isPaid)
+                <p class="text-[11px] text-navy/60 mb-3">{{ __('reader.copy_disabled_notice') }}</p>
+            @endif
+
+            {{-- epub.js Rendition Container --}}
+            <div id="epub-viewer" class="w-full min-h-[60vh] rounded-2xl border border-border-warm/60 overflow-hidden"></div>
+
+            {{-- Accessible Fallback Chapter Surface --}}
+            <article id="chapter-fallback" class="hidden font-serif leading-8 space-y-4 py-4"></article>
+
+            {{-- Sample Limit / Locked Paywall Notice --}}
+            <div id="reader-locked-panel" class="hidden mt-6 rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 text-center space-y-4 shadow-sm">
+                <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('reader.locked_chapter_title') }}</h2>
+                <p class="text-sm sm:text-base text-navy/80 max-w-lg mx-auto">{{ __('reader.locked_chapter_body') }}</p>
+                <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold">
+                    {{ __('reader.unlock_cta') }}
+                </a>
+            </div>
+        </main>
+
+        {{-- Bottom Progress & Chapter Bar --}}
+        <footer class="sticky bottom-0 z-20 border-t border-border-warm bg-paper/95 backdrop-blur px-3 sm:px-6 py-3">
+            <div class="max-w-4xl mx-auto space-y-2">
+                <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
+                    <div id="reader-progress-bar" class="h-full bg-brand transition-all duration-300" style="width: 5%"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-navy/80">
+                    <button type="button" id="btn-prev-chapter" class="min-h-11 px-4 rounded-xl border border-border-warm bg-surface font-semibold cursor-pointer">← {{ __('reader.prev_chapter') }}</button>
+                    <div class="text-center space-y-0.5">
+                        <p id="reader-progress-text" class="font-semibold text-navy"></p>
+                        <p class="text-[11px] text-navy/70">
+                            <span id="reader-time-left"></span>
+                            <span aria-hidden="true"> · </span>
+                            <span id="reader-sync-badge">{{ auth()->check() ? __('reader.synced') : __('reader.guest_sync_note') }}</span>
+                        </p>
+                    </div>
+                    <button type="button" id="btn-next-chapter" class="min-h-11 px-4 rounded-xl border border-border-warm bg-surface font-semibold cursor-pointer">{{ __('reader.next_chapter') }} →</button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    {{-- TOC Drawer --}}
+    <aside id="drawer-toc" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('reader.toc') }}</h2>
+            <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+        </div>
+        <ul class="space-y-2">
+            @foreach ($tocData['chapters'] as $ch)
+                <li>
+                    <button type="button" data-toc-chapter="{{ $ch['chapter_number'] }}" class="w-full text-left min-h-12 px-3.5 py-2.5 rounded-xl border border-border-warm hover:bg-brand-soft/40 flex items-center justify-between gap-2 cursor-pointer">
+                        <span class="text-sm font-medium text-navy">{{ $ch['title'] }}</span>
+                        <span class="text-xs shrink-0 {{ $ch['unlocked'] ? 'text-brand' : 'text-amber-700 font-semibold' }}">
+                            {{ $ch['unlocked'] ? \App\Support\BnNumeral::convert($ch['estimated_minutes']) . 'm' : '🔒' }}
+                        </span>
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+    </aside>
+
+    {{-- Reader Settings Drawer --}}
+    <aside id="drawer-settings" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-5">
+        <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('reader.settings_panel.title') }}</h2>
+            <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+        </div>
+
+        <div class="space-y-2">
+            <p class="text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.layout_mode') }}</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-mode-btn="paginated" class="min-h-12 rounded-xl border border-border-warm text-sm font-semibold cursor-pointer">{{ __('reader.settings_panel.paginated') }}</button>
+                <button type="button" data-mode-btn="scroll" class="min-h-12 rounded-xl border border-border-warm text-sm font-semibold cursor-pointer">{{ __('reader.settings_panel.scroll') }}</button>
+            </div>
+        </div>
+
+        <div class="space-y-2">
+            <p class="text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.theme') }}</p>
+            <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-theme-btn="paper" class="min-h-12 rounded-xl border border-border-warm bg-[#FDF8EE] text-[#14304A] text-xs font-semibold cursor-pointer">{{ __('reader.settings_panel.theme_paper') }}</button>
+                <button type="button" data-theme-btn="sepia" class="min-h-12 rounded-xl border border-border-warm bg-[#F4ECD8] text-[#3B2F23] text-xs font-semibold cursor-pointer">{{ __('reader.settings_panel.theme_sepia') }}</button>
+                <button type="button" data-theme-btn="night" class="min-h-12 rounded-xl border border-border-warm bg-[#111820] text-[#E5E7EB] text-xs font-semibold cursor-pointer">{{ __('reader.settings_panel.theme_night') }}</button>
+                <button type="button" data-theme-btn="white" class="min-h-12 rounded-xl border border-border-warm bg-white text-gray-900 text-xs font-semibold cursor-pointer">{{ __('reader.settings_panel.theme_white') }}</button>
+            </div>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="setting-font-family" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.font_family') }}</label>
+            <select id="setting-font-family" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                <option value="Noto Serif Bengali">Noto Serif Bengali (বাংলা সেরিফ)</option>
+                <option value="Hind Siliguri">Hind Siliguri (বাংলা স্যান্স)</option>
+                <option value="Noto Sans Bengali">Noto Sans Bengali (নোটো বাংলা)</option>
+                <option value="Literata">Literata (English Serif)</option>
+            </select>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="setting-size-step" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.font_size') }}</label>
+            <input id="setting-size-step" type="range" min="1" max="5" step="1" value="3" class="w-full accent-brand">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label for="setting-line-height" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.line_height') }}</label>
+                <select id="setting-line-height" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                    <option value="1.5">1.5</option>
+                    <option value="1.8">1.8</option>
+                    <option value="2.0">2.0</option>
+                    <option value="2.2">2.2</option>
+                </select>
+            </div>
+            <div>
+                <label for="setting-margin" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.margins') }}</label>
+                <select id="setting-margin" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                    <option value="compact">{{ __('reader.settings_panel.margin_compact') }}</option>
+                    <option value="comfortable">{{ __('reader.settings_panel.margin_comfortable') }}</option>
+                    <option value="wide">{{ __('reader.settings_panel.margin_wide') }}</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="space-y-1.5">
+            <label for="setting-brightness" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.brightness') }}</label>
+            <input id="setting-brightness" type="range" min="60" max="100" step="5" value="100" class="w-full accent-brand">
+        </div>
+    </aside>
+
+    {{-- In-Book Search Drawer --}}
+    <aside id="drawer-search" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('reader.search_panel.title') }}</h2>
+            <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+        </div>
+        <form id="inbook-search-form" class="flex gap-2">
+            <input id="inbook-search-input" type="search" required placeholder="{{ __('reader.search_panel.placeholder') }}" class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+            <button type="submit" class="min-h-12 px-4 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer">{{ __('reader.search_panel.button') }}</button>
+        </form>
+        <div id="inbook-search-results" class="space-y-2"></div>
+    </aside>
+
+    {{-- Bengali Dictionary Drawer --}}
+    <aside id="drawer-dictionary" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('reader.dictionary_panel.title') }}</h2>
+            <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+        </div>
+        <p class="text-xs text-navy/75">{{ __('reader.dictionary_panel.hint') }}</p>
+        <form id="dict-search-form" class="flex gap-2">
+            <input id="dict-word-input" type="search" required placeholder="{{ __('reader.dictionary_panel.placeholder') }}" class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+            <button type="submit" class="min-h-12 px-4 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer">{{ __('reader.dictionary_panel.lookup') }}</button>
+        </form>
+        <div id="dict-result" class="rounded-xl bg-paper-alt border border-border-warm p-4 text-sm text-navy"></div>
+    </aside>
+
+    {{-- Highlight & Note Drawer --}}
+    <aside id="drawer-highlight" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('reader.highlight_panel.title') }}</h2>
+            <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+        </div>
+        <form id="highlight-form" class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.selected_text') }}</label>
+                <textarea name="selected_text" rows="3" required class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.color') }}</label>
+                <select name="color" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                    <option value="yellow">Yellow</option>
+                    <option value="green">Green</option>
+                    <option value="blue">Blue</option>
+                    <option value="pink">Pink</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.note') }}</label>
+                <textarea name="note" rows="3" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
+            </div>
+            <button type="submit" class="w-full min-h-12 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold text-sm cursor-pointer">{{ __('reader.highlight_panel.save') }}</button>
+        </form>
+    </aside>
+
+    {{-- Offline Download (PWA Cache Storage) Drawer --}}
+    <aside id="drawer-offline" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('reader.offline_panel.title') }}</h2>
+            <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+        </div>
+        <div class="rounded-xl bg-paper-alt border border-border-warm p-4 text-sm space-y-2">
+            <p class="text-xs font-bold uppercase text-navy/70">{{ __('reader.offline_panel.size_label') }}</p>
+            <p class="text-lg font-bold text-brand-deep" data-offline-size-kb="{{ $tocData['offline_size_kb'] }}">
+                {{ \App\Support\BnNumeral::convert($tocData['offline_size_kb']) }} KB
+            </p>
+        </div>
+        @if ($tocData['can_download_offline'])
+            <button type="button" id="btn-download-offline" class="w-full min-h-12 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold text-sm cursor-pointer">
+                {{ __('reader.offline_panel.download_btn') }}
+            </button>
+            <button type="button" id="btn-remove-offline" class="w-full min-h-12 rounded-xl border border-border-warm bg-paper text-navy font-semibold text-sm cursor-pointer">
+                {{ __('reader.offline_panel.remove_btn') }}
+            </button>
+            <p id="offline-status" class="text-xs text-brand-deep font-medium"></p>
+        @else
+            <p class="text-sm text-navy/80">{{ __('reader.offline_panel.entitlement_required') }}</p>
+        @endif
+    </aside>
+
+    <script id="learnvow-reader-config" type="application/json">{!! json_encode($readerConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+</body>
+</html>

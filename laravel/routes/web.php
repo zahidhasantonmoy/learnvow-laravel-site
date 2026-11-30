@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ReaderWebController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,7 +54,16 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
     Route::post('/authors/{slug}/follow', [CatalogController::class, 'toggleFollow'])
         ->name('author.follow');
+
+    Route::get('/reader/{slug}/notebook', [ReaderWebController::class, 'notebook'])
+        ->middleware('reader.headers')
+        ->name('reader.notebook');
 });
+
+// Web Reader (noindex + strict CSP; blocked in robots.txt; streams sample or entitled chapters)
+Route::get('/reader/{slug}', [ReaderWebController::class, 'show'])
+    ->middleware('reader.headers')
+    ->name('reader.show');
 
 // Public Catalog (unprefixed default + localized /{locale}/...)
 Route::get('/', [CatalogController::class, 'home'])->name('home');
