@@ -60,6 +60,7 @@ class WebAuthController extends Controller
                 platform: 'web',
                 userAgent: $request->userAgent(),
                 name: $data['name'] ?? null,
+                referralCode: $data['referral_code'] ?? null,
             );
         } catch (AccountBlockedException|DeviceLimitExceededException $e) {
             return back()->withErrors(['phone' => $e->getMessage()])->withInput();

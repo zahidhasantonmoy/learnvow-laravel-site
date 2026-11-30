@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\GiftCode;
 use App\Models\Order;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
@@ -84,11 +85,15 @@ class BillingWebController extends Controller
                 'sender_number' => ['nullable', 'string', 'max:32'],
             ]);
 
+            $couponCode = \App\Support\FeatureFlag::enabled('coupons_v2')
+                ? ($validated['coupon_code'] ?? null)
+                : null;
+
             $order = $this->billing->createBookOrder(
                 buyer: $user,
                 book: $book,
                 paymentMethod: $paymentChoice === 'wallet' ? 'wallet' : 'manual',
-                couponCode: $validated['coupon_code'] ?? null,
+                couponCode: $couponCode,
             );
         }
 
@@ -189,9 +194,25 @@ class BillingWebController extends Controller
             ->with('status', __('billing.flash.topup_submitted'));
     }
 
-    public function showRedeemGift(): View
+    public function showRedeemGift(Request $request): View
     {
+        $user = $request->user();
+
+        $sentGifts = GiftCode::query()
+            ->where('sender_user_id', $user->id)
+            ->with(['book', 'redeemedBy'])
+            ->latest('id')
+            ->get();
+
+        $receivedGifts = GiftCode::query()
+            ->where('redeemed_by_user_id', $user->id)
+            ->with(['book', 'sender'])
+            ->latest('redeemed_at')
+            ->get();
+
         return view('billing.gift-redeem', [
+            'sentGifts' => $sentGifts,
+            'receivedGifts' => $receivedGifts,
             'noIndex' => true,
         ]);
     }

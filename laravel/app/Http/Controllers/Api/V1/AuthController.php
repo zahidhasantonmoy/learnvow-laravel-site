@@ -55,6 +55,7 @@ class AuthController extends Controller
                 platform: $data['platform'] ?? 'web',
                 userAgent: $request->userAgent(),
                 name: $data['name'] ?? null,
+                referralCode: $data['referral_code'] ?? null,
             );
         } catch (AccountBlockedException $e) {
             return response()->json([
@@ -140,6 +141,7 @@ class AuthController extends Controller
                 deviceName: $data['device_name'] ?? null,
                 platform: $data['platform'] ?? 'web',
                 userAgent: $request->userAgent(),
+                referralCode: $data['referral_code'] ?? null,
             );
         } catch (DeviceLimitExceededException $e) {
             return response()->json([

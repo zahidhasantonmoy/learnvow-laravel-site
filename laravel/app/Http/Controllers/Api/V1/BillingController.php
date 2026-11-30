@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Models\GiftCode;
 use App\Models\Order;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
@@ -161,6 +162,38 @@ class BillingController extends Controller
         return response()->json([
             'data' => $gift,
             'message' => __('billing.gift.redeem_success'),
+        ]);
+    }
+
+    public function giftHistory(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'sent' => GiftCode::query()
+                ->where('sender_user_id', $user->id)
+                ->with(['book:id,title,slug', 'redeemedBy:id,name'])
+                ->latest('id')
+                ->get(),
+            'received' => GiftCode::query()
+                ->where('redeemed_by_user_id', $user->id)
+                ->with(['book:id,title,slug', 'sender:id,name'])
+                ->latest('redeemed_at')
+                ->get(),
+        ]);
+    }
+
+    public function validateCoupon(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'book_slug' => ['required', 'string', 'exists:books,slug'],
+            'coupon_code' => ['required', 'string', 'max:64'],
+        ]);
+
+        $book = Book::query()->where('slug', $validated['book_slug'])->where('status', 'published')->firstOrFail();
+
+        return response()->json([
+            'data' => $this->billing->previewCouponForBook($request->user(), $book, (string) $validated['coupon_code']),
         ]);
     }
 

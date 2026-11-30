@@ -3,9 +3,11 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class BillingNotification extends Notification
+class BillingNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -24,7 +26,22 @@ class BillingNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        $channels = ['database'];
+
+        if (! empty($notifiable->email)) {
+            $channels[] = 'mail';
+        }
+
+        return $channels;
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject($this->title.' — LearnVow')
+            ->greeting('Hello '.($notifiable->name ?? 'Reader').',')
+            ->line($this->body)
+            ->line('LearnVow — শেখার অঙ্গীকার');
     }
 
     /**

@@ -556,8 +556,35 @@ class LearnVowReader {
                         <p class="text-sm">${escapeHtml(e.meaning_en)}</p>
                     </div>
                     ${e.example_bn ? `<p class="text-xs italic opacity-80 border-t border-border-warm pt-2">${escapeHtml(e.example_bn)}</p>` : ''}
+                    ${
+                        this.config.canSaveVocabulary
+                            ? `<div class="pt-2 border-t border-border-warm"><button type="button" id="btn-save-vocab" class="w-full min-h-10 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer">+ Save to My Vocabulary</button><p id="vocab-save-status" class="text-xs text-brand-deep mt-1"></p></div>`
+                            : ''
+                    }
                 </div>
             `;
+            document.getElementById('btn-save-vocab')?.addEventListener('click', async () => {
+                const statusEl = document.getElementById('vocab-save-status');
+                const saveRes = await fetch('/api/v1/vocabulary', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken(),
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        word: e.word,
+                        book_slug: this.config.bookSlug,
+                        meaning_bn: e.meaning_bn || '',
+                        meaning_en: e.meaning_en || '',
+                        pronunciation: e.pronunciation || '',
+                    }),
+                });
+                if (saveRes.ok && statusEl) {
+                    statusEl.textContent = '✓ Saved to My Vocabulary';
+                }
+            });
         } catch {
             resultEl.textContent = 'Offline — dictionary lookup unavailable.';
         }
@@ -805,6 +832,61 @@ class LearnVowReader {
             }
             const statusEl = document.getElementById('offline-status');
             if (statusEl) statusEl.textContent = '';
+        });
+
+        this.bindTts();
+    }
+
+    bindTts() {
+        const playBtn = document.getElementById('btn-tts-play');
+        const pauseBtn = document.getElementById('btn-tts-pause');
+        const stopBtn = document.getElementById('btn-tts-stop');
+        const rateEl = document.getElementById('tts-rate');
+        const statusEl = document.getElementById('tts-status');
+        if (!playBtn) return;
+
+        const speakChapter = () => {
+            if (!('speechSynthesis' in window)) {
+                if (statusEl) statusEl.textContent = 'SpeechSynthesis unavailable in this browser.';
+                return;
+            }
+            if (window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+                if (statusEl) statusEl.textContent = 'Resumed reading aloud.';
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const rawHtml = this.currentChapter?.html || this.fallbackEl?.textContent || '';
+            const plain = rawHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!plain) return;
+
+            const utterance = new SpeechSynthesisUtterance(plain);
+            utterance.lang = this.config.language === 'en' ? 'en-US' : 'bn-BD';
+            utterance.rate = Number(rateEl?.value || 1);
+            utterance.onend = () => {
+                if (statusEl) statusEl.textContent = 'Finished chapter.';
+            };
+            window.speechSynthesis.speak(utterance);
+            if (statusEl) statusEl.textContent = `Reading aloud at ${utterance.rate}x…`;
+        };
+
+        playBtn.addEventListener('click', speakChapter);
+        pauseBtn?.addEventListener('click', () => {
+            if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+                window.speechSynthesis.pause();
+                if (statusEl) statusEl.textContent = 'Paused.';
+            }
+        });
+        stopBtn?.addEventListener('click', () => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                if (statusEl) statusEl.textContent = 'Stopped.';
+            }
+        });
+        rateEl?.addEventListener('change', () => {
+            if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+                speakChapter();
+            }
         });
     }
 }

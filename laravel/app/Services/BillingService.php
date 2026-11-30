@@ -1613,6 +1613,26 @@ class BillingService
     }
 
     /**
+     * Validate a coupon against a specific book and return discount preview in integer poisha.
+     *
+     * @return array{coupon_code: string, type: string, value: int, subtotal_poisha: int, discount_poisha: int, final_poisha: int}
+     */
+    public function previewCouponForBook(User $buyer, Book $book, string $couponCode): array
+    {
+        $subtotalPoisha = $book->effectivePricePoisha();
+        [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha, $book);
+
+        return [
+            'coupon_code' => (string) $coupon->code,
+            'type' => (string) $coupon->type,
+            'value' => (int) $coupon->value,
+            'subtotal_poisha' => $subtotalPoisha,
+            'discount_poisha' => $discountPoisha,
+            'final_poisha' => max(0, $subtotalPoisha - $discountPoisha),
+        ];
+    }
+
+    /**
      * @return array{0: ?Coupon, 1: int}
      */
     private function resolveCouponDiscount(User $buyer, ?string $couponCode, int $subtotalPoisha, ?Book $book = null): array

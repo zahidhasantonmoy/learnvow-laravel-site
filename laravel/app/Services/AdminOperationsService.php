@@ -240,6 +240,10 @@ class AdminOperationsService
         $before = ['status' => $review->status];
         $review->forceFill(['status' => $status])->save();
 
+        if ($review->book !== null) {
+            app(ReviewService::class)->recalculateBookRating($review->book);
+        }
+
         $this->recordAudit(
             action: 'review.moderated',
             subject: $review,

@@ -78,6 +78,22 @@
                             @if ($highlight->note)
                                 <p class="text-sm text-navy/85 pt-2 border-t border-border-warm/80">{{ $highlight->note }}</p>
                             @endif
+                            @if (\App\Support\FeatureFlag::enabled('quote_cards'))
+                                <div class="pt-2">
+                                    @if ($highlight->quoteCard && $highlight->quoteCard->status === 'ready')
+                                        <a href="{{ route('quotes.show', ['token' => $highlight->quoteCard->share_token]) }}" class="inline-flex items-center min-h-10 px-3.5 rounded-lg bg-brand text-white text-xs font-semibold">
+                                            {{ __('engagement.quotes.view_btn') }} →
+                                        </a>
+                                    @else
+                                        <form method="POST" action="{{ route('quotes.create', $highlight) }}">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center min-h-10 px-3.5 rounded-lg border border-brand text-brand-deep bg-paper text-xs font-semibold cursor-pointer">
+                                                ✦ {{ __('engagement.quotes.create_btn') }}
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
                         </article>
                     @endforeach
                 </div>

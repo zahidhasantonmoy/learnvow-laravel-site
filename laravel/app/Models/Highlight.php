@@ -6,6 +6,7 @@ use Database\Factories\HighlightFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Highlight extends Model
 {
@@ -35,5 +36,10 @@ class Highlight extends Model
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);
+    }
+
+    public function quoteCard(): HasOne
+    {
+        return $this->hasOne(QuoteCard::class);
     }
 }

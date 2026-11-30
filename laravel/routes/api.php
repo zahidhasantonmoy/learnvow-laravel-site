@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DictionaryController;
+use App\Http\Controllers\Api\V1\EngagementController;
 use App\Http\Controllers\Api\V1\LocalPresignedUploadController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
@@ -32,6 +33,18 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/search', [CatalogController::class, 'search'])->name('api.v1.search');
     Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('api.v1.authors.show');
+    Route::get('/series/{slug}', [EngagementController::class, 'showSeries'])
+        ->middleware('feature:wishlist_collections')
+        ->name('api.v1.series.show');
+    Route::get('/quote-cards/{token}', [EngagementController::class, 'showQuoteCard'])
+        ->middleware('feature:quote_cards')
+        ->name('api.v1.quote_cards.show');
+    Route::get('/clubs', [EngagementController::class, 'listClubs'])
+        ->middleware('feature:reading_circles')
+        ->name('api.v1.clubs.index');
+    Route::get('/clubs/{slug}', [EngagementController::class, 'showClub'])
+        ->middleware('feature:reading_circles')
+        ->name('api.v1.clubs.show');
 
     // Reader Chapter Streaming, In-Book Search & Dictionary (server-side entitlement checked)
     Route::get('/books/{slug}/chapters', [ReaderChapterController::class, 'toc'])
@@ -182,12 +195,71 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.orders.invoice');
 
         Route::post('/books/{slug}/gift', [BillingController::class, 'giftBook'])
-            ->middleware('throttle:payments')
+            ->middleware(['feature:gifts', 'throttle:payments'])
             ->name('api.v1.books.gift');
 
+        Route::get('/gifts', [BillingController::class, 'giftHistory'])
+            ->middleware('feature:gifts')
+            ->name('api.v1.gifts.index');
+
         Route::post('/gifts/redeem', [BillingController::class, 'redeemGift'])
-            ->middleware('throttle:payments')
+            ->middleware(['feature:gifts', 'throttle:payments'])
             ->name('api.v1.gifts.redeem');
+
+        Route::post('/coupons/validate', [BillingController::class, 'validateCoupon'])
+            ->middleware(['feature:coupons_v2', 'throttle:payments'])
+            ->name('api.v1.coupons.validate');
+
+        // Engagement & Growth APIs (feature-flagged)
+        Route::middleware('feature:wishlist_collections')->group(function (): void {
+            Route::get('/wishlist', [EngagementController::class, 'listWishlist'])->name('api.v1.wishlist.index');
+            Route::post('/wishlist/toggle', [EngagementController::class, 'toggleWishlist'])->name('api.v1.wishlist.toggle');
+            Route::get('/collections', [EngagementController::class, 'listCollections'])->name('api.v1.collections.index');
+            Route::post('/collections', [EngagementController::class, 'storeCollection'])->name('api.v1.collections.store');
+            Route::post('/collections/{collection}/books', [EngagementController::class, 'addCollectionBook'])->name('api.v1.collections.books.store');
+            Route::patch('/collections/{collection}/reorder', [EngagementController::class, 'reorderCollection'])->name('api.v1.collections.reorder');
+            Route::delete('/collections/{collection}/books/{book}', [EngagementController::class, 'removeCollectionBook'])->name('api.v1.collections.books.destroy');
+        });
+
+        Route::middleware('feature:reviews')->group(function (): void {
+            Route::post('/books/{slug}/reviews', [EngagementController::class, 'storeReview'])->name('api.v1.books.reviews.store');
+            Route::post('/reviews/{review}/reply', [EngagementController::class, 'replyReview'])->name('api.v1.reviews.reply');
+        });
+
+        Route::middleware('feature:reading_insights')->group(function (): void {
+            Route::get('/reading-stats', [EngagementController::class, 'readingStats'])->name('api.v1.reading_stats.show');
+            Route::put('/reading-goals', [EngagementController::class, 'updateGoal'])->name('api.v1.reading_goals.update');
+            Route::get('/for-you', [EngagementController::class, 'forYou'])->name('api.v1.for_you');
+            Route::get('/vocabulary', [EngagementController::class, 'listVocabulary'])->name('api.v1.vocabulary.index');
+            Route::post('/vocabulary', [EngagementController::class, 'storeVocabulary'])->name('api.v1.vocabulary.store');
+            Route::get('/vocabulary/quiz', [EngagementController::class, 'quizFlashcards'])->name('api.v1.vocabulary.quiz');
+            Route::post('/vocabulary/{entry}/review', [EngagementController::class, 'reviewFlashcard'])->name('api.v1.vocabulary.review');
+        });
+
+        Route::get('/referrals', [EngagementController::class, 'referralDashboard'])
+            ->middleware('feature:referrals')
+            ->name('api.v1.referrals.index');
+
+        Route::middleware('feature:notifications')->group(function (): void {
+            Route::get('/notifications', [EngagementController::class, 'listNotifications'])->name('api.v1.notifications.index');
+            Route::post('/notifications/{id}/read', [EngagementController::class, 'markNotificationRead'])->name('api.v1.notifications.read');
+            Route::post('/notifications/read-all', [EngagementController::class, 'markAllNotificationsRead'])->name('api.v1.notifications.read_all');
+        });
+
+        Route::post('/highlights/{highlight}/quote-card', [EngagementController::class, 'createQuoteCard'])
+            ->middleware('feature:quote_cards')
+            ->name('api.v1.highlights.quote_card');
+
+        Route::post('/authors/{slug}/follow', [EngagementController::class, 'toggleAuthorFollow'])->name('api.v1.authors.follow');
+        Route::get('/me/following', [EngagementController::class, 'listFollowing'])->name('api.v1.me.following');
+
+        Route::middleware('feature:reading_circles')->group(function (): void {
+            Route::post('/clubs', [EngagementController::class, 'createClub'])->name('api.v1.clubs.store');
+            Route::post('/clubs/{slug}/join', [EngagementController::class, 'joinClub'])->name('api.v1.clubs.join');
+            Route::delete('/clubs/{slug}/leave', [EngagementController::class, 'leaveClub'])->name('api.v1.clubs.leave');
+            Route::post('/clubs/{slug}/posts', [EngagementController::class, 'createClubPost'])->name('api.v1.clubs.posts.store');
+            Route::patch('/clubs/{slug}/posts/{post}/moderate', [EngagementController::class, 'moderateClubPost'])->name('api.v1.clubs.posts.moderate');
+        });
 
         Route::get('/wallet', [BillingController::class, 'wallet'])
             ->name('api.v1.wallet.show');

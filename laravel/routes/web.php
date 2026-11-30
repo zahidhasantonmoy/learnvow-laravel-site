@@ -8,8 +8,12 @@ use App\Http\Controllers\AuthorApplicationWebController;
 use App\Http\Controllers\AuthorStudioWebController;
 use App\Http\Controllers\BillingWebController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\GrowthWebController;
+use App\Http\Controllers\LibraryEngagementWebController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ReaderWebController;
+use App\Http\Controllers\ReadingCircleWebController;
+use App\Http\Controllers\ReadingInsightsWebController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
@@ -86,11 +90,65 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->name('wallet.topup');
 
     Route::get('/gifts/redeem', [BillingWebController::class, 'showRedeemGift'])
+        ->middleware('feature:gifts')
         ->name('gifts.redeem');
 
     Route::post('/gifts/redeem', [BillingWebController::class, 'redeemGift'])
-        ->middleware('throttle:payments')
+        ->middleware(['feature:gifts', 'throttle:payments'])
         ->name('gifts.redeem.store');
+
+    // Wishlist & Collections / Shelves (feature:wishlist_collections)
+    Route::middleware('feature:wishlist_collections')->group(function (): void {
+        Route::get('/wishlist', [LibraryEngagementWebController::class, 'wishlist'])->name('wishlist.index');
+        Route::post('/books/{slug}/wishlist', [LibraryEngagementWebController::class, 'toggleWishlist'])->name('wishlist.toggle');
+        Route::get('/collections', [LibraryEngagementWebController::class, 'collections'])->name('collections.index');
+        Route::post('/collections', [LibraryEngagementWebController::class, 'storeCollection'])->name('collections.store');
+        Route::post('/collections/{collection}/books', [LibraryEngagementWebController::class, 'addBookToCollection'])->name('collections.books.add');
+        Route::delete('/collections/{collection}/books/{book}', [LibraryEngagementWebController::class, 'removeBookFromCollection'])->name('collections.books.remove');
+        Route::patch('/collections/{collection}/reorder', [LibraryEngagementWebController::class, 'reorderCollection'])->name('collections.reorder');
+    });
+
+    // Reader Reviews & Author Replies (feature:reviews)
+    Route::middleware('feature:reviews')->group(function (): void {
+        Route::post('/books/{slug}/reviews', [LibraryEngagementWebController::class, 'storeReview'])->name('books.reviews.store');
+        Route::post('/reviews/{review}/reply', [LibraryEngagementWebController::class, 'replyToReview'])->name('reviews.reply');
+    });
+
+    // Reading Goals, Streaks, Stats, For You & My Vocabulary / Flashcards (feature:reading_insights)
+    Route::middleware('feature:reading_insights')->group(function (): void {
+        Route::get('/reading-stats', [ReadingInsightsWebController::class, 'stats'])->name('reading-stats.index');
+        Route::post('/reading-stats/goal', [ReadingInsightsWebController::class, 'updateGoal'])->name('reading-stats.goal');
+        Route::get('/vocabulary', [ReadingInsightsWebController::class, 'vocabulary'])->name('vocabulary.index');
+        Route::post('/vocabulary', [ReadingInsightsWebController::class, 'storeVocabulary'])->name('vocabulary.store');
+        Route::get('/vocabulary/quiz', [ReadingInsightsWebController::class, 'quiz'])->name('vocabulary.quiz');
+        Route::post('/vocabulary/{entry}/answer', [ReadingInsightsWebController::class, 'answerQuiz'])->name('vocabulary.quiz.answer');
+    });
+
+    // Referral Dashboard (feature:referrals)
+    Route::get('/referrals', [GrowthWebController::class, 'referrals'])
+        ->middleware('feature:referrals')
+        ->name('referrals.index');
+
+    // In-App Notifications Center (feature:notifications)
+    Route::middleware('feature:notifications')->group(function (): void {
+        Route::get('/notifications', [GrowthWebController::class, 'notifications'])->name('notifications.index');
+        Route::post('/notifications/{id}/read', [GrowthWebController::class, 'markNotificationRead'])->name('notifications.read');
+        Route::post('/notifications/read-all', [GrowthWebController::class, 'markAllNotificationsRead'])->name('notifications.read_all');
+    });
+
+    // Quote Card Creation (feature:quote_cards)
+    Route::post('/highlights/{highlight}/quote-card', [GrowthWebController::class, 'createQuoteCard'])
+        ->middleware('feature:quote_cards')
+        ->name('quotes.create');
+
+    // Reading Circles Authenticated Actions (feature:reading_circles)
+    Route::middleware('feature:reading_circles')->group(function (): void {
+        Route::post('/clubs', [ReadingCircleWebController::class, 'store'])->name('clubs.store');
+        Route::post('/clubs/{slug}/join', [ReadingCircleWebController::class, 'join'])->name('clubs.join');
+        Route::delete('/clubs/{slug}/leave', [ReadingCircleWebController::class, 'leave'])->name('clubs.leave');
+        Route::post('/clubs/{slug}/posts', [ReadingCircleWebController::class, 'storePost'])->name('clubs.posts.store');
+        Route::patch('/clubs/{slug}/posts/{post}/moderate', [ReadingCircleWebController::class, 'moderatePost'])->name('clubs.posts.moderate');
+    });
 
     Route::get('/subscription', [BillingWebController::class, 'showSubscription'])
         ->name('subscription.show');
@@ -180,18 +238,37 @@ Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'do
     ->middleware('throttle:downloads')
     ->name('books.download_free');
 
-// Web Reader (noindex + strict CSP; blocked in robots.txt; streams sample or entitled chapters)
+// Web Reader & Polished Audiobook Player (noindex + strict CSP; blocked in robots.txt)
 Route::get('/reader/{slug}', [ReaderWebController::class, 'show'])
     ->middleware('reader.headers')
     ->name('reader.show');
 
-// Public Catalog (unprefixed default + localized /{locale}/...)
+Route::get('/audiobook/{slug}', [ReaderWebController::class, 'audiobook'])
+    ->middleware(['feature:tts_audiobook', 'reader.headers'])
+    ->name('audiobook.show');
+
+// Shareable Quote Cards (public SEO + OG card)
+Route::middleware('feature:quote_cards')->group(function (): void {
+    Route::get('/quotes/{token}', [GrowthWebController::class, 'showQuoteCard'])->name('quotes.show');
+    Route::get('/quotes/{token}/image', [GrowthWebController::class, 'quoteCardImage'])->name('quotes.image');
+});
+
+// Public Catalog, Series & Reading Circles (unprefixed default + localized /{locale}/...)
 Route::get('/', [CatalogController::class, 'home'])->name('home');
 Route::get('/books', [CatalogController::class, 'browse'])->name('books.index');
 Route::get('/search', [CatalogController::class, 'browse'])->name('search');
 Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show');
 Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
 Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
+Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
+    ->middleware('feature:wishlist_collections')
+    ->name('series.show');
+Route::get('/clubs', [ReadingCircleWebController::class, 'index'])
+    ->middleware('feature:reading_circles')
+    ->name('clubs.index');
+Route::get('/clubs/{slug}', [ReadingCircleWebController::class, 'show'])
+    ->middleware('feature:reading_circles')
+    ->name('clubs.show');
 
 Route::prefix('{locale}')
     ->whereIn('locale', ['en', 'bn'])
@@ -202,4 +279,13 @@ Route::prefix('{locale}')
         Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show.localized');
         Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show.localized');
         Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
+        Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
+            ->middleware('feature:wishlist_collections')
+            ->name('series.show.localized');
+        Route::get('/clubs', [ReadingCircleWebController::class, 'index'])
+            ->middleware('feature:reading_circles')
+            ->name('clubs.index.localized');
+        Route::get('/clubs/{slug}', [ReadingCircleWebController::class, 'show'])
+            ->middleware('feature:reading_circles')
+            ->name('clubs.show.localized');
     });

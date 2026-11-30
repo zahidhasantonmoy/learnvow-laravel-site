@@ -8,7 +8,10 @@ use App\Models\AuthorEarning;
 use App\Models\AuthorPromotion;
 use App\Models\Book;
 use App\Models\BookChapter;
+use App\Models\Follow;
 use App\Models\User;
+use App\Notifications\LearnVowNotification;
+use App\Support\FeatureFlag;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -285,6 +288,28 @@ class AuthorStudioService
             'ip_address' => $ip,
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
+
+        // Notify all followers of this author when a book transitions to published.
+        if (($before['status'] ?? null) !== 'published' && FeatureFlag::enabled('notifications')) {
+            $book->loadMissing('author');
+            $followers = Follow::query()
+                ->where('author_id', $book->author_id)
+                ->where('notify_new_books', true)
+                ->with('user')
+                ->get();
+
+            $authorName = $book->author?->pen_name ?? 'An author you follow';
+            foreach ($followers as $follow) {
+                $follow->user?->notify(new LearnVowNotification(
+                    event: 'followed_author_new_book',
+                    title: "New Book by {$authorName}: {$book->title}",
+                    body: "{$authorName} just published \"{$book->title}\" on LearnVow.",
+                    actionUrl: route('books.show', ['slug' => $book->slug]),
+                    actionLabel: 'View Book',
+                    data: ['book_id' => $book->id, 'book_slug' => $book->slug, 'author_id' => $book->author_id],
+                ));
+            }
+        }
 
         return $book->fresh();
     }

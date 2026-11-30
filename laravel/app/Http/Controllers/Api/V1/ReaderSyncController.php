@@ -8,6 +8,8 @@ use App\Models\Bookmark;
 use App\Models\Highlight;
 use App\Models\ReadingProgress;
 use App\Services\ReaderService;
+use App\Services\ReadingInsightsService;
+use App\Support\FeatureFlag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -66,6 +68,11 @@ class ReaderSyncController extends Controller
             'reading_seconds' => $readingSeconds,
             'device_id' => $validated['device_id'] ?? $existing?->device_id,
         ]);
+
+        if (FeatureFlag::enabled('reading_insights')) {
+            $deltaSeconds = max(0, $readingSeconds - (int) ($existing?->reading_seconds ?? 0));
+            app(ReadingInsightsService::class)->recordReadingActivity($request->user(), $deltaSeconds);
+        }
 
         return response()->json(['data' => $progress]);
     }

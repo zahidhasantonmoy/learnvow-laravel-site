@@ -10,6 +10,8 @@ use App\Models\Book;
 use App\Models\Order;
 use App\Models\ReadingProgress;
 use App\Models\User;
+use App\Notifications\LearnVowNotification;
+use App\Support\FeatureFlag;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Response;
@@ -276,6 +278,18 @@ class AuthorEarningService
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
 
+        if (FeatureFlag::enabled('notifications')) {
+            $payout->loadMissing('author.user');
+            $payout->author?->user?->notify(new LearnVowNotification(
+                event: 'payout_status',
+                title: 'Payout Approved — ৳'.number_format(((int) $payout->amount_poisha) / 100, 2),
+                body: 'Your monthly payout request has been approved by Super Admin and is queued for transfer.',
+                actionUrl: route('author.payouts'),
+                actionLabel: 'View Payouts',
+                data: ['payout_id' => $payout->id, 'status' => 'approved'],
+            ));
+        }
+
         return $payout->fresh(['author', 'approver']);
     }
 
@@ -358,6 +372,18 @@ class AuthorEarningService
                 'ip_address' => $ip,
                 'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
             ]);
+
+            if (FeatureFlag::enabled('notifications')) {
+                $locked->loadMissing('author.user');
+                $locked->author?->user?->notify(new LearnVowNotification(
+                    event: 'payout_status',
+                    title: 'Payout Paid — ৳'.number_format(((int) $locked->amount_poisha) / 100, 2),
+                    body: "Your author payout was sent (Ref: {$cleanRef}). Download your statement in Author Studio.",
+                    actionUrl: route('author.payouts'),
+                    actionLabel: 'Download Statement',
+                    data: ['payout_id' => $locked->id, 'status' => 'paid', 'trx_reference' => $cleanRef],
+                ));
+            }
 
             return $locked->fresh(['author', 'approver', 'earnings']);
         });

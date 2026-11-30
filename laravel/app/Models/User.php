@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -45,6 +46,8 @@ class User extends Authenticatable implements FilamentUser
         'country',
         'plan',
         'status',
+        'referral_code',
+        'referred_by_user_id',
     ];
 
     /**
@@ -218,5 +221,55 @@ class User extends Authenticatable implements FilamentUser
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'actor_id');
+    }
+
+    public function readingGoal(): HasOne
+    {
+        return $this->hasOne(ReadingGoal::class);
+    }
+
+    public function readingActivityLogs(): HasMany
+    {
+        return $this->hasMany(ReadingActivityLog::class);
+    }
+
+    public function vocabularyEntries(): HasMany
+    {
+        return $this->hasMany(VocabularyEntry::class);
+    }
+
+    public function referralsMade(): HasMany
+    {
+        return $this->hasMany(Referral::class, 'referrer_id');
+    }
+
+    public function referralReceived(): HasOne
+    {
+        return $this->hasOne(Referral::class, 'referee_id');
+    }
+
+    public function quoteCards(): HasMany
+    {
+        return $this->hasMany(QuoteCard::class);
+    }
+
+    public function readingCircles(): HasMany
+    {
+        return $this->hasMany(ReadingCircle::class, 'owner_id');
+    }
+
+    public function ensureReferralCode(): string
+    {
+        if (is_string($this->referral_code) && trim($this->referral_code) !== '') {
+            return $this->referral_code;
+        }
+
+        do {
+            $code = 'LVREF-'.strtoupper(Str::random(6));
+        } while (static::query()->where('referral_code', $code)->exists());
+
+        $this->forceFill(['referral_code' => $code])->save();
+
+        return $code;
     }
 }

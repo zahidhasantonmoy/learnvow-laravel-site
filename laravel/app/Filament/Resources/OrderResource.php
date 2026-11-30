@@ -51,6 +51,12 @@ class OrderResource extends Resource
                 TextColumn::make('total_poisha')
                     ->label('Total')
                     ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2)),
+                TextColumn::make('coupon.code')
+                    ->label('Coupon')
+                    ->formatStateUsing(fn (?string $state, Order $record): string => $state !== null
+                        ? $state.' (-৳'.number_format(((int) $record->discount_poisha) / 100, 2).')'
+                        : '—')
+                    ->placeholder('—'),
                 TextColumn::make('fee_poisha')
                     ->label('Fee')
                     ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2)),

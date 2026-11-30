@@ -44,6 +44,26 @@
     </section>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 py-10">
+        {{-- For You v1 Rail (Authenticated Readers, Rules-Based — No ML) --}}
+        @if (\App\Support\FeatureFlag::enabled('reading_insights') && isset($forYou) && $forYou->isNotEmpty())
+            <section aria-labelledby="rail-for-you">
+                <div class="flex items-end justify-between gap-4 mb-5">
+                    <div>
+                        <h2 id="rail-for-you" class="font-serif text-2xl font-bold text-brand-deep">{{ __('engagement.insights.for_you_title') }}</h2>
+                        <p class="text-sm text-navy/75 mt-1">{{ __('engagement.insights.for_you_sub') }}</p>
+                    </div>
+                    <a href="{{ route('reading-stats.index') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                        {{ __('engagement.insights.title') }} →
+                    </a>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                    @foreach ($forYou as $book)
+                        <x-book-card :book="$book" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- Trending Now Rail --}}
         <section aria-labelledby="rail-trending">
             <div class="flex items-end justify-between gap-4 mb-5">

@@ -75,6 +75,11 @@
                                 <input id="wallet_gift_msg" type="text" name="gift_message" value="{{ old('gift_message') }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface text-sm">
                             </div>
                         </div>
+                    @elseif (\App\Support\FeatureFlag::enabled('coupons_v2'))
+                        <div>
+                            <label for="wallet_coupon_code" class="block text-xs font-bold text-navy mb-1">{{ __('billing.checkout.coupon_label') }}</label>
+                            <input id="wallet_coupon_code" type="text" name="coupon_code" value="{{ old('coupon_code') }}" placeholder="LEARNVOW15" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface text-sm uppercase">
+                        </div>
                     @endif
 
                     <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold text-sm shadow-sm transition cursor-pointer">
@@ -117,7 +122,7 @@
                             <textarea id="gift_message" name="gift_message" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-border-warm bg-surface text-sm">{{ old('gift_message') }}</textarea>
                         </div>
                     </div>
-                @else
+                @elseif (\App\Support\FeatureFlag::enabled('coupons_v2'))
                     <div>
                         <label for="coupon_code" class="block text-xs font-bold text-navy mb-1">{{ __('billing.checkout.coupon_label') }}</label>
                         <input id="coupon_code" type="text" name="coupon_code" value="{{ old('coupon_code') }}" placeholder="LEARNVOW15" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm uppercase">

@@ -9,6 +9,8 @@
         'isPaid' => $isPaid,
         'sampleMode' => $sampleMode,
         'isAuthenticated' => auth()->check(),
+        'canSaveVocabulary' => auth()->check() && \App\Support\FeatureFlag::enabled('reading_insights'),
+        'ttsEnabled' => \App\Support\FeatureFlag::enabled('tts_audiobook'),
         'canDownloadOffline' => $tocData['can_download_offline'],
         'totalPages' => $book->page_count ?: (count($tocData['chapters']) * 25),
         'initialChapterNumber' => $initialChapterNumber,
@@ -67,6 +69,12 @@
                     <button type="button" data-toggle-drawer="drawer-toc" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
                     <button type="button" data-toggle-drawer="drawer-search" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
                     <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                    @if (\App\Support\FeatureFlag::enabled('tts_audiobook'))
+                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
+                        @if ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true))
+                            <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧 {{ __('engagement.audiobook.title') }}</a>
+                        @endif
+                    @endif
                     <button type="button" id="btn-save-bookmark" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">★ {{ __('reader.bookmark') }}</button>
                     <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
                     @auth
@@ -234,6 +242,32 @@
         </form>
         <div id="dict-result" class="rounded-xl bg-paper-alt border border-border-warm p-4 text-sm text-navy"></div>
     </aside>
+
+    @if (\App\Support\FeatureFlag::enabled('tts_audiobook'))
+        {{-- Browser SpeechSynthesis TTS Drawer --}}
+        <aside id="drawer-tts" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-serif text-lg font-bold text-brand-deep">{{ __('engagement.tts.title') }}</h2>
+                <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-2">
+                <label for="tts-rate" class="block text-xs font-bold uppercase text-navy/70">{{ __('engagement.tts.speed') }}</label>
+                <select id="tts-rate" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2.0x</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="btn-tts-play" class="min-h-12 rounded-xl bg-brand text-white text-xs font-bold cursor-pointer">▶ {{ __('engagement.tts.play') }}</button>
+                <button type="button" id="btn-tts-pause" class="min-h-12 rounded-xl border border-border-warm bg-paper text-navy text-xs font-semibold cursor-pointer">⏸ {{ __('engagement.tts.pause') }}</button>
+                <button type="button" id="btn-tts-stop" class="min-h-12 rounded-xl border border-border-warm bg-paper text-navy text-xs font-semibold cursor-pointer">■ {{ __('engagement.tts.stop') }}</button>
+            </div>
+            <p id="tts-status" class="text-xs text-navy/75"></p>
+        </aside>
+    @endif
 
     {{-- Highlight & Note Drawer --}}
     <aside id="drawer-highlight" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">

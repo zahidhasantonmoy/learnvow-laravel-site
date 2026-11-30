@@ -166,6 +166,12 @@
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border-warm text-navy">{{ __('catalog.book.audiobook_included') }}</span>
                         @endif
 
+                        @if (\App\Support\FeatureFlag::enabled('wishlist_collections') && $book->series_slug && $book->series_name)
+                            <a href="{{ url($localePrefix . '/series/' . $book->series_slug) }}" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 transition">
+                                {{ __('engagement.series.badge', ['order' => \App\Support\BnNumeral::convert($book->series_order ?: 1), 'name' => $book->series_name]) }}
+                            </a>
+                        @endif
+
                         @if ($book->bd_pod || $book->print_pdf)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border-warm text-navy">{{ __('catalog.book.print_available') }}</span>
                         @endif
@@ -262,9 +268,28 @@
                         @endif
 
                         {{-- Gift CTA --}}
-                        @if ($cta['show_gift'])
+                        @if ($cta['show_gift'] && \App\Support\FeatureFlag::enabled('gifts'))
                             <a href="{{ auth()->check() ? route('checkout.book', ['slug' => $book->slug, 'mode' => 'gift']) : route('login') }}" data-action="gift-book" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper-alt hover:bg-surface-muted text-sm font-semibold text-navy transition">
                                 {{ __('catalog.cta.gift_book') }}
+                            </a>
+                        @endif
+
+                        {{-- Wishlist Toggle --}}
+                        @auth
+                            @if (\App\Support\FeatureFlag::enabled('wishlist_collections'))
+                                <form method="POST" action="{{ route('wishlist.toggle', ['slug' => $book->slug]) }}">
+                                    @csrf
+                                    <button type="submit" data-action="toggle-wishlist" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border text-sm font-semibold transition cursor-pointer {{ ! empty($isWishlisted) ? 'border-brand bg-brand-soft text-brand-deep' : 'border-border-warm bg-paper text-navy hover:bg-surface-muted' }}">
+                                        {{ ! empty($isWishlisted) ? '♥ '.__('engagement.wishlist.remove') : '♡ '.__('engagement.wishlist.add') }}
+                                    </button>
+                                </form>
+                            @endif
+                        @endauth
+
+                        {{-- Audiobook Player CTA --}}
+                        @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
+                            <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" data-action="open-audiobook" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-brand bg-brand-soft/50 text-brand-deep text-sm font-semibold hover:bg-brand-soft transition">
+                                🎧 {{ __('engagement.audiobook.open_player') }}
                             </a>
                         @endif
 
@@ -327,6 +352,42 @@
         <section aria-labelledby="reviews-heading" class="space-y-4">
             <h2 id="reviews-heading" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.book.reviews_title') }}</h2>
 
+            @auth
+                @if (\App\Support\FeatureFlag::enabled('reviews'))
+                    @if (! empty($canReview))
+                        <form method="POST" action="{{ route('books.reviews.store', ['slug' => $book->slug]) }}" class="rounded-2xl bg-surface border border-border-warm p-5 space-y-4">
+                            @csrf
+                            <h3 class="font-serif text-lg font-bold text-brand-deep">{{ __('engagement.reviews.write_heading') }}</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="review-rating" class="block text-xs font-bold text-navy mb-1">{{ __('engagement.reviews.rating_label') }}</label>
+                                    <select id="review-rating" name="rating" required class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                                        @for ($stars = 5; $stars >= 1; $stars--)
+                                            <option value="{{ $stars }}">{{ str_repeat('★', $stars) }} ({{ $stars }}/5)</option>
+                                        @endfor
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="review-title" class="block text-xs font-bold text-navy mb-1">{{ __('engagement.reviews.title_label') }}</label>
+                                    <input id="review-title" type="text" name="title" maxlength="191" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="review-body" class="block text-xs font-bold text-navy mb-1">{{ __('engagement.reviews.body_label') }}</label>
+                                <textarea id="review-body" name="body" rows="3" maxlength="3000" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
+                            </div>
+                            <button type="submit" class="min-h-11 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">
+                                {{ __('engagement.reviews.submit_btn') }}
+                            </button>
+                        </form>
+                    @elseif (! empty($userReview))
+                        <div class="rounded-2xl bg-paper-alt border border-border-warm px-4 py-3 text-xs text-navy/80">
+                            {{ __('engagement.reviews.already_reviewed') }} (Status: <strong class="uppercase">{{ $userReview->status }}</strong>)
+                        </div>
+                    @endif
+                @endif
+            @endauth
+
             @if ($publishedReviews->isEmpty())
                 <div class="rounded-2xl bg-surface border border-border-warm p-6 text-sm text-navy/75">
                     {{ __('catalog.book.reviews_empty') }}
@@ -351,6 +412,14 @@
                                     <p class="font-bold text-brand-deep mb-1">{{ __('catalog.book.author_reply_label') }}:</p>
                                     <p>{{ $review->author_reply }}</p>
                                 </div>
+                            @elseif (auth()->check() && \App\Support\FeatureFlag::enabled('reviews') && auth()->user()->can('reply', $review))
+                                <form method="POST" action="{{ route('reviews.reply', $review) }}" class="mt-3 pt-3 border-t border-border-warm space-y-2">
+                                    @csrf
+                                    <textarea name="author_reply" rows="2" required maxlength="2000" placeholder="{{ __('engagement.reviews.reply_btn') }}…" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-xs text-navy"></textarea>
+                                    <button type="submit" class="min-h-10 px-4 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer">
+                                        {{ __('engagement.reviews.reply_btn') }}
+                                    </button>
+                                </form>
                             @endif
                         </article>
                     @endforeach

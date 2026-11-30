@@ -58,4 +58,22 @@ return [
             'webhook_secret' => env('SSLCOMMERZ_WEBHOOK_SECRET', 'learnvow-sslcommerz-stub-secret'),
         ],
     ],
+
+    'features' => [
+        'gifts' => (bool) env('FEATURE_GIFTS', true),
+        'wishlist_collections' => (bool) env('FEATURE_WISHLIST_COLLECTIONS', true),
+        'reviews' => (bool) env('FEATURE_REVIEWS', true),
+        'reading_insights' => (bool) env('FEATURE_READING_INSIGHTS', true),
+        'referrals' => (bool) env('FEATURE_REFERRALS', true),
+        'notifications' => (bool) env('FEATURE_NOTIFICATIONS', true),
+        'quote_cards' => (bool) env('FEATURE_QUOTE_CARDS', true),
+        'tts_audiobook' => (bool) env('FEATURE_TTS_AUDIOBOOK', true),
+        'reading_circles' => (bool) env('FEATURE_READING_CIRCLES', true),
+        'coupons_v2' => (bool) env('FEATURE_COUPONS_V2', true),
+    ],
+
+    'referrals' => [
+        'reward_days' => (int) env('LEARNVOW_REFERRAL_REWARD_DAYS', 7),
+        'monthly_cap' => (int) env('LEARNVOW_REFERRAL_MONTHLY_CAP', 5),
+    ],
 ];

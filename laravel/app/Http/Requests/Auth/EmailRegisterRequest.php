@@ -24,6 +24,7 @@ class EmailRegisterRequest extends FormRequest
             'device_id' => ['nullable', 'string', 'max:128'],
             'device_name' => ['nullable', 'string', 'max:120'],
             'platform' => ['nullable', 'string', 'in:web,android,ios'],
+            'referral_code' => ['nullable', 'string', 'max:24'],
         ];
     }
 }

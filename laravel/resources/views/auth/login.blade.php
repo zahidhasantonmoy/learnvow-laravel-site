@@ -116,6 +116,22 @@
                         class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand"
                     >
                 </div>
+                @if (\App\Support\FeatureFlag::enabled('referrals'))
+                    <div>
+                        <label for="verify-referral" class="block text-sm font-medium text-navy mb-1">
+                            {{ __('engagement.referrals.code_input_label') }}
+                        </label>
+                        <input
+                            id="verify-referral"
+                            name="referral_code"
+                            type="text"
+                            maxlength="24"
+                            value="{{ old('referral_code', request('ref')) }}"
+                            placeholder="LVREF-XXXXXX"
+                            class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper font-mono uppercase text-navy focus:outline-none focus:ring-2 focus:ring-brand"
+                        >
+                    </div>
+                @endif
                 <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition cursor-pointer">
                     {{ __('auth.ui.verify_otp') }}
                 </button>

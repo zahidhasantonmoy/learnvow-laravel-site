@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AudiobookProgress;
 use App\Services\ReaderService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,7 +51,27 @@ class ReaderWebController extends Controller
             'book' => $book,
             'progress' => $notebook['progress'],
             'bookmarks' => $notebook['bookmarks'],
-            'highlights' => $notebook['highlights'],
+            'highlights' => $notebook['highlights']->load('quoteCard'),
+        ]);
+    }
+
+    public function audiobook(Request $request, string $slug): View
+    {
+        $user = $request->user();
+        $book = $this->reader->findReadableBook($slug, $user);
+
+        abort_unless($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true), 404);
+
+        $audioProgress = $user !== null
+            ? AudiobookProgress::query()
+                ->where('user_id', $user->id)
+                ->where('book_id', $book->id)
+                ->first()
+            : null;
+
+        return view('reader.audiobook', [
+            'book' => $book->loadMissing('author'),
+            'audioProgress' => $audioProgress,
         ]);
     }
 }

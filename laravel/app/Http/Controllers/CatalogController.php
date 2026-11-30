@@ -4,7 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Follow;
+use App\Models\Review;
+use App\Models\Wishlist;
 use App\Services\BookService;
+use App\Services\ReadingInsightsService;
+use App\Services\ReviewService;
+use App\Support\FeatureFlag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,13 +18,21 @@ class CatalogController extends Controller
 {
     public function __construct(
         private readonly BookService $books,
+        private readonly ReadingInsightsService $insights,
+        private readonly ReviewService $reviews,
     ) {}
 
-    public function home(): View
+    public function home(Request $request): View
     {
         $rails = $this->books->getHomeRails();
+        $forYou = ($request->user() !== null && FeatureFlag::enabled('reading_insights'))
+            ? $this->insights->forYouRecommendations($request->user(), 6)
+            : collect();
 
-        return view('catalog.home', $rails);
+        return view('catalog.home', [
+            ...$rails,
+            'forYou' => $forYou,
+        ]);
     }
 
     public function browse(Request $request): View
@@ -78,11 +91,28 @@ class CatalogController extends Controller
         $book = $this->books->getPublishedBookBySlug($resolvedSlug);
         $cta = $this->books->resolveReaderCtaState($request->user(), $book);
         $related = $this->books->getRelatedBooks($book);
+        $user = $request->user();
+
+        $isWishlisted = $user !== null
+            && FeatureFlag::enabled('wishlist_collections')
+            && Wishlist::query()->where('user_id', $user->id)->where('book_id', $book->id)->exists();
+
+        $userReview = $user !== null
+            ? Review::query()->where('user_id', $user->id)->where('book_id', $book->id)->first()
+            : null;
+
+        $canReview = $user !== null
+            && FeatureFlag::enabled('reviews')
+            && $userReview === null
+            && $this->reviews->hasReviewEntitlement($user, $book);
 
         return view('catalog.book-detail', [
             'book' => $book,
             'cta' => $cta,
             'related' => $related,
+            'isWishlisted' => $isWishlisted,
+            'userReview' => $userReview,
+            'canReview' => $canReview,
         ]);
     }
 

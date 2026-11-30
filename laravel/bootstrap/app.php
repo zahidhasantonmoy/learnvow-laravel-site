@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureApprovedAuthor;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsurePremiumAccess;
 use App\Http\Middleware\ReaderSecurityHeaders;
 use App\Http\Middleware\SecurityHeaders;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'author.approved' => EnsureApprovedAuthor::class,
             'premium.active' => EnsurePremiumAccess::class,
             'reader.headers' => ReaderSecurityHeaders::class,
+            'feature' => EnsureFeatureEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -114,6 +114,11 @@
                     <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
                         {{ __('learnvow.nav.free_books') }}
                     </a>
+                    @if (\App\Support\FeatureFlag::enabled('reading_circles'))
+                        <a href="{{ url($localePrefix . '/clubs') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
+                            {{ __('engagement.clubs.title') }}
+                        </a>
+                    @endif
                     <a href="{{ route('author.apply') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
                         {{ __('learnvow.nav.publish') }}
                     </a>
@@ -150,6 +155,15 @@
 
                     {{-- Auth Actions --}}
                     @auth
+                        @if (\App\Support\FeatureFlag::enabled('notifications'))
+                            @php($unreadNotifs = auth()->user()->unreadNotifications()->count())
+                            <a href="{{ route('notifications.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center gap-1 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
+                                <span>🔔</span>
+                                @if ($unreadNotifs > 0)
+                                    <span class="px-1.5 py-0.5 rounded-full bg-cta text-white text-[10px] font-bold">{{ $unreadNotifs }}</span>
+                                @endif
+                            </a>
+                        @endif
                         @if (auth()->user()->isApprovedAuthor())
                             <a href="{{ route('author.dashboard') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl bg-brand-deep text-paper text-xs font-semibold hover:opacity-90 transition">
                                 {{ __('author.studio_title') }}
@@ -216,6 +230,23 @@
                 <a href="{{ url($localePrefix . '/books?filter=free') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.free_books') }}</a>
                 <a href="{{ route('author.apply') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
                 @auth
+                    @if (\App\Support\FeatureFlag::enabled('wishlist_collections'))
+                        <a href="{{ route('wishlist.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.wishlist.title') }}</a>
+                        <a href="{{ route('collections.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.collections.title') }}</a>
+                    @endif
+                    @if (\App\Support\FeatureFlag::enabled('reading_insights'))
+                        <a href="{{ route('reading-stats.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.insights.title') }}</a>
+                        <a href="{{ route('vocabulary.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.vocabulary.title') }}</a>
+                    @endif
+                    @if (\App\Support\FeatureFlag::enabled('referrals'))
+                        <a href="{{ route('referrals.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.referrals.title') }}</a>
+                    @endif
+                    @if (\App\Support\FeatureFlag::enabled('notifications'))
+                        <a href="{{ route('notifications.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.notifications.title') }}</a>
+                    @endif
+                    @if (\App\Support\FeatureFlag::enabled('gifts'))
+                        <a href="{{ route('gifts.redeem') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('billing.gift.redeem_title') }}</a>
+                    @endif
                     <a href="{{ route('wallet.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('billing.account_balance_label') }}</a>
                     <a href="{{ route('account.devices.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('drm.devices.manage_link') }}</a>
                     <a href="{{ route('subscription.show') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">LearnVow Premium</a>

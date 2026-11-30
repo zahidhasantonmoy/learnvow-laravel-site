@@ -61,6 +61,7 @@ class AuthService
         string $platform = 'web',
         ?string $userAgent = null,
         ?string $name = null,
+        ?string $referralCode = null,
     ): array {
         $phone = PhoneNormalizer::normalize($rawPhone);
 
@@ -95,7 +96,7 @@ class AuthService
             throw new AccountBlockedException($existingUser->status);
         }
 
-        return DB::transaction(function () use ($otp, $phone, $existingUser, $deviceId, $deviceName, $platform, $userAgent, $name): array {
+        return DB::transaction(function () use ($otp, $phone, $existingUser, $deviceId, $deviceName, $platform, $userAgent, $name, $referralCode): array {
             $isNew = $existingUser === null;
 
             if ($isNew) {
@@ -109,6 +110,7 @@ class AuthService
                     'status' => 'active',
                 ]);
                 $user->assignRole('reader');
+                $user->ensureReferralCode();
             } else {
                 $user = $existingUser;
                 if ($user->phone_verified_at === null) {
@@ -121,6 +123,16 @@ class AuthService
 
             $device = $this->devices->registerOrTouch($user, $deviceId, $deviceName, $platform, $userAgent);
             $otp->update(['consumed_at' => now()]);
+
+            if ($isNew && $referralCode !== null && trim($referralCode) !== '') {
+                app(ReferralService::class)->applyReferralOnSignup(
+                    referee: $user,
+                    rawCode: $referralCode,
+                    deviceId: $deviceId,
+                    userAgent: $userAgent,
+                );
+                $user->refresh();
+            }
 
             return [
                 'user' => $user,
@@ -178,6 +190,7 @@ class AuthService
         ?string $deviceName = null,
         string $platform = 'web',
         ?string $userAgent = null,
+        ?string $referralCode = null,
     ): array {
         $normalizedEmail = mb_strtolower(trim($email));
         $normalizedPhone = $rawPhone !== null && trim($rawPhone) !== ''
@@ -196,7 +209,7 @@ class AuthService
             ]);
         }
 
-        return DB::transaction(function () use ($name, $normalizedEmail, $password, $normalizedPhone, $deviceId, $deviceName, $platform, $userAgent): array {
+        return DB::transaction(function () use ($name, $normalizedEmail, $password, $normalizedPhone, $deviceId, $deviceName, $platform, $userAgent, $referralCode): array {
             $user = User::query()->create([
                 'name' => trim($name),
                 'email' => $normalizedEmail,
@@ -209,8 +222,19 @@ class AuthService
             ]);
 
             $user->assignRole('reader');
+            $user->ensureReferralCode();
 
             $device = $this->devices->registerOrTouch($user, $deviceId, $deviceName, $platform, $userAgent);
+
+            if ($referralCode !== null && trim($referralCode) !== '') {
+                app(ReferralService::class)->applyReferralOnSignup(
+                    referee: $user,
+                    rawCode: $referralCode,
+                    deviceId: $deviceId,
+                    userAgent: $userAgent,
+                );
+                $user->refresh();
+            }
 
             return ['user' => $user, 'device' => $device];
         });

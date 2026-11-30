@@ -4,6 +4,8 @@
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /reader/
+Disallow: /audiobook/
+Disallow: /print-partner/
 Disallow: /checkout/
 Disallow: /wallet/
 Disallow: /account/
@@ -13,6 +15,8 @@ Disallow: /api/
 User-agent: PerplexityBot
 Allow: /
 Disallow: /reader/
+Disallow: /audiobook/
+Disallow: /print-partner/
 Disallow: /checkout/
 Disallow: /wallet/
 Disallow: /account/
@@ -22,6 +26,8 @@ Disallow: /api/
 User-agent: ClaudeBot
 Allow: /
 Disallow: /reader/
+Disallow: /audiobook/
+Disallow: /print-partner/
 Disallow: /checkout/
 Disallow: /wallet/
 Disallow: /account/
@@ -31,6 +37,8 @@ Disallow: /api/
 User-agent: Google-Extended
 Allow: /
 Disallow: /reader/
+Disallow: /audiobook/
+Disallow: /print-partner/
 Disallow: /checkout/
 Disallow: /wallet/
 Disallow: /account/
@@ -51,6 +59,8 @@ Disallow: /
 User-agent: *
 Allow: /
 Disallow: /reader/
+Disallow: /audiobook/
+Disallow: /print-partner/
 Disallow: /checkout/
 Disallow: /wallet/
 Disallow: /account/
