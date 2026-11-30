@@ -46,6 +46,7 @@ class Book extends Model implements HasMedia
         'is_public_domain',
         'is_subscription_included',
         'has_audiobook',
+        'book_type',
         'sample_percent',
         'page_count',
         'published_year',
@@ -53,6 +54,8 @@ class Book extends Model implements HasMedia
         'rejection_reason',
         'approved_by',
         'published_at',
+        'is_preorder',
+        'release_at',
         'bd_pod',
         'intl_pod',
         'print_pdf',
@@ -77,6 +80,8 @@ class Book extends Model implements HasMedia
             'page_count' => 'integer',
             'published_year' => 'integer',
             'published_at' => 'datetime',
+            'is_preorder' => 'boolean',
+            'release_at' => 'datetime',
             'bd_pod' => 'boolean',
             'intl_pod' => 'boolean',
             'print_pdf' => 'boolean',
@@ -141,6 +146,59 @@ class Book extends Model implements HasMedia
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published');
+    }
+
+    public function isUnreleasedPreorder(): bool
+    {
+        return $this->is_preorder && $this->release_at !== null && $this->release_at->isFuture();
+    }
+
+    public function isAuthorSuspended(): bool
+    {
+        $this->loadMissing('author:id,user_id,status');
+
+        return $this->author?->status === 'suspended';
+    }
+
+    public function activePromotion(): ?AuthorPromotion
+    {
+        if ($this->relationLoaded('promotions')) {
+            return $this->promotions
+                ->first(fn (AuthorPromotion $promo): bool => $promo->isCurrentlyRunning());
+        }
+
+        return $this->promotions()->currentlyRunning()->latest('id')->first();
+    }
+
+    public function hasActiveFreePromotion(): bool
+    {
+        $promo = $this->activePromotion();
+
+        return $promo !== null && $promo->type === 'free_days';
+    }
+
+    public function effectivePricePoisha(): int
+    {
+        if ($this->is_free || $this->is_public_domain) {
+            return 0;
+        }
+
+        $promo = $this->activePromotion();
+        if ($promo !== null) {
+            return $promo->effectivePricePoisha((int) $this->price_bdt);
+        }
+
+        return (int) $this->price_bdt;
+    }
+
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(AuthorPromotion::class);
+    }
+
+    public function audiobookProgress(): HasMany
+    {
+        return $this->hasMany(AudiobookProgress::class);
     }
 
     public function author(): BelongsTo

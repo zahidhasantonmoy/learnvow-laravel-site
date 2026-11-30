@@ -60,18 +60,28 @@ class EntitlementService
             return self::ACCESS_OWNED;
         }
 
-        // 4. Guests on paid books can read sample chapters only.
+        // 4. Book's own author (or Admin/Super Admin) has full preview access, including unreleased pre-orders.
+        $book->loadMissing('author');
+        if ($user !== null && ($book->author?->user_id === $user->id || $user->hasAnyRole(['admin', 'super-admin']))) {
+            return self::ACCESS_OWNED;
+        }
+
+        // 5. Unreleased Pre-Order (S14): buyers can pre-order via checkout, but full access unlocks ON release_at.
+        if ($book->isUnreleasedPreorder()) {
+            return self::ACCESS_SAMPLE;
+        }
+
+        // 6. Active author free-days promotion (S12): full reading access while promo window is running.
+        if ($book->hasActiveFreePromotion()) {
+            return self::ACCESS_OWNED;
+        }
+
+        // 7. Guests on paid books can read sample chapters only.
         if ($user === null) {
             return self::ACCESS_SAMPLE;
         }
 
-        // 5. Book's own author has full access.
-        $book->loadMissing('author');
-        if ($book->author?->user_id === $user->id) {
-            return self::ACCESS_OWNED;
-        }
-
-        // 6. Direct ownership or gift entitlement (permanent, unaffected by subscription expiry).
+        // 8. Direct ownership or gift entitlement (permanent, unaffected by subscription expiry or author suspension).
         $hasDirectOwnership = UserBook::query()
             ->where('user_id', $user->id)
             ->where('book_id', $book->id)

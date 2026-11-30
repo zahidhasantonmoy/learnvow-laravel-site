@@ -1,0 +1,425 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AuditLog;
+use App\Models\Author;
+use App\Models\AuthorEarning;
+use App\Models\AuthorPayout;
+use App\Models\Book;
+use App\Models\Order;
+use App\Models\ReadingProgress;
+use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Author royalty & payout service — pure integer poisha math.
+ *
+ * - Per-book sale: 80% of net (price minus payment fee) matching order_items.
+ * - Subscription author pool (APPROVED 2026-11-17): 80% of net monthly subscription
+ *   revenue divided by qualifying reading time (>= 10 min OR >= 10% of the book).
+ * - Monthly bKash payouts: minimum ৳500 (50000 poisha); Admin sees requests;
+ *   ONLY Super Admin approves and marks paid with transaction reference.
+ */
+class AuthorEarningService
+{
+    /**
+     * Per-book sale earnings ledger strictly scoped to this author (zero reader PII).
+     *
+     * @return Collection<int, AuthorEarning>
+     */
+    public function getSaleLedger(Author $author): Collection
+    {
+        return AuthorEarning::query()
+            ->where('author_id', $author->id)
+            ->where('source', 'sale')
+            ->with(['book:id,title,title_en,slug'])
+            ->latest('id')
+            ->get();
+    }
+
+    /**
+     * Subscription-read earnings ledger strictly scoped to this author.
+     *
+     * @return Collection<int, AuthorEarning>
+     */
+    public function getSubscriptionReadLedger(Author $author): Collection
+    {
+        return AuthorEarning::query()
+            ->where('author_id', $author->id)
+            ->where('source', 'subscription_read')
+            ->with(['book:id,title,title_en,slug'])
+            ->latest('id')
+            ->get();
+    }
+
+    /**
+     * Compute Subscription Author Pool (APPROVED 2026-11-17) metrics for a month in integer poisha.
+     *
+     * @return array{
+     *     period_month: string,
+     *     pool_rule_approved_date: string,
+     *     subscription_net_revenue_poisha: int,
+     *     author_pool_poisha: int,
+     *     platform_qualifying_seconds: int,
+     *     author_qualifying_seconds: int,
+     *     author_qualifying_minutes: int,
+     *     share_bps: int,
+     *     share_percent_display: string,
+     *     estimated_poisha: int
+     * }
+     */
+    public function calculateSubscriptionPoolForAuthor(Author $author, ?string $periodMonth = null): array
+    {
+        $periodMonth ??= now()->format('Y-m');
+        $start = Carbon::createFromFormat('Y-m', $periodMonth)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+
+        // 1. Net subscription revenue for the month (paid subscription orders minus payment fee)
+        $subOrders = Order::query()
+            ->where('type', 'subscription')
+            ->where('status', 'paid')
+            ->whereBetween('paid_at', [$start, $end])
+            ->get(['total_poisha', 'fee_poisha']);
+
+        $netSubRevenuePoisha = 0;
+        foreach ($subOrders as $order) {
+            $netSubRevenuePoisha += max(0, (int) $order->total_poisha - (int) $order->fee_poisha);
+        }
+
+        $poolSharePct = (int) config('learnvow.money.author_share_pct', 80);
+        $authorPoolPoisha = intdiv($netSubRevenuePoisha * $poolSharePct, 100);
+
+        // 2. Qualifying reads: >= 10 minutes (600s) OR >= 10% of the book on published subscription-included books
+        $eligibleBookIds = Book::query()
+            ->published()
+            ->where('is_subscription_included', true)
+            ->pluck('id');
+
+        $authorBookIds = Book::query()
+            ->where('author_id', $author->id)
+            ->published()
+            ->where('is_subscription_included', true)
+            ->pluck('id');
+
+        $qualifyingBase = ReadingProgress::query()
+            ->whereIn('book_id', $eligibleBookIds)
+            ->whereBetween('last_read_at', [$start, $end])
+            ->where(function ($q): void {
+                $q->where('reading_seconds', '>=', 600)
+                    ->orWhere('percent', '>=', 10.0);
+            });
+
+        $platformSeconds = (int) (clone $qualifyingBase)->sum('reading_seconds');
+        $authorSeconds = $authorBookIds->isEmpty()
+            ? 0
+            : (int) (clone $qualifyingBase)->whereIn('book_id', $authorBookIds)->sum('reading_seconds');
+
+        $shareBps = $platformSeconds > 0
+            ? intdiv($authorSeconds * 10000, $platformSeconds)
+            : 0;
+
+        $estimatedPoisha = $platformSeconds > 0
+            ? intdiv($authorPoolPoisha * $authorSeconds, $platformSeconds)
+            : 0;
+
+        $sharePctWhole = intdiv($shareBps, 100);
+        $sharePctFrac = str_pad((string) ($shareBps % 100), 2, '0', STR_PAD_LEFT);
+
+        return [
+            'period_month' => $periodMonth,
+            'pool_rule_approved_date' => '2026-11-17',
+            'subscription_net_revenue_poisha' => $netSubRevenuePoisha,
+            'author_pool_poisha' => $authorPoolPoisha,
+            'platform_qualifying_seconds' => $platformSeconds,
+            'author_qualifying_seconds' => $authorSeconds,
+            'author_qualifying_minutes' => intdiv($authorSeconds, 60),
+            'share_bps' => $shareBps,
+            'share_percent_display' => "{$sharePctWhole}.{$sharePctFrac}%",
+            'estimated_poisha' => $estimatedPoisha,
+        ];
+    }
+
+    /**
+     * Exact available balance for payout in integer poisha (available earnings minus open requests).
+     */
+    public function availableBalancePoisha(Author $author): int
+    {
+        $availableEarnings = (int) AuthorEarning::query()
+            ->where('author_id', $author->id)
+            ->where('status', 'available')
+            ->whereNull('author_payout_id')
+            ->sum('net_poisha');
+
+        $openPayouts = (int) AuthorPayout::query()
+            ->where('author_id', $author->id)
+            ->whereIn('status', ['requested', 'approved'])
+            ->sum('amount_poisha');
+
+        return max(0, $availableEarnings - $openPayouts);
+    }
+
+    /**
+     * Author requests a monthly payout to their account's bKash number (minimum ৳500 = 50000 poisha).
+     */
+    public function requestPayout(
+        Author $author,
+        User $actor,
+        ?int $amountPoisha = null,
+        ?string $notes = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): AuthorPayout {
+        if (Gate::forUser($actor)->denies('request', [AuthorPayout::class, $author])) {
+            throw new AuthorizationException(__('author.errors.unauthorized_payout_request'));
+        }
+
+        if (empty($author->bkash_number)) {
+            throw ValidationException::withMessages([
+                'bkash_number' => __('author.errors.bkash_required_for_payout'),
+            ]);
+        }
+
+        return DB::transaction(function () use ($author, $actor, $amountPoisha, $notes, $ip, $userAgent): AuthorPayout {
+            $available = $this->availableBalancePoisha($author);
+            $requested = $amountPoisha ?? $available;
+
+            if ($requested < AuthorPayout::MIN_PAYOUT_POISHA) {
+                throw ValidationException::withMessages([
+                    'amount_poisha' => __('author.errors.payout_below_minimum'),
+                ]);
+            }
+
+            if ($requested > $available) {
+                throw ValidationException::withMessages([
+                    'amount_poisha' => __('author.errors.payout_exceeds_balance'),
+                ]);
+            }
+
+            $payout = AuthorPayout::query()->create([
+                'author_id' => $author->id,
+                'amount_poisha' => $requested,
+                'method' => 'bkash',
+                'destination_snapshot' => $author->bkash_number,
+                'status' => 'requested',
+                'period_month' => now()->format('Y-m'),
+                'notes' => $notes !== null ? trim($notes) : null,
+            ]);
+
+            AuditLog::query()->create([
+                'actor_id' => $actor->id,
+                'action' => 'payout.requested',
+                'subject_type' => AuthorPayout::class,
+                'subject_id' => $payout->id,
+                'before' => null,
+                'after' => [
+                    'author_id' => $author->id,
+                    'amount_poisha' => $requested,
+                    'method' => 'bkash',
+                    'status' => 'requested',
+                ],
+                'ip_address' => $ip,
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+            ]);
+
+            return $payout->fresh('author');
+        });
+    }
+
+    /**
+     * Approve a payout request — STRICTLY Super Admin ONLY (Admin cannot approve payouts).
+     */
+    public function approvePayout(
+        AuthorPayout $payout,
+        User $superAdmin,
+        ?string $note = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): AuthorPayout {
+        if (Gate::forUser($superAdmin)->denies('approve', $payout)) {
+            throw new AuthorizationException(__('author.errors.only_super_admin_approves_payout'));
+        }
+
+        if ($payout->status !== 'requested') {
+            throw ValidationException::withMessages([
+                'payout' => __('author.errors.payout_not_requested'),
+            ]);
+        }
+
+        $before = ['status' => $payout->status];
+        $payout->forceFill([
+            'status' => 'approved',
+            'approved_by' => $superAdmin->id,
+            'approved_at' => now(),
+            'notes' => $note ? trim(($payout->notes ? $payout->notes."\n" : '').$note) : $payout->notes,
+        ])->save();
+
+        AuditLog::query()->create([
+            'actor_id' => $superAdmin->id,
+            'action' => 'payout.approved',
+            'subject_type' => AuthorPayout::class,
+            'subject_id' => $payout->id,
+            'before' => $before,
+            'after' => [
+                'status' => 'approved',
+                'amount_poisha' => $payout->amount_poisha,
+                'approved_by' => $superAdmin->id,
+            ],
+            'ip_address' => $ip,
+            'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+        ]);
+
+        return $payout->fresh(['author', 'approver']);
+    }
+
+    /**
+     * Mark an approved payout as PAID with mandatory bKash transaction reference — STRICTLY Super Admin ONLY.
+     * Updates author_earnings rows to `paid` and binds them to this payout statement.
+     */
+    public function markPayoutPaid(
+        AuthorPayout $payout,
+        User $superAdmin,
+        string $trxReference,
+        ?string $note = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): AuthorPayout {
+        if (Gate::forUser($superAdmin)->denies('markPaid', $payout)) {
+            throw new AuthorizationException(__('author.errors.only_super_admin_approves_payout'));
+        }
+
+        if (! in_array($payout->status, ['approved', 'requested'], true)) {
+            throw ValidationException::withMessages([
+                'payout' => __('author.errors.payout_cannot_mark_paid'),
+            ]);
+        }
+
+        $cleanRef = strtoupper(trim($trxReference));
+        if ($cleanRef === '') {
+            throw ValidationException::withMessages([
+                'trx_reference' => __('author.errors.trx_reference_required'),
+            ]);
+        }
+
+        return DB::transaction(function () use ($payout, $superAdmin, $cleanRef, $note, $ip, $userAgent): AuthorPayout {
+            $locked = AuthorPayout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
+            $before = ['status' => $locked->status];
+
+            $locked->forceFill([
+                'status' => 'paid',
+                'approved_by' => $locked->approved_by ?? $superAdmin->id,
+                'approved_at' => $locked->approved_at ?? now(),
+                'paid_at' => now(),
+                'trx_reference' => $cleanRef,
+                'notes' => $note ? trim(($locked->notes ? $locked->notes."\n" : '').$note) : $locked->notes,
+            ])->save();
+
+            // Settle available author_earnings rows chronologically up to paid amount
+            $remaining = (int) $locked->amount_poisha;
+            $earnings = AuthorEarning::query()
+                ->where('author_id', $locked->author_id)
+                ->where('status', 'available')
+                ->whereNull('author_payout_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($earnings as $earning) {
+                if ($remaining <= 0) {
+                    break;
+                }
+                if ((int) $earning->net_poisha <= $remaining) {
+                    $earning->update([
+                        'status' => 'paid',
+                        'author_payout_id' => $locked->id,
+                    ]);
+                    $remaining -= (int) $earning->net_poisha;
+                }
+            }
+
+            AuditLog::query()->create([
+                'actor_id' => $superAdmin->id,
+                'action' => 'payout.paid',
+                'subject_type' => AuthorPayout::class,
+                'subject_id' => $locked->id,
+                'before' => $before,
+                'after' => [
+                    'status' => 'paid',
+                    'amount_poisha' => $locked->amount_poisha,
+                    'trx_reference' => $cleanRef,
+                ],
+                'ip_address' => $ip,
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+            ]);
+
+            return $locked->fresh(['author', 'approver', 'earnings']);
+        });
+    }
+
+    public function rejectPayout(
+        AuthorPayout $payout,
+        User $superAdmin,
+        string $reason,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): AuthorPayout {
+        if (Gate::forUser($superAdmin)->denies('approve', $payout)) {
+            throw new AuthorizationException(__('author.errors.only_super_admin_approves_payout'));
+        }
+
+        if (! in_array($payout->status, ['requested', 'approved'], true)) {
+            throw ValidationException::withMessages([
+                'payout' => __('author.errors.payout_not_requested'),
+            ]);
+        }
+
+        $before = ['status' => $payout->status];
+        $payout->forceFill([
+            'status' => 'rejected',
+            'notes' => trim($reason),
+        ])->save();
+
+        AuditLog::query()->create([
+            'actor_id' => $superAdmin->id,
+            'action' => 'payout.rejected',
+            'subject_type' => AuthorPayout::class,
+            'subject_id' => $payout->id,
+            'before' => $before,
+            'after' => ['status' => 'rejected', 'reason' => trim($reason)],
+            'ip_address' => $ip,
+            'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+        ]);
+
+        return $payout->fresh();
+    }
+
+    public function downloadStatementPdf(AuthorPayout $payout): Response
+    {
+        $payout->loadMissing(['author.user', 'approver', 'earnings.book']);
+
+        $rawDest = (string) ($payout->destination_snapshot ?? '');
+        $maskedDest = strlen($rawDest) >= 4
+            ? str_repeat('*', max(4, strlen($rawDest) - 4)).substr($rawDest, -4)
+            : '****';
+
+        $pdf = Pdf::loadView('author.payout-statement-pdf', [
+            'payout' => $payout,
+            'maskedDestination' => $maskedDest,
+        ])->setPaper('a4')->output();
+
+        $filename = sprintf('LearnVow-Payout-Statement-%d-%s.pdf', $payout->id, $payout->period_month ?: now()->format('Y-m'));
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ]);
+    }
+}

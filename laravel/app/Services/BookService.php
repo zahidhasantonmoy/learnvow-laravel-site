@@ -331,6 +331,22 @@ class BookService
             ];
         }
 
+        // Suspended author's books stop selling (Edge Case 6); existing owners above already returned 'owned'.
+        if ($book->isAuthorSuspended()) {
+            return [
+                'mode' => 'blocked',
+                'entitlement' => $access,
+                'is_drm_free' => false,
+                'can_read' => false,
+                'show_buy' => false,
+                'show_gift' => false,
+                'show_premium_cta' => false,
+                'show_register_prompt' => false,
+                'is_own_book' => false,
+                'primary_action' => 'blocked',
+            ];
+        }
+
         // Logged-in Reader without entitlement for paid book (access === 'sample')
         return [
             'mode' => 'needs_purchase',

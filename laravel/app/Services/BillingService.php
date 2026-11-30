@@ -121,7 +121,11 @@ class BillingService
 
         $book->loadMissing('author');
 
-        $subtotalPoisha = (int) $book->price_bdt;
+        if ($book->isAuthorSuspended()) {
+            throw new AuthorizationException(__('billing.errors.cannot_buy_book'));
+        }
+
+        $subtotalPoisha = $book->effectivePricePoisha();
         [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha);
         $grossPoisha = max(0, $subtotalPoisha - $discountPoisha);
         $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
@@ -187,7 +191,7 @@ class BillingService
         string $paymentMethod = 'manual',
         ?int $feeBpsOverride = null,
     ): Order {
-        if ($sender->isBlocked() || $book->status !== 'published' || $book->is_free) {
+        if ($sender->isBlocked() || $book->status !== 'published' || $book->is_free || $book->isAuthorSuspended()) {
             throw new AuthorizationException(__('billing.errors.cannot_gift_book'));
         }
 
@@ -200,7 +204,7 @@ class BillingService
 
         $book->loadMissing('author');
 
-        $grossPoisha = (int) $book->price_bdt;
+        $grossPoisha = $book->effectivePricePoisha();
         $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
         $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
         $split = OrderItem::splitPoisha($grossPoisha, $feePoisha, $sharePct);

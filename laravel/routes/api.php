@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AudiobookController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AuthorApplicationController;
+use App\Http\Controllers\Api\V1\AuthorStudioController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DictionaryController;
+use App\Http\Controllers\Api\V1\LocalPresignedUploadController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
@@ -50,6 +53,20 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/offline-downloads/{offlineDownload}/file', [OfflineDownloadController::class, 'downloadSigned'])
         ->middleware(['signed', 'throttle:downloads', 'reader.headers'])
         ->name('api.v1.offline_downloads.file');
+
+    // Audiobook chapters & signed streaming (raw audio_path never exposed)
+    Route::get('/books/{slug}/audiobook/chapters', [AudiobookController::class, 'chapters'])
+        ->middleware('reader.headers')
+        ->name('api.v1.audiobook.chapters');
+
+    Route::get('/books/{slug}/audiobook/chapters/{chapter}/stream', [AudiobookController::class, 'streamChapter'])
+        ->middleware(['signed', 'throttle:chapters', 'reader.headers'])
+        ->name('api.v1.audiobook.stream');
+
+    // Local dev/CI signed PUT endpoint mirroring Cloudflare R2 presigned PUT contract
+    Route::put('/uploads/r2-local/{token}', [LocalPresignedUploadController::class, 'put'])
+        ->middleware(['signed', 'throttle:downloads'])
+        ->name('api.v1.r2_local.presigned_put');
 
     Route::get('/books/{slug}/search', [ReaderChapterController::class, 'search'])
         ->middleware('reader.headers')
@@ -193,5 +210,65 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/subscriptions/cancel', [BillingController::class, 'cancelSubscription'])
             ->middleware('throttle:payments')
             ->name('api.v1.subscriptions.cancel');
+
+        // Audiobook Playback Position Sync (idempotent upsert, mirrors reading-progress)
+        Route::get('/audiobook-progress/{slug}', [AudiobookController::class, 'showProgress'])
+            ->name('api.v1.audiobook-progress.show');
+
+        Route::post('/audiobook-progress', [AudiobookController::class, 'upsertProgress'])
+            ->name('api.v1.audiobook-progress.upsert');
+
+        // Author Studio API (strictly approved `author` add-on role only)
+        Route::prefix('author')
+            ->middleware('author.approved')
+            ->group(function (): void {
+                Route::get('/dashboard', [AuthorStudioController::class, 'dashboard'])
+                    ->name('api.v1.author.dashboard');
+
+                Route::get('/books', [AuthorStudioController::class, 'listBooks'])
+                    ->name('api.v1.author.books.index');
+
+                Route::post('/books', [AuthorStudioController::class, 'storeBook'])
+                    ->name('api.v1.author.books.store');
+
+                Route::put('/books/{book}', [AuthorStudioController::class, 'updateBook'])
+                    ->name('api.v1.author.books.update');
+
+                Route::post('/books/{book}/submit', [AuthorStudioController::class, 'submitBookForReview'])
+                    ->name('api.v1.author.books.submit');
+
+                Route::post('/books/{book}/presign-upload', [AuthorStudioController::class, 'presignUpload'])
+                    ->middleware('throttle:downloads')
+                    ->name('api.v1.author.books.presign');
+
+                Route::post('/books/{book}/confirm-upload', [AuthorStudioController::class, 'confirmUpload'])
+                    ->middleware('throttle:downloads')
+                    ->name('api.v1.author.books.confirm');
+
+                Route::get('/earnings', [AuthorStudioController::class, 'earnings'])
+                    ->name('api.v1.author.earnings');
+
+                Route::get('/reading-shares', [AuthorStudioController::class, 'readingShares'])
+                    ->name('api.v1.author.reading_shares');
+
+                Route::get('/payouts', [AuthorStudioController::class, 'payouts'])
+                    ->name('api.v1.author.payouts.index');
+
+                Route::post('/payouts', [AuthorStudioController::class, 'requestPayout'])
+                    ->middleware('throttle:payments')
+                    ->name('api.v1.author.payouts.store');
+
+                Route::get('/payouts/{payout}/statement', [AuthorStudioController::class, 'payoutStatement'])
+                    ->name('api.v1.author.payouts.statement');
+
+                Route::get('/promotions', [AuthorStudioController::class, 'listPromotions'])
+                    ->name('api.v1.author.promotions.index');
+
+                Route::post('/books/{book}/promotions', [AuthorStudioController::class, 'createPromotion'])
+                    ->name('api.v1.author.promotions.store');
+
+                Route::post('/promotions/{promotion}/cancel', [AuthorStudioController::class, 'cancelPromotion'])
+                    ->name('api.v1.author.promotions.cancel');
+            });
     });
 });

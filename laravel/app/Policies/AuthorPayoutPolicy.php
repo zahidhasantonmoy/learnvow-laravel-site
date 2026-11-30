@@ -10,7 +10,8 @@ class AuthorPayoutPolicy
 {
     public function viewAny(User $user): bool
     {
-        return ! $user->isBlocked() && ($user->isSuperAdmin() || $user->isApprovedAuthor());
+        return ! $user->isBlocked()
+            && ($user->isSuperAdmin() || $user->hasRole('admin') || $user->isApprovedAuthor());
     }
 
     public function view(User $user, AuthorPayout $payout): bool
@@ -19,7 +20,7 @@ class AuthorPayoutPolicy
             return false;
         }
 
-        if ($user->isSuperAdmin()) {
+        if ($user->isSuperAdmin() || $user->hasRole('admin')) {
             return true;
         }
 
@@ -32,9 +33,14 @@ class AuthorPayoutPolicy
     }
 
     /**
-     * Payout approval is strictly Super Admin ONLY — Admin cannot approve payouts.
+     * Payout approval & marking paid is strictly Super Admin ONLY — Admin sees requests but cannot approve.
      */
     public function approve(User $user, AuthorPayout $payout): bool
+    {
+        return $user->isSuperAdmin() && ! $user->isBlocked();
+    }
+
+    public function markPaid(User $user, AuthorPayout $payout): bool
     {
         return $user->isSuperAdmin() && ! $user->isBlocked();
     }

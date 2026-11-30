@@ -23,6 +23,9 @@ class BookChapter extends Model
         'slug',
         'content_disk',
         'content_path',
+        'audio_disk',
+        'audio_path',
+        'audio_duration_seconds',
         'content_html',
         'word_count',
         'estimated_minutes',
@@ -31,12 +34,13 @@ class BookChapter extends Model
     ];
 
     /**
-     * Private storage path MUST NEVER appear in any serialized response.
+     * Private storage paths MUST NEVER appear in any serialized response.
      *
      * @var list<string>
      */
     protected $hidden = [
         'content_path',
+        'audio_path',
     ];
 
     /**
@@ -46,6 +50,7 @@ class BookChapter extends Model
     {
         return [
             'chapter_number' => 'integer',
+            'audio_duration_seconds' => 'integer',
             'word_count' => 'integer',
             'estimated_minutes' => 'integer',
             'size_bytes' => 'integer',

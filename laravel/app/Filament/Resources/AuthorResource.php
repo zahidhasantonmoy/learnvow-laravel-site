@@ -6,6 +6,7 @@ use App\Filament\Resources\AuthorResource\Pages\ListAuthors;
 use App\Models\Author;
 use App\Models\User;
 use App\Services\AuthorApplicationService;
+use App\Services\AuthorStudioService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -92,6 +93,27 @@ class AuthorResource extends Resource
                         app(AuthorApplicationService::class)->reject(
                             author: $record,
                             reviewer: auth()->user(),
+                            reason: (string) $data['reason'],
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
+                Action::make('suspend')
+                    ->label('Suspend Author')
+                    ->color('danger')
+                    ->visible(fn (Author $record): bool => $record->status === 'approved')
+                    ->authorize(fn (): bool => auth()->user()?->isSuperAdmin() ?? false)
+                    ->form([
+                        Textarea::make('reason')
+                            ->label('Suspension Reason')
+                            ->helperText('Stops new sales immediately while existing buyers keep permanent access.')
+                            ->required()
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (Author $record, array $data): void {
+                        app(AuthorStudioService::class)->suspendAuthor(
+                            author: $record,
+                            superAdmin: auth()->user(),
                             reason: (string) $data['reason'],
                             ip: request()->ip(),
                             userAgent: request()->userAgent(),

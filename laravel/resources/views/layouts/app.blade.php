@@ -40,6 +40,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#1B5E3B">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $pageTitle }}</title>
@@ -149,6 +150,11 @@
 
                     {{-- Auth Actions --}}
                     @auth
+                        @if (auth()->user()->isApprovedAuthor())
+                            <a href="{{ route('author.dashboard') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl bg-brand-deep text-paper text-xs font-semibold hover:opacity-90 transition">
+                                {{ __('author.studio_title') }}
+                            </a>
+                        @endif
                         <a href="{{ route('wallet.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-brand-deep transition">
                             {{ __('billing.account_balance_label') }}
                         </a>

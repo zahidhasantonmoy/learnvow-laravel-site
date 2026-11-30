@@ -57,6 +57,11 @@ class BookPolicy
             return false;
         }
 
+        // Edge Case 6: Suspended author's books stop selling (existing buyers keep access).
+        if ($book->isAuthorSuspended()) {
+            return false;
+        }
+
         return $book->status === 'published' && ! $book->is_free;
     }
 

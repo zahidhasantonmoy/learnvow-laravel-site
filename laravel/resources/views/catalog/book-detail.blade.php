@@ -10,7 +10,9 @@
     $description = $locale === 'bn'
         ? ($book->description ?: $book->description_en)
         : ($book->description_en ?: $book->description);
-    $priceLabel = \App\Support\BnNumeral::formatPrice((int) $book->price_bdt);
+    $effectivePoisha = $book->effectivePricePoisha();
+    $priceLabel = \App\Support\BnNumeral::formatPrice($effectivePoisha);
+    $activePromo = $book->activePromotion();
     $pageTitle = $primaryTitle . ($authorName ? ' — ' . $authorName : '') . ' | ' . __('learnvow.brand');
     $metaDesc = \Illuminate\Support\Str::limit(strip_tags((string) ($description ?: $primaryTitle)), 155);
     $canonical = url($localePrefix . '/books/' . $book->slug);

@@ -1,0 +1,69 @@
+@extends('layouts.app', ['title' => __('author.payouts.title').' | '.__('learnvow.brand'), 'noIndex' => true])
+
+@section('content')
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ __('author.payouts.title') }}</h1>
+
+        @include('author._nav')
+
+        @if ($errors->any())
+            <div role="alert" class="rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-900 space-y-1">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        <section class="rounded-3xl bg-brand-deep text-paper p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <p class="text-xs uppercase opacity-80">{{ __('author.payouts.available_label') }}</p>
+                <p class="font-serif text-4xl font-bold mt-1">{{ \App\Support\BnNumeral::formatPrice($availablePoisha) }}</p>
+                <p class="text-xs opacity-85 mt-2">{{ __('author.payouts.min_notice') }}</p>
+            </div>
+        </section>
+
+        <form method="POST" action="{{ route('author.payouts.request') }}" class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
+            @csrf
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="amount_bdt" class="block text-xs font-bold text-navy mb-1">{{ __('author.payouts.amount_label') }}</label>
+                    <input id="amount_bdt" type="number" step="0.01" min="500" name="amount_bdt" value="{{ old('amount_bdt', $availablePoisha >= $minPayoutPoisha ? number_format($availablePoisha / 100, 2, '.', '') : '500.00') }}" required class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                </div>
+                <div>
+                    <label for="notes" class="block text-xs font-bold text-navy mb-1">{{ __('author.payouts.notes_label') }}</label>
+                    <input id="notes" type="text" name="notes" value="{{ old('notes') }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                </div>
+            </div>
+            <button type="submit" class="min-h-12 px-6 rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm cursor-pointer">
+                {{ __('author.payouts.request_btn') }}
+            </button>
+        </form>
+
+        <section class="space-y-3">
+            <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('author.payouts.history_heading') }}</h2>
+            @if ($payouts->isEmpty())
+                <div class="rounded-2xl bg-surface border border-border-warm p-6 text-sm text-navy/75">{{ __('author.payouts.history_empty') }}</div>
+            @else
+                <div class="space-y-3">
+                    @foreach ($payouts as $payout)
+                        <div class="rounded-2xl bg-surface border border-border-warm p-5 flex flex-wrap items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <p class="font-bold text-navy">
+                                    {{ \App\Support\BnNumeral::formatPrice($payout->amount_poisha) }}
+                                    <span class="ml-2 px-2.5 py-0.5 rounded-full text-xs uppercase bg-paper-alt border border-border-warm">{{ $payout->status }}</span>
+                                </p>
+                                <p class="text-xs text-navy/75">
+                                    Month: {{ $payout->period_month }} · bKash
+                                    @if ($payout->trx_reference) · Trx Ref: <span class="font-mono font-semibold">{{ $payout->trx_reference }}</span> @endif
+                                </p>
+                            </div>
+                            <a href="{{ route('author.payouts.statement', $payout) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-brand text-brand-deep bg-paper text-xs font-semibold">
+                                {{ __('author.payouts.download_statement') }}
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    </div>
+@endsection

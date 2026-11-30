@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountDeviceController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
+use App\Http\Controllers\AuthorStudioWebController;
 use App\Http\Controllers\BillingWebController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\LocaleController;
@@ -115,6 +116,51 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
     Route::delete('/account/devices/{device}', [AccountDeviceController::class, 'destroy'])
         ->name('account.devices.destroy');
+
+    // Author Studio Web (strictly approved `author` add-on role only, noindex)
+    Route::prefix('author')
+        ->middleware('author.approved')
+        ->group(function (): void {
+            Route::get('/dashboard', [AuthorStudioWebController::class, 'dashboard'])
+                ->name('author.dashboard');
+
+            Route::get('/books/create', [AuthorStudioWebController::class, 'createBook'])
+                ->name('author.books.create');
+
+            Route::post('/books', [AuthorStudioWebController::class, 'storeBook'])
+                ->name('author.books.store');
+
+            Route::get('/books/{book}/edit', [AuthorStudioWebController::class, 'editBook'])
+                ->name('author.books.edit');
+
+            Route::put('/books/{book}', [AuthorStudioWebController::class, 'updateBook'])
+                ->name('author.books.update');
+
+            Route::post('/books/{book}/submit', [AuthorStudioWebController::class, 'submitBook'])
+                ->name('author.books.submit');
+
+            Route::get('/earnings', [AuthorStudioWebController::class, 'earnings'])
+                ->name('author.earnings');
+
+            Route::get('/payouts', [AuthorStudioWebController::class, 'payouts'])
+                ->name('author.payouts');
+
+            Route::post('/payouts', [AuthorStudioWebController::class, 'requestPayout'])
+                ->middleware('throttle:payments')
+                ->name('author.payouts.request');
+
+            Route::get('/payouts/{payout}/statement', [AuthorStudioWebController::class, 'payoutStatement'])
+                ->name('author.payouts.statement');
+
+            Route::get('/promotions', [AuthorStudioWebController::class, 'promotions'])
+                ->name('author.promotions');
+
+            Route::post('/promotions', [AuthorStudioWebController::class, 'storePromotion'])
+                ->name('author.promotions.store');
+
+            Route::post('/promotions/{promotion}/cancel', [AuthorStudioWebController::class, 'cancelPromotion'])
+                ->name('author.promotions.cancel');
+        });
 });
 
 // Direct DRM-free EPUB download for free / public-domain books (no watermark, clearly labeled)
