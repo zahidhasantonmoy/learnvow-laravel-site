@@ -1,0 +1,85 @@
+# LearnVow (Antigravity build) — Render Blueprint (FREE test deploy).
+# Creates the Docker web service + a free PostgreSQL database (1 GB,
+# expires after 30 days — test data only) and wires the DB env vars.
+# The Laravel app lives in the laravel/ subdirectory (rootDir below).
+# APP_KEY is NOT set here (see below) — set it in the Render dashboard.
+# AUTO-DEPLOY: autoDeploy: true means every push to the tracked branch
+# (main) triggers a new deploy automatically — no manual step.
+# Free-tier limits: 512 MB RAM, sleeps after 15 min idle,
+# no persistent disk (uploads vanish on restart), no cron/scheduler,
+# 750 instance-hours/month, 500 build minutes/month.
+services:
+  - type: web
+    name: learnvow
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: laravel
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: LearnVow
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      # APP_KEY is deliberately NOT set here: Render's generateValue
+      # produces a random string that is NOT a valid Laravel key
+      # (Laravel needs base64: + 44 chars = 32 random bytes for
+      # AES-256-CBC), and a Blueprint re-sync would overwrite a good
+      # key with an invalid one. Set APP_KEY once in the Render
+      # dashboard (Environment tab) and leave it out of this file.
+      # Never commit a real key here.
+      - key: APP_URL
+        value: https://learnvow.onrender.com
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        fromDatabase:
+          name: learnvow-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: learnvow-db
+          property: port
+      - key: DB_DATABASE
+        fromDatabase:
+          name: learnvow-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: learnvow-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: learnvow-db
+          property: password
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: MAIL_MAILER
+        value: log
+      - key: LOG_LEVEL
+        value: debug
+      # Demo Super Admin for the TEST deploy only. The production
+      # seeder (RolesAndSuperAdminSeeder) throws unless these are set.
+      # MUST be changed to strong values before any production use.
+      - key: SUPER_ADMIN_EMAIL
+        value: owner@learnvow.com
+      - key: SUPER_ADMIN_PASSWORD
+        value: password
+databases:
+  - name: learnvow-db
+    plan: free
+    databaseName: learnvow
+    user: learnvow
+    region: singapore
