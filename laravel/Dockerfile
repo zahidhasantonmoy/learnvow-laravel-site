@@ -1,10 +1,10 @@
 # LearnVow (Antigravity build) — Laravel 13 on Render (free test deploy).
-# Single container: nginx + PHP-FPM 8.3 + Supervisor, built from GitHub.
+# Single container: nginx + PHP-FPM 8.4 + Supervisor, built from GitHub.
 # This Dockerfile lives inside laravel/, so the Docker build context is laravel/.
 #
 # Stages:
 #   1. assets — Node 20: npm ci + vite build  → public/build
-#   2. app    — php:8.3-fpm: composer install --no-dev, nginx, supervisor
+#   2. app    — php:8.4-fpm: composer install --no-dev, nginx, supervisor
 #
 # Runtime behaviour lives in docker/entrypoint.sh (waits for PostgreSQL,
 # publishes assets, migrates, seeds demo data once, then caches
@@ -21,7 +21,7 @@ COPY vite.config.js ./
 RUN npm run build
 
 # ---------- Stage 2: PHP runtime ----------
-FROM php:8.3-fpm-bookworm
+FROM php:8.4-fpm-bookworm
 
 # System deps: nginx + supervisor + build tools for PHP extensions.
 RUN apt-get update && apt-get install -y --no-install-recommends \
