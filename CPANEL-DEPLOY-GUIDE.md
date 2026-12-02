@@ -164,7 +164,7 @@ PHP84=/opt/cpanel/ea-php84/root/usr/bin/php
 
 ```bash
 cd /home/caovbldc/learnvow_app
-cp .env.example .env
+touch .env
 $PHP84 artisan key:generate --show
 ```
 
