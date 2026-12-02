@@ -70,21 +70,22 @@ echo "==> Using PHP: ${PHP_BIN} ($("$PHP_BIN" -r 'echo PHP_VERSION;'))"
 # 1. Prepare target directories.
 mkdir -p "$APP_DIR" "$PUBLIC_DIR"
 
-# 2. Sync Laravel app code into $APP_DIR without touching .env, storage, vendor, or built assets.
-rsync -a --delete \
-    --exclude='.env' \
-    --exclude='.env.*' \
-    --exclude='storage/' \
-    --exclude='vendor/' \
-    --exclude='node_modules/' \
-    --exclude='public/build/' \
-    --exclude='public/css/filament/' \
-    --exclude='public/js/filament/' \
-    --exclude='public/fonts/filament/' \
-    --exclude='public/storage' \
-    --exclude='tests/' \
-    --exclude='.git/' \
-    "${REPO_DIR}/laravel/" "${APP_DIR}/"
+# 2. Sync Laravel app code into $APP_DIR using tar (works even when rsync is absent in CageFS).
+#    Never touches .env, storage/, vendor/, or built assets.
+tar -C "${REPO_DIR}/laravel" -cf - \
+    --exclude='./.env' \
+    --exclude='./.env.*' \
+    --exclude='./storage' \
+    --exclude='./vendor' \
+    --exclude='./node_modules' \
+    --exclude='./public/build' \
+    --exclude='./public/css/filament' \
+    --exclude='./public/js/filament' \
+    --exclude='./public/fonts/filament' \
+    --exclude='./public/storage' \
+    --exclude='./tests' \
+    --exclude='./.git' \
+    . | tar -xf - -C "${APP_DIR}"
 
 # 3. Ensure writable Laravel runtime directories exist.
 mkdir -p \
@@ -129,15 +130,16 @@ if [ -f "${APP_DIR}/vendor/autoload.php" ] && [ -f "${APP_DIR}/.env" ]; then
     "$PHP_BIN" artisan vendor:publish --tag=laravel-assets --ansi --force || true
 fi
 
-# 7. Sync public/ to public_html/ while protecting AutoSSL (.well-known), cgi-bin, index.php, and storage symlink.
+# 7. Sync public/ to public_html/ using tar (protects AutoSSL .well-known, cgi-bin, index.php, and storage symlink).
 echo "==> Syncing public assets to ${PUBLIC_DIR}..."
-rsync -a --delete \
-    --exclude='.well-known/' \
-    --exclude='cgi-bin/' \
-    --exclude='index.php' \
-    --exclude='storage' \
-    --exclude='error_log' \
-    "${APP_DIR}/public/" "${PUBLIC_DIR}/"
+rm -rf "${PUBLIC_DIR}/build"
+tar -C "${APP_DIR}/public" -cf - \
+    --exclude='./.well-known' \
+    --exclude='./cgi-bin' \
+    --exclude='./index.php' \
+    --exclude='./storage' \
+    --exclude='./error_log' \
+    . | tar -xf - -C "${PUBLIC_DIR}"
 
 # Install cPanel bridge index.php (points to ../learnvow_app).
 cp "${REPO_DIR}/deploy/cpanel-index.php" "${PUBLIC_DIR}/index.php"

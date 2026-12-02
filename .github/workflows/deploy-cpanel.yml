@@ -95,34 +95,42 @@ jobs:
           APP_DIR="${CPANEL_APP_DIR:-/home/${CPANEL_USER}/learnvow_app}"
           PUBLIC_DIR="${CPANEL_PUBLIC_DIR:-/home/${CPANEL_USER}/public_html}"
           SSH_OPTS="-i ~/.ssh/cpanel_deploy_key -p ${CPANEL_PORT} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          REMOTE="${CPANEL_USER}@${CPANEL_HOST}"
 
-          ssh ${SSH_OPTS} "${CPANEL_USER}@${CPANEL_HOST}" "mkdir -p '${APP_DIR}' '${PUBLIC_DIR}'"
+          # 1. Pack ready-to-run app (with vendor/ & built assets) and public/ into tarballs.
+          #    Excludes .env, storage/, tests/, node_modules/, and public/index.php so server files stay safe.
+          tar -C laravel -czf /tmp/learnvow_app.tar.gz \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            --exclude='./storage' \
+            --exclude='./node_modules' \
+            --exclude='./tests' \
+            --exclude='./.git' \
+            --exclude='./public/storage' \
+            .
 
-          # 1. Sync Laravel app (including vendor/ and built assets) outside public_html.
-          #    Never overwrites server .env or storage/.
-          rsync -az --delete \
-            -e "ssh ${SSH_OPTS}" \
-            --exclude='.env' \
-            --exclude='.env.*' \
-            --exclude='storage/' \
-            --exclude='node_modules/' \
-            --exclude='tests/' \
-            --exclude='.git/' \
-            --exclude='public/storage' \
-            laravel/ "${CPANEL_USER}@${CPANEL_HOST}:${APP_DIR}/"
+          tar -C laravel/public -czf /tmp/learnvow_public.tar.gz \
+            --exclude='./index.php' \
+            --exclude='./storage' \
+            .
 
-          # 2. Sync public assets into public_html (protecting AutoSSL .well-known, cgi-bin, index.php, storage).
-          rsync -az --delete \
-            -e "ssh ${SSH_OPTS}" \
-            --exclude='.well-known/' \
-            --exclude='cgi-bin/' \
-            --exclude='index.php' \
-            --exclude='storage' \
-            --exclude='error_log' \
-            laravel/public/ "${CPANEL_USER}@${CPANEL_HOST}:${PUBLIC_DIR}/"
+          # 2. Upload tarballs & bridge index.php over plain SSH (works even when rsync/scp are disabled in CageFS).
+          ssh ${SSH_OPTS} "${REMOTE}" "mkdir -p '${APP_DIR}' '${PUBLIC_DIR}'"
+          ssh ${SSH_OPTS} "${REMOTE}" "cat > ~/.learnvow_app.tar.gz" < /tmp/learnvow_app.tar.gz
+          ssh ${SSH_OPTS} "${REMOTE}" "cat > ~/.learnvow_public.tar.gz" < /tmp/learnvow_public.tar.gz
+          ssh ${SSH_OPTS} "${REMOTE}" "cat > '${PUBLIC_DIR}/index.php'" < deploy/cpanel-index.php
 
-          # 3. Upload cPanel bridge index.php & post-deploy script, then run migrations + cache refresh.
-          scp -i ~/.ssh/cpanel_deploy_key -P "${CPANEL_PORT}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-            deploy/cpanel-index.php "${CPANEL_USER}@${CPANEL_HOST}:${PUBLIC_DIR}/index.php"
+          # 3. Extract atomically (protecting .env, storage/, .well-known/, cgi-bin/) and clean up temp archives.
+          ssh ${SSH_OPTS} "${REMOTE}" bash -s -- "${APP_DIR}" "${PUBLIC_DIR}" <<'EOF'
+          set -euo pipefail
+          APP_DIR="$1"
+          PUBLIC_DIR="$2"
 
-          ssh ${SSH_OPTS} "${CPANEL_USER}@${CPANEL_HOST}" "bash -s -- '${APP_DIR}' '${PUBLIC_DIR}'" < deploy/cpanel-post-deploy.sh
+          rm -rf "${APP_DIR}/bootstrap/cache/"*.php "${APP_DIR}/public/build" "${PUBLIC_DIR}/build"
+          tar -xzf ~/.learnvow_app.tar.gz -C "${APP_DIR}"
+          tar -xzf ~/.learnvow_public.tar.gz -C "${PUBLIC_DIR}"
+          rm -f ~/.learnvow_app.tar.gz ~/.learnvow_public.tar.gz
+          EOF
+
+          # 4. Run PHP 8.4 post-deploy (storage link, migrations, production caches).
+          ssh ${SSH_OPTS} "${REMOTE}" "bash -s -- '${APP_DIR}' '${PUBLIC_DIR}'" < deploy/cpanel-post-deploy.sh
