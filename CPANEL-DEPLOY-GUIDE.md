@@ -90,20 +90,20 @@ LearnVow-এর Laravel 13 ও Symfony প্যাকেজগুলোর জ�
 
 ### উপায় A: GitHub Actions দিয়ে সম্পূর্ণ Auto-Deploy (Recommended)
 
-#### A1. cPanel-এ SSH Key তৈরি করা
-1. cPanel → **Security** → **SSH Access**-এ যাও।
-2. **Manage SSH Keys** বাটনে ক্লিক করো।
-3. **+ Generate a New Key** বাটনে ক্লিক করো:
-   - **Key Name:** `github_deploy`
-   - **Key Password (Passphrase):** **একদম খালি রাখো** (খুব জরুরি! পাসওয়ার্ড দিলে অটো-ডিপ্লয় কাজ করবে না)।
-   - **Key Type:** `RSA` (অথবা `ED25519` যদি থাকে)
-   - **Key Size:** `2048` বা `4096`
-   - **Generate Key** চাপো।
-4. **Go Back** চাপো।
-5. **Public Keys** তালিকায় `github_deploy`-এর ডান পাশে **Manage** ক্লিক করো → **Authorize** বাটনে ক্লিক করো (Status হতে হবে `authorized`)।
-6. আবার **Go Back** চাপো।
-7. এবার **Private Keys** তালিকায় `github_deploy`-এর ডান পাশে **View/Download** ক্লিক করো।
-8. পুরো টেক্সটটি (`-----BEGIN ... PRIVATE KEY-----` থেকে `-----END ... PRIVATE KEY-----` পর্যন্ত) কপি করো।
+#### A1. cPanel-এ SSH Key তৈরি করা (Terminal দিয়ে — সবচেয়ে সহজ, ১০ সেকেন্ড লাগবে)
+*(cPanel-এর SSH Access UI পাসওয়ার্ড ছাড়া কী বানাতে দেয় না, তাই Terminal দিয়ে বানালে একদম ঝামেলামুক্ত হয়।)*
+
+1. cPanel → **Advanced** → **Terminal**-এ যাও।
+2. নিচের ৪ লাইন একসাথে কপি করে Terminal-এ পেস্ট করো ও `Enter` চাপো:
+   ```bash
+   mkdir -p ~/.ssh && chmod 700 ~/.ssh
+   ssh-keygen -t ed25519 -N "" -C "github-actions-deploy" -f ~/.ssh/github_deploy
+   cat ~/.ssh/github_deploy.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+   cat ~/.ssh/github_deploy
+   ```
+3. স্ক্রিনে `-----BEGIN OPENSSH PRIVATE KEY-----` থেকে `-----END OPENSSH PRIVATE KEY-----` পর্যন্ত যা দেখাবে, পুরোটা কপি করো (এটাই তোমার `CPANEL_SSH_KEY`)।
+
+*(বিকল্প: চাইলে নিজের Windows PC-তে PowerShell-এ `ssh-keygen -t ed25519 -N "" -f github_deploy` চালিয়ে `.pub` ফাইলটা cPanel → SSH Access → Import Key দিয়ে Authorize করতে পারো।)*
 
 #### A2. cPanel-এর SSH Port জেনে নেওয়া
 সাধারণত cPanel-এ SSH পোর্ট `22` হয়, তবে অনেক হোস্টিং কোম্পানি `2222` বা অন্য পোর্ট ব্যবহার করে।
