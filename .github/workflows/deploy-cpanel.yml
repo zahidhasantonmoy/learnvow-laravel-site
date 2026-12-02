@@ -76,8 +76,12 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$CPANEL_SSH_KEY" > ~/.ssh/cpanel_deploy_key
+          printf '%s\n' "$CPANEL_SSH_KEY" | tr -d '\r' > ~/.ssh/cpanel_deploy_key
           chmod 600 ~/.ssh/cpanel_deploy_key
+          ssh-keygen -y -f ~/.ssh/cpanel_deploy_key > /dev/null || {
+            echo "::error::CPANEL_SSH_KEY format is invalid. Download ~/.ssh/github_deploy via cPanel File Manager and paste the full contents (including BEGIN/END lines)."
+            exit 1
+          }
 
       - name: Sync application & public_html to cPanel
         if: steps.check_secrets.outputs.configured == 'true'
