@@ -54,11 +54,11 @@ class CouponResource extends Resource
                 ->required()
                 ->options([
                     'percent' => 'Percentage (%)',
-                    'fixed_poisha' => 'Fixed Amount (Poisha)',
+                    'fixed_poisha' => 'Fixed Amount (Paisa)',
                 ])
                 ->default('percent'),
             TextInput::make('value')
-                ->label('Discount Value (% or Poisha)')
+                ->label('Discount Value (% or Paisa)')
                 ->numeric()
                 ->required()
                 ->minValue(1),
@@ -68,12 +68,12 @@ class CouponResource extends Resource
                 ->nullable()
                 ->options(fn (): array => Book::query()->orderBy('title')->pluck('title', 'id')->all()),
             TextInput::make('min_order_poisha')
-                ->label('Min Order (Poisha)')
+                ->label('Min Order (Paisa)')
                 ->numeric()
                 ->default(0)
                 ->minValue(0),
             TextInput::make('max_discount_poisha')
-                ->label('Max Discount Cap (Poisha)')
+                ->label('Max Discount Cap (Paisa)')
                 ->numeric()
                 ->nullable()
                 ->minValue(0),
@@ -90,9 +90,19 @@ class CouponResource extends Resource
                 ->required(),
             DateTimePicker::make('starts_at')
                 ->label('Valid From')
+                ->native(false)
+                ->seconds(false)
+                ->displayFormat('Y-m-d H:i')
+                ->placeholder('YYYY-MM-DD HH:MM')
+                ->closeOnDateSelection()
                 ->nullable(),
             DateTimePicker::make('expires_at')
                 ->label('Valid Until')
+                ->native(false)
+                ->seconds(false)
+                ->displayFormat('Y-m-d H:i')
+                ->placeholder('YYYY-MM-DD HH:MM')
+                ->closeOnDateSelection()
                 ->nullable(),
             Toggle::make('is_active')
                 ->label('Active')
