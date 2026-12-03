@@ -35,6 +35,8 @@ class PlatformSettingsPage extends Page
 
     public int $grace_days = 3;
 
+    public int $refund_window_days = 7;
+
     public int $min_payout_poisha = 50000;
 
     public string $bkash_number = '';
@@ -59,6 +61,7 @@ class PlatformSettingsPage extends Page
         $this->manual_fee_bps = (int) $settings['manual_fee_bps'];
         $this->trial_days = (int) $settings['trial_days'];
         $this->grace_days = (int) $settings['grace_days'];
+        $this->refund_window_days = (int) $settings['refund_window_days'];
         $this->min_payout_poisha = (int) $settings['min_payout_poisha'];
         $this->bkash_number = (string) $settings['bkash_number'];
         $this->nagad_number = (string) $settings['nagad_number'];
@@ -76,6 +79,7 @@ class PlatformSettingsPage extends Page
                 'manual_fee_bps' => $this->manual_fee_bps,
                 'trial_days' => $this->trial_days,
                 'grace_days' => $this->grace_days,
+                'refund_window_days' => $this->refund_window_days,
                 'min_payout_poisha' => $this->min_payout_poisha,
                 'bkash_number' => $this->bkash_number,
                 'nagad_number' => $this->nagad_number,

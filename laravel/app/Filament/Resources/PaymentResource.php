@@ -40,7 +40,7 @@ class PaymentResource extends Resource
     {
         $count = Payment::query()
             ->where('method', 'manual')
-            ->whereIn('status', ['submitted', 'pending'])
+            ->where('status', 'submitted')
             ->count();
 
         return $count > 0 ? (string) $count : null;
@@ -155,7 +155,8 @@ class PaymentResource extends Resource
                             ip: request()->ip(),
                             userAgent: request()->userAgent(),
                         );
-                    }),
+                    })
+                    ->successRedirectUrl(fn (): string => static::getUrl('index')),
                 Action::make('reject')
                     ->label('Reject')
                     ->color('danger')
@@ -175,7 +176,8 @@ class PaymentResource extends Resource
                             ip: request()->ip(),
                             userAgent: request()->userAgent(),
                         );
-                    }),
+                    })
+                    ->successRedirectUrl(fn (): string => static::getUrl('index')),
             ]);
     }
 

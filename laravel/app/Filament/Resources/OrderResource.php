@@ -105,7 +105,7 @@ class OrderResource extends Resource
                     ->form([
                         Textarea::make('reason')
                             ->label('Refund Reason (Mandatory)')
-                            ->helperText('Reverses entitlements / gift code and records a negative wallet ledger entry where applicable.')
+                            ->helperText('7-day refund policy enforced for Admins (Super Admin may override). Reverses entitlements / gift code and records an audit log entry.')
                             ->required()
                             ->maxLength(1000),
                     ])

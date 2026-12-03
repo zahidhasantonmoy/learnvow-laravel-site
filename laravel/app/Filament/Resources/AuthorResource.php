@@ -3,14 +3,20 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AuthorResource\Pages\ListAuthors;
+use App\Filament\Resources\AuthorResource\Pages\ViewAuthor;
+use App\Models\AuditLog;
 use App\Models\Author;
 use App\Models\User;
 use App\Services\AuthorApplicationService;
 use App\Services\AuthorStudioService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -64,6 +70,7 @@ class AuthorResource extends Resource
                     ]),
             ])
             ->recordActions([
+                ViewAction::make(),
                 Action::make('approve')
                     ->label('Approve')
                     ->color('success')
@@ -122,6 +129,78 @@ class AuthorResource extends Resource
             ]);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Author Profile & Account')
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('pen_name')->label('Pen Name'),
+                    TextEntry::make('slug')->label('Public Slug'),
+                    TextEntry::make('type')->badge(),
+                    TextEntry::make('status')
+                        ->badge()
+                        ->color(fn (string $state): string => match ($state) {
+                            'approved' => 'success',
+                            'pending' => 'warning',
+                            'rejected', 'suspended' => 'danger',
+                            default => 'gray',
+                        }),
+                    TextEntry::make('user.name')->label('Reader Account'),
+                    TextEntry::make('user.email')->label('Email')->placeholder('—'),
+                    TextEntry::make('user.phone')->label('Phone')->placeholder('—'),
+                    TextEntry::make('revenue_share_pct')->label('Revenue Share')->suffix('%'),
+                    TextEntry::make('bio')->label('Bio')->columnSpanFull()->placeholder('No bio provided.'),
+                ]),
+            Section::make('Payout & Verification Details')
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('bkash_number')->label('bKash Payout Number')->placeholder('Not provided'),
+                    TextEntry::make('bank_account_name')->label('Bank Account Name')->placeholder('—'),
+                    TextEntry::make('bank_name')->label('Bank Name')->placeholder('—'),
+                    TextEntry::make('bank_account_number')
+                        ->label('Bank Account Number')
+                        ->formatStateUsing(fn (?string $state): string => $state ? '••••'.substr($state, -4) : '—'),
+                    TextEntry::make('nid_number')
+                        ->label('NID / Verification Document')
+                        ->formatStateUsing(fn (?string $state): string => $state ? 'Verified (••••'.substr($state, -4).')' : 'Not submitted'),
+                    TextEntry::make('books_count')
+                        ->label('Total Books')
+                        ->state(fn (Author $record): int => $record->books()->count()),
+                ]),
+            Section::make('Approval & Audit History')
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('created_at')->label('Applied At')->dateTime(),
+                    TextEntry::make('approved_at')->label('Approved At')->dateTime()->placeholder('Not yet approved'),
+                    TextEntry::make('rejection_reason')->label('Rejection / Suspension Reason')->columnSpanFull()->placeholder('—'),
+                    TextEntry::make('audit_history')
+                        ->label('Recent Audit Events')
+                        ->columnSpanFull()
+                        ->state(function (Author $record): string {
+                            $events = AuditLog::query()
+                                ->where('subject_type', Author::class)
+                                ->where('subject_id', $record->id)
+                                ->with('actor')
+                                ->latest('id')
+                                ->limit(10)
+                                ->get();
+
+                            if ($events->isEmpty()) {
+                                return 'No audit events recorded yet.';
+                            }
+
+                            return $events->map(fn (AuditLog $log): string => sprintf(
+                                '%s — %s (by %s)',
+                                $log->created_at?->format('Y-m-d H:i') ?? '—',
+                                $log->action,
+                                $log->actor?->name ?? 'System',
+                            ))->implode("\n");
+                        }),
+                ]),
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -129,6 +208,7 @@ class AuthorResource extends Resource
     {
         return [
             'index' => ListAuthors::route('/'),
+            'view' => ViewAuthor::route('/{record}'),
         ];
     }
 }

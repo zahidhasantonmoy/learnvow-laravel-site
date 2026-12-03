@@ -11,6 +11,7 @@ use App\Models\OfflineDownload;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
 use App\Models\SubscriptionPlan;
@@ -744,6 +745,21 @@ class BillingService
             if ($lockedOrder->status !== 'paid') {
                 throw ValidationException::withMessages([
                     'order' => __('billing.errors.order_not_refundable'),
+                ]);
+            }
+
+            $refundWindowDays = (int) (PlatformSetting::query()
+                ->where('key', 'refund_window_days')
+                ->value('value') ?? config('learnvow.payments.refund_window_days', 7));
+
+            if (
+                $refundWindowDays > 0
+                && $lockedOrder->paid_at !== null
+                && $lockedOrder->paid_at->lt(now()->subDays($refundWindowDays))
+                && ! $admin->isSuperAdmin()
+            ) {
+                throw ValidationException::withMessages([
+                    'order' => "Refunds are only allowed within {$refundWindowDays} days of payment. Contact a Super Admin for an audited policy override.",
                 ]);
             }
 

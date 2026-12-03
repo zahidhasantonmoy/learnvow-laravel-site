@@ -32,6 +32,7 @@ class AdminOperationsService
         'manual_fee_bps' => 'payments',
         'trial_days' => 'pricing',
         'grace_days' => 'pricing',
+        'refund_window_days' => 'payments',
         'min_payout_poisha' => 'payouts',
         'bkash_number' => 'payments',
         'nagad_number' => 'payments',
@@ -60,6 +61,8 @@ class AdminOperationsService
                 ?? config('learnvow.money.trial_days', 7)),
             'grace_days' => (int) ($stored['grace_days']
                 ?? config('learnvow.money.grace_days', 3)),
+            'refund_window_days' => (int) ($stored['refund_window_days']
+                ?? config('learnvow.payments.refund_window_days', 7)),
             'min_payout_poisha' => (int) ($stored['min_payout_poisha']
                 ?? config('learnvow.money.min_payout_poisha', 50000)),
             'bkash_number' => (string) ($stored['bkash_number']
@@ -93,6 +96,7 @@ class AdminOperationsService
         $manualFeeBps = isset($input['manual_fee_bps']) ? (int) $input['manual_fee_bps'] : (int) $before['manual_fee_bps'];
         $trialDays = isset($input['trial_days']) ? (int) $input['trial_days'] : (int) $before['trial_days'];
         $graceDays = isset($input['grace_days']) ? (int) $input['grace_days'] : (int) $before['grace_days'];
+        $refundWindowDays = isset($input['refund_window_days']) ? (int) $input['refund_window_days'] : (int) $before['refund_window_days'];
         $minPayoutPoisha = isset($input['min_payout_poisha']) ? (int) $input['min_payout_poisha'] : (int) $before['min_payout_poisha'];
         $bkashNumber = isset($input['bkash_number']) ? trim((string) $input['bkash_number']) : (string) $before['bkash_number'];
         $nagadNumber = isset($input['nagad_number']) ? trim((string) $input['nagad_number']) : (string) $before['nagad_number'];
@@ -113,6 +117,9 @@ class AdminOperationsService
         if ($graceDays < 0 || $graceDays > 30) {
             $errors['grace_days'] = 'Grace days must be between 0 and 30.';
         }
+        if ($refundWindowDays < 0 || $refundWindowDays > 90) {
+            $errors['refund_window_days'] = 'Refund window must be between 0 and 90 days.';
+        }
         if ($minPayoutPoisha < 1000) {
             $errors['min_payout_poisha'] = 'Minimum payout threshold must be at least 1000 poisha (৳10).';
         }
@@ -130,6 +137,7 @@ class AdminOperationsService
             'manual_fee_bps' => $manualFeeBps,
             'trial_days' => $trialDays,
             'grace_days' => $graceDays,
+            'refund_window_days' => $refundWindowDays,
             'min_payout_poisha' => $minPayoutPoisha,
             'bkash_number' => $bkashNumber,
             'nagad_number' => $nagadNumber,

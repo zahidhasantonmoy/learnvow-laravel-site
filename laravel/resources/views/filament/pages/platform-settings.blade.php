@@ -3,14 +3,14 @@
         <form wire:submit="save" class="space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">Pricing, Author Share & Payment Settings (Super Admin Only)</h2>
-                <p class="mt-1 text-sm text-gray-500">All money amounts are stored in integer poisha (100 poisha = ৳1). Every save writes a before/after entry to audit_logs.</p>
+                <p class="mt-1 text-sm text-gray-500">All money amounts are stored in integer paisa (100 paisa = ৳1). Every save writes a before/after entry to audit_logs.</p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <label for="premium_monthly_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">LearnVow Premium Monthly Price (Poisha)</label>
+                    <label for="premium_monthly_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">LearnVow Premium Monthly Price (Paisa)</label>
                     <input id="premium_monthly_poisha" type="number" min="100" wire:model="premium_monthly_poisha" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 9900 poisha (৳99.00/month)</p>
+                    <p class="mt-1 text-xs text-gray-500">Default: 9900 paisa (৳99.00/month)</p>
                 </div>
 
                 <div>
@@ -26,9 +26,9 @@
                 </div>
 
                 <div>
-                    <label for="min_payout_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Minimum Author Payout (Poisha)</label>
+                    <label for="min_payout_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Minimum Author Payout (Paisa)</label>
                     <input id="min_payout_poisha" type="number" min="1000" wire:model="min_payout_poisha" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 50000 poisha (৳500.00)</p>
+                    <p class="mt-1 text-xs text-gray-500">Default: 50000 paisa (৳500.00)</p>
                 </div>
 
                 <div>
@@ -39,6 +39,12 @@
                 <div>
                     <label for="grace_days" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Subscription Grace Period Days</label>
                     <input id="grace_days" type="number" min="0" max="30" wire:model="grace_days" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
+                </div>
+
+                <div>
+                    <label for="refund_window_days" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Refund Policy Window (Days)</label>
+                    <input id="refund_window_days" type="number" min="0" max="90" wire:model="refund_window_days" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
+                    <p class="mt-1 text-xs text-gray-500">Default: 7 days (Admins enforce window; Super Admin may override with audit log)</p>
                 </div>
 
                 <div>
