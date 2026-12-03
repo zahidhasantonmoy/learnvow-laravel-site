@@ -129,7 +129,8 @@ it('enforces exactly one Super Admin account and restricts Filament user/role/de
     $roleService->syncUserRoles($reader, ['admin', 'reader'], $superAdmin);
     expect($reader->fresh()->hasRole('admin'))->toBeTrue();
 
-    // Filament panel route access checks for Super Admin
+    // Filament panel route access checks for Super Admin (2FA enrolled)
+    $superAdmin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->actingAs($superAdmin, 'web')->get('/admin/users')->assertOk();
     $this->actingAs($superAdmin, 'web')->get('/admin/roles')->assertOk();
     $this->actingAs($superAdmin, 'web')->get('/admin/devices')->assertOk();
@@ -137,7 +138,10 @@ it('enforces exactly one Super Admin account and restricts Filament user/role/de
 });
 
 it('allows Admin to access Filament author applications but forbids user, role, and device management', function () {
-    $admin = User::factory()->create(['status' => 'active']);
+    $admin = User::factory()->create([
+        'status' => 'active',
+        'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
+    ]);
     $admin->assignRole(['admin', 'reader']);
 
     $this->actingAs($admin, 'web')->get('/admin/authors')->assertOk();

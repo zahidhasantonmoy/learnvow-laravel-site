@@ -103,7 +103,8 @@ it('restricts Author Studio strictly to approved authors and hides unpublished o
     expect(fn () => app(AuthorStudioService::class)->approveBook($book, $authorUser))
         ->toThrow(AuthorizationException::class);
 
-    // Admin sees Filament review queue and approves book -> now published & publicly visible!
+    // Admin sees Filament review queue (2FA enrolled) and approves book -> now published & publicly visible!
+    $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->actingAs($admin, 'web')->get('/admin/books')->assertOk();
     app(AuthorStudioService::class)->approveBook($book, $admin, 'Clean EPUB verified');
 
@@ -361,6 +362,7 @@ it('rejects payouts below ৳500, lets Admin view requests, restricts approval &
     $payout = AuthorPayout::query()->findOrFail($payoutRes->json('data.id'));
 
     // Admin SEES payout request in Filament, but CANNOT approve or mark paid!
+    $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->actingAs($admin, 'web')->get('/admin/author-payouts')->assertOk();
 
     $earningService = app(AuthorEarningService::class);
@@ -420,6 +422,7 @@ it('stops sales when an author is suspended while keeping existing buyers access
     ]);
 
     expect($book->fresh()->effectivePricePoisha())->toBe(10000);
+    $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->actingAs($admin, 'web')->get('/admin/author-promotions')->assertOk();
 
     // Buyer 1 buys at promotional price ৳100 (10000 poisha)

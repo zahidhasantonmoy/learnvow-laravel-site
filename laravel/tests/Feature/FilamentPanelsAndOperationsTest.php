@@ -31,13 +31,20 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->seed(RolesAndSuperAdminSeeder::class);
+    User::role('super-admin')->first()?->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
 });
 
 function makeUserWithRole(string $role, array $overrides = []): User
 {
-    $user = User::factory()->create(array_merge([
+    $defaults = [
         'status' => 'active',
-    ], $overrides));
+    ];
+
+    if (in_array($role, ['admin', 'super-admin', 'support'], true) && ! array_key_exists('app_authentication_secret', $overrides)) {
+        $defaults['app_authentication_secret'] = 'JBSWY3DPEHPK3PXP';
+    }
+
+    $user = User::factory()->create(array_merge($defaults, $overrides));
 
     $user->syncRoles([$role]);
 
