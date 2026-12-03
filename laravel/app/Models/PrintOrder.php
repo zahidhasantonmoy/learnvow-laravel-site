@@ -16,8 +16,24 @@ class PrintOrder extends Model
     public const PIPELINE_STATUSES = [
         'received',
         'printing',
+        'ready',
         'shipped',
         'delivered',
+    ];
+
+    /**
+     * Forward-only fulfillment transitions enforced for external Print Partners (PARTNER-007).
+     * Supports both `printing -> ready -> delivered` and `printing -> (ready ->) shipped -> delivered`.
+     *
+     * @var array<string, list<string>>
+     */
+    public const PARTNER_ALLOWED_TRANSITIONS = [
+        'pending' => ['received'],
+        'received' => ['received', 'printing'],
+        'printing' => ['printing', 'ready', 'shipped'],
+        'ready' => ['ready', 'shipped', 'delivered'],
+        'shipped' => ['shipped', 'delivered'],
+        'delivered' => ['delivered'],
     ];
 
     /**

@@ -542,7 +542,8 @@ class AdminOperationsService
             throw new AuthorizationException('You are not authorized to update this print order.');
         }
 
-        $allowed = $actor->hasAnyRole(['admin', 'super-admin'])
+        $isAdmin = $actor->hasAnyRole(['admin', 'super-admin']);
+        $allowed = $isAdmin
             ? array_merge(['pending'], PrintOrder::PIPELINE_STATUSES, ['cancelled'])
             : PrintOrder::PIPELINE_STATUSES;
 
@@ -550,6 +551,16 @@ class AdminOperationsService
             throw ValidationException::withMessages([
                 'status' => 'Invalid print order status transition.',
             ]);
+        }
+
+        // Enforce forward-only pipeline order for external Print Partners (PARTNER-007).
+        if (! $isAdmin) {
+            $nextAllowed = PrintOrder::PARTNER_ALLOWED_TRANSITIONS[$printOrder->status] ?? [];
+            if (! in_array($status, $nextAllowed, true)) {
+                throw ValidationException::withMessages([
+                    'status' => "Cannot transition print order directly from '{$printOrder->status}' to '{$status}'. Follow the forward pipeline order.",
+                ]);
+            }
         }
 
         $before = [
