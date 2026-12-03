@@ -36,6 +36,9 @@ class AdminOperationsService
         'min_payout_poisha' => 'payouts',
         'bkash_number' => 'payments',
         'nagad_number' => 'payments',
+        'default_currency' => 'international',
+        'supported_countries' => 'international',
+        'international_payments_enabled' => 'international',
     ];
 
     /**
@@ -69,6 +72,10 @@ class AdminOperationsService
                 ?? config('learnvow.payments.manual_accounts.bkash.number', '01700-000000')),
             'nagad_number' => (string) ($stored['nagad_number']
                 ?? config('learnvow.payments.manual_accounts.nagad.number', '01700-000000')),
+            'default_currency' => (string) ($stored['default_currency']
+                ?? config('learnvow.money.currency', 'BDT')),
+            'supported_countries' => (string) ($stored['supported_countries'] ?? 'BD'),
+            'international_payments_enabled' => (int) ($stored['international_payments_enabled'] ?? 0),
         ];
     }
 
@@ -100,6 +107,9 @@ class AdminOperationsService
         $minPayoutPoisha = isset($input['min_payout_poisha']) ? (int) $input['min_payout_poisha'] : (int) $before['min_payout_poisha'];
         $bkashNumber = isset($input['bkash_number']) ? trim((string) $input['bkash_number']) : (string) $before['bkash_number'];
         $nagadNumber = isset($input['nagad_number']) ? trim((string) $input['nagad_number']) : (string) $before['nagad_number'];
+        $defaultCurrency = isset($input['default_currency']) ? strtoupper(trim((string) $input['default_currency'])) : (string) $before['default_currency'];
+        $supportedCountries = isset($input['supported_countries']) ? strtoupper(trim((string) $input['supported_countries'])) : (string) $before['supported_countries'];
+        $intlEnabled = isset($input['international_payments_enabled']) ? ((int) (bool) $input['international_payments_enabled']) : (int) $before['international_payments_enabled'];
 
         $errors = [];
         if ($premiumPoisha < 100) {
@@ -126,6 +136,12 @@ class AdminOperationsService
         if ($bkashNumber === '' || $nagadNumber === '') {
             $errors['bkash_number'] = 'Merchant payment numbers are required.';
         }
+        if (! in_array($defaultCurrency, ['BDT', 'USD', 'GBP', 'EUR'], true)) {
+            $errors['default_currency'] = 'Supported default currencies: BDT, USD, GBP, EUR.';
+        }
+        if ($supportedCountries === '') {
+            $errors['supported_countries'] = 'At least one country code (e.g. BD) is required.';
+        }
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -141,6 +157,9 @@ class AdminOperationsService
             'min_payout_poisha' => $minPayoutPoisha,
             'bkash_number' => $bkashNumber,
             'nagad_number' => $nagadNumber,
+            'default_currency' => $defaultCurrency,
+            'supported_countries' => $supportedCountries,
+            'international_payments_enabled' => $intlEnabled,
         ];
 
         DB::transaction(function () use ($actor, $before, $after, $ip, $userAgent): void {

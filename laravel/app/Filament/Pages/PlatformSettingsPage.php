@@ -43,6 +43,12 @@ class PlatformSettingsPage extends Page
 
     public string $nagad_number = '';
 
+    public string $default_currency = 'BDT';
+
+    public string $supported_countries = 'BD';
+
+    public bool $international_payments_enabled = false;
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -65,6 +71,9 @@ class PlatformSettingsPage extends Page
         $this->min_payout_poisha = (int) $settings['min_payout_poisha'];
         $this->bkash_number = (string) $settings['bkash_number'];
         $this->nagad_number = (string) $settings['nagad_number'];
+        $this->default_currency = (string) $settings['default_currency'];
+        $this->supported_countries = (string) $settings['supported_countries'];
+        $this->international_payments_enabled = (bool) $settings['international_payments_enabled'];
     }
 
     public function save(): void
@@ -83,6 +92,9 @@ class PlatformSettingsPage extends Page
                 'min_payout_poisha' => $this->min_payout_poisha,
                 'bkash_number' => $this->bkash_number,
                 'nagad_number' => $this->nagad_number,
+                'default_currency' => $this->default_currency,
+                'supported_countries' => $this->supported_countries,
+                'international_payments_enabled' => $this->international_payments_enabled ? 1 : 0,
             ],
             ip: request()->ip(),
             userAgent: request()->userAgent(),

@@ -1,16 +1,22 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @if (str_contains($bkash_number, '01700-000000') || str_contains($nagad_number, '01700-000000'))
+            <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                <strong>Pre-launch checklist:</strong> bKash/Nagad Send Money numbers are still set to placeholder test values (<code>01700-000000</code>). Replace them with your real merchant numbers below before accepting live customer payments.
+            </div>
+        @endif
+
         <form wire:submit="save" class="space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white">Pricing, Author Share & Payment Settings (Super Admin Only)</h2>
-                <p class="mt-1 text-sm text-gray-500">All money amounts are stored in integer paisa (100 paisa = ৳1). Every save writes a before/after entry to audit_logs.</p>
+                <p class="mt-1 text-sm text-gray-500">All money amounts are stored in integer poisha (100 poisha = ৳1). Every save writes a before/after entry to audit_logs.</p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <label for="premium_monthly_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">LearnVow Premium Monthly Price (Paisa)</label>
+                    <label for="premium_monthly_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">LearnVow Premium Monthly Price (Poisha)</label>
                     <input id="premium_monthly_poisha" type="number" min="100" wire:model="premium_monthly_poisha" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 9900 paisa (৳99.00/month)</p>
+                    <p class="mt-1 text-xs text-gray-500">Default: 9900 poisha (৳99.00/month)</p>
                 </div>
 
                 <div>
@@ -26,9 +32,9 @@
                 </div>
 
                 <div>
-                    <label for="min_payout_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Minimum Author Payout (Paisa)</label>
+                    <label for="min_payout_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Minimum Author Payout (Poisha)</label>
                     <input id="min_payout_poisha" type="number" min="1000" wire:model="min_payout_poisha" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 50000 paisa (৳500.00)</p>
+                    <p class="mt-1 text-xs text-gray-500">Default: 50000 poisha (৳500.00)</p>
                 </div>
 
                 <div>
@@ -55,6 +61,31 @@
                 <div>
                     <label for="nagad_number" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Nagad Send Money Number</label>
                     <input id="nagad_number" type="text" wire:model="nagad_number" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-5 dark:border-gray-800">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">International Payments, Currency & Country Availability</h3>
+                <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                        <label for="default_currency" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Default Currency</label>
+                        <select id="default_currency" wire:model="default_currency" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800">
+                            <option value="BDT">BDT (৳)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="GBP">GBP (£)</option>
+                            <option value="EUR">EUR (€)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="supported_countries" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Country Availability (ISO codes)</label>
+                        <input id="supported_countries" type="text" wire:model="supported_countries" placeholder="BD,GB,US,CA" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase dark:border-gray-700 dark:bg-gray-800" required>
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200 cursor-pointer">
+                            <input type="checkbox" wire:model="international_payments_enabled" class="rounded border-gray-300">
+                            <span>Enable International Payments (Phase 2)</span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

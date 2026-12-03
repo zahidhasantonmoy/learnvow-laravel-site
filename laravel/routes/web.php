@@ -341,7 +341,13 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
                 ->name('author.tax_kyc');
         });
 
-    // Super Admin ONLY finance Excel exports (enforced via Gate::authorize('finance.export'))
+    // Super Admin ONLY finance Excel exports & alias routes (enforced via Gate::authorize('settings.manage'))
+    Route::get('/admin/subscription-pool', function (\Illuminate\Http\Request $request) {
+        abort_unless($request->user()?->can('settings.manage'), 403);
+
+        return redirect('/admin/pool');
+    })->name('admin.subscription_pool.alias');
+
     Route::prefix('admin/exports')
         ->middleware('throttle:payments')
         ->group(function (): void {
