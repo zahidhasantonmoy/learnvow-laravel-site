@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\GiftCode;
 use App\Models\Order;
+use App\Models\ReadingProgress;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
+use App\Models\UserBook;
 use App\Models\WalletTransaction;
 use App\Services\BillingService;
 use App\Services\InvoiceService;
@@ -204,6 +206,94 @@ class BillingController extends Controller
         return $this->invoices->downloadResponse($order);
     }
 
+    public function myLibrary(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $entitlements = UserBook::query()
+            ->where('user_id', $user->id)
+            ->active()
+            ->with(['book' => fn ($q) => $q->with('author:id,pen_name,pen_name_en,slug')])
+            ->latest('granted_at')
+            ->get();
+
+        $progressByBook = ReadingProgress::query()
+            ->where('user_id', $user->id)
+            ->whereIn('book_id', $entitlements->pluck('book_id')->all())
+            ->get()
+            ->keyBy('book_id');
+
+        $data = $entitlements
+            ->filter(fn (UserBook $ub) => $ub->book !== null)
+            ->map(function (UserBook $ub) use ($progressByBook): array {
+                $progress = $progressByBook->get($ub->book_id);
+
+                return [
+                    'book_id' => $ub->book_id,
+                    'slug' => $ub->book->slug,
+                    'title' => $ub->book->title,
+                    'title_en' => $ub->book->title_en,
+                    'author' => $ub->book->author?->pen_name,
+                    'source' => $ub->source,
+                    'granted_at' => $ub->granted_at?->toIso8601String(),
+                    'progress' => $progress ? [
+                        'percent' => (float) $progress->percent,
+                        'chapter' => $progress->chapter,
+                        'page' => (int) $progress->page,
+                        'total_pages' => (int) $progress->total_pages,
+                        'reading_seconds' => (int) $progress->reading_seconds,
+                        'last_read_at' => $progress->last_read_at?->toIso8601String(),
+                    ] : null,
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'data' => $data,
+            'meta' => ['total' => $data->count()],
+        ]);
+    }
+
+    public function listOrders(Request $request): JsonResponse
+    {
+        $orders = Order::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['items.book:id,title,title_en,slug', 'payments'])
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'data' => $orders,
+        ]);
+    }
+
+    public function fixTrx(Request $request, Order $order): JsonResponse
+    {
+        $validated = $request->validate([
+            'provider' => ['required', 'in:bkash,nagad'],
+            'trx_id' => ['required', 'string', 'max:100'],
+            'amount_poisha' => ['required', 'integer', 'min:1'],
+            'sender_number' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $payment = $this->billing->replaceManualPaymentTrx(
+            order: $order,
+            user: $request->user(),
+            provider: (string) $validated['provider'],
+            trxId: (string) $validated['trx_id'],
+            amountPoisha: (int) $validated['amount_poisha'],
+            senderNumber: $validated['sender_number'] ?? null,
+            ip: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
+        return response()->json([
+            'data' => $payment->load('order'),
+            'message' => __('billing.flash.payment_submitted'),
+        ], 201);
+    }
+
     public function wallet(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -214,6 +304,14 @@ class BillingController extends Controller
             'currency' => config('learnvow.money.currency', 'BDT'),
             'cashout_allowed' => false,
             'topup_presets_poisha' => config('learnvow.money.wallet_topup_presets_poisha', [5000, 10000, 20000, 50000]),
+            'pending_topups' => Order::query()
+                ->where('user_id', $user->id)
+                ->where('type', 'wallet_topup')
+                ->whereIn('status', ['pending', 'payment_submitted'])
+                ->with('payments')
+                ->latest('id')
+                ->limit(10)
+                ->get(),
             'transactions' => WalletTransaction::query()
                 ->where('user_id', $user->id)
                 ->latest('id')

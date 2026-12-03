@@ -120,6 +120,20 @@ class BillingService
             ]);
         }
 
+        // Prevent duplicate pending/payment_submitted orders for the same buyer + book (READER-018).
+        $existingPendingOrder = Order::query()
+            ->where('user_id', $buyer->id)
+            ->where('type', 'book')
+            ->whereIn('status', ['pending', 'payment_submitted'])
+            ->whereHas('items', fn ($q) => $q->where('book_id', $book->id))
+            ->with(['items.book', 'payments'])
+            ->latest('id')
+            ->first();
+
+        if ($existingPendingOrder !== null && ($couponCode === null || trim($couponCode) === '')) {
+            return $existingPendingOrder;
+        }
+
         $book->loadMissing('author');
 
         if ($book->isAuthorSuspended()) {
@@ -475,6 +489,72 @@ class BillingService
 
             return $payment->fresh(['order', 'order.giftCode']);
         });
+    }
+
+    /**
+     * Customer-facing TrxID correction (READER-006 / X76): voids any prior submitted manual payment
+     * on the same pending/payment_submitted order and records the corrected TrxID with an audit entry.
+     */
+    public function replaceManualPaymentTrx(
+        Order $order,
+        User $user,
+        string $provider,
+        string $trxId,
+        int $amountPoisha,
+        ?string $senderNumber = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): Payment {
+        if ($order->user_id !== $user->id) {
+            throw new AuthorizationException('You cannot modify another user’s order payment.');
+        }
+
+        if (! in_array($order->status, ['pending', 'payment_submitted'], true)) {
+            throw ValidationException::withMessages([
+                'order' => 'Only pending or payment-submitted orders can update their TrxID.',
+            ]);
+        }
+
+        $previousPayments = Payment::query()
+            ->where('order_id', $order->id)
+            ->where('method', 'manual')
+            ->whereIn('status', ['submitted', 'pending'])
+            ->get();
+
+        $oldTrxIds = [];
+        foreach ($previousPayments as $prev) {
+            $oldTrxIds[] = $prev->trx_id;
+            $prev->forceFill([
+                'status' => 'rejected',
+                'rejection_reason' => 'Superseded by customer TrxID correction',
+            ])->save();
+        }
+
+        $order->forceFill(['status' => 'pending'])->save();
+
+        $replacement = $this->submitManualPayment(
+            order: $order->fresh(),
+            user: $user,
+            provider: $provider,
+            trxId: $trxId,
+            amountPoisha: $amountPoisha,
+            senderNumber: $senderNumber,
+            ip: $ip,
+            userAgent: $userAgent,
+        );
+
+        AuditLog::query()->create([
+            'actor_id' => $user->id,
+            'action' => 'payment.trx_corrected',
+            'subject_type' => Payment::class,
+            'subject_id' => $replacement->id,
+            'before' => ['superseded_trx_ids' => $oldTrxIds],
+            'after' => ['order_id' => $order->id, 'new_trx_id' => $replacement->trx_id, 'amount_poisha' => $replacement->amount_poisha],
+            'ip_address' => $ip,
+            'user_agent' => $userAgent,
+        ]);
+
+        return $replacement;
     }
 
     /**
