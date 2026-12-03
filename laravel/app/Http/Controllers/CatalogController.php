@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Follow;
+use App\Models\ReadingProgress;
 use App\Models\Review;
 use App\Models\Wishlist;
 use App\Services\BookService;
@@ -29,9 +30,20 @@ class CatalogController extends Controller
             ? $this->insights->forYouRecommendations($request->user(), 6)
             : collect();
 
+        $continueReading = $request->user() !== null
+            ? ReadingProgress::query()
+                ->where('user_id', $request->user()->id)
+                ->whereHas('book', fn ($q) => $q->where('status', 'published'))
+                ->with(['book.author'])
+                ->orderByDesc('last_read_at')
+                ->limit(6)
+                ->get()
+            : collect();
+
         return view('catalog.home', [
             ...$rails,
             'forYou' => $forYou,
+            'continueReading' => $continueReading,
         ]);
     }
 

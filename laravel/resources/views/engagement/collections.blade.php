@@ -68,7 +68,9 @@
 
                         {{-- Shelf Books with Reorder Controls --}}
                         @if ($collection->books->isNotEmpty())
-                            @php($ids = $collection->books->pluck('id')->values()->all())
+                            @php
+                                $ids = $collection->books->pluck('id')->values()->all();
+                            @endphp
                             <ul class="divide-y divide-border-warm">
                                 @foreach ($collection->books as $idx => $book)
                                     @php

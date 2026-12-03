@@ -133,18 +133,20 @@ it('logs in via web cookie session using phone OTP and optional email or Google 
     expect(auth()->user()->hasRole('reader'))->toBeTrue();
 });
 
-it('rate limits OTP requests per phone and per IP', function () {
+it('rate limits OTP requests per phone (60s cooldown) and per IP (10/min)', function () {
     Bus::fake();
 
-    // Per-phone limit = 3 per minute
-    for ($i = 0; $i < 3; $i++) {
-        $this->postJson('/api/v1/auth/otp', ['phone' => '01911000001'])->assertStatus(202);
-    }
+    // First OTP for phone succeeds (202); immediate resend within 60s returns 429 + retry_after
+    $this->postJson('/api/v1/auth/otp', ['phone' => '01911000001'])
+        ->assertStatus(202)
+        ->assertJsonPath('resend_available_in', 60);
 
-    $this->postJson('/api/v1/auth/otp', ['phone' => '01911000001'])->assertStatus(429);
+    $this->postJson('/api/v1/auth/otp', ['phone' => '01911000001'])
+        ->assertStatus(429)
+        ->assertJsonStructure(['message', 'retry_after']);
 
-    // Different phone still works until per-IP limit (10/min) is reached
-    for ($i = 2; $i <= 8; $i++) {
+    // Different phones still work until per-IP limit (10/min) is reached (2 requests already made above)
+    for ($i = 2; $i <= 9; $i++) {
         $this->postJson('/api/v1/auth/otp', ['phone' => '0191100000'.$i])->assertStatus(202);
     }
 

@@ -728,7 +728,8 @@ it('10. applies Coupons v2 at per-book checkout and renders the coupon discount 
     expect($order->total_poisha)->toBe(16000);
     expect($order->coupon?->code)->toBe('BOIMELA20');
 
-    // Admin sees the coupon code + discount line on Filament OrderResource
+    // Admin sees the coupon code + discount line on Filament OrderResource (2FA enrolled)
+    $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->actingAs($admin, 'web')
         ->get('/admin/orders')
         ->assertOk()

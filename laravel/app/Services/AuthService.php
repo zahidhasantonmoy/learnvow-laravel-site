@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\AccountBlockedException;
+use App\Exceptions\OtpCooldownException;
 use App\Jobs\SendOtpJob;
 use App\Models\Device;
 use App\Models\OtpCode;
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
+    public const OTP_RESEND_COOLDOWN_SECONDS = 60;
+
     public function __construct(
         private readonly DeviceService $devices,
     ) {}
@@ -25,6 +28,19 @@ class AuthService
         $existingUser = User::query()->where('phone', $phone)->first();
         if ($existingUser !== null && $existingUser->isBlocked()) {
             throw new AccountBlockedException($existingUser->status);
+        }
+
+        $recentOtp = OtpCode::query()
+            ->where('phone', $phone)
+            ->whereNull('consumed_at')
+            ->latest('id')
+            ->first();
+
+        if ($recentOtp !== null && $recentOtp->created_at !== null) {
+            $elapsed = (int) $recentOtp->created_at->diffInSeconds(now());
+            if ($elapsed < self::OTP_RESEND_COOLDOWN_SECONDS) {
+                throw new OtpCooldownException(max(1, self::OTP_RESEND_COOLDOWN_SECONDS - $elapsed));
+            }
         }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);

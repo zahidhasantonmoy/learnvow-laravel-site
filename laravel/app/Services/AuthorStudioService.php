@@ -119,6 +119,12 @@ class AuthorStudioService
         }
 
         $pricePoisha = $isFree ? 0 : max(0, (int) ($data['price_bdt'] ?? 0));
+        if (! $isFree && $pricePoisha <= 0) {
+            throw ValidationException::withMessages([
+                'price_bdt' => __('author.errors.paid_book_price_required'),
+                'price_bdt_decimal' => __('author.errors.paid_book_price_required'),
+            ]);
+        }
         $bookType = in_array($data['book_type'] ?? 'ebook', ['ebook', 'audiobook', 'both'], true)
             ? (string) $data['book_type']
             : 'ebook';

@@ -12,6 +12,11 @@ class SupportTicketPolicy
         return ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin', 'support']);
     }
 
+    public function create(User $user): bool
+    {
+        return $this->viewAny($user);
+    }
+
     public function view(User $user, SupportTicket $ticket): bool
     {
         if ($user->isBlocked()) {

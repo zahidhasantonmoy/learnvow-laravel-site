@@ -9,6 +9,7 @@ use App\Services\AdminOperationsService;
 use App\Services\AuthorStudioService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -50,11 +51,14 @@ class BookResource extends Resource
             ->columns([
                 TextColumn::make('title')
                     ->label('Title')
-                    ->description(fn (Book $record): string => (string) ($record->title_en ?? ''))
+                    ->limit(38)
+                    ->wrap()
+                    ->description(fn (Book $record): string => \Illuminate\Support\Str::limit((string) ($record->title_en ?? ''), 42))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('author.pen_name')
                     ->label('Author')
+                    ->limit(24)
                     ->searchable(),
                 TextColumn::make('book_type')
                     ->label('Format')
@@ -64,10 +68,12 @@ class BookResource extends Resource
                     ->formatStateUsing(fn (int $state, Book $record): string => $record->is_free ? 'Free' : '৳'.number_format($state / 100, 2)),
                 TextColumn::make('files_count')
                     ->counts('files')
-                    ->label('Files'),
+                    ->label('Files')
+                    ->toggleable(),
                 TextColumn::make('is_preorder')
                     ->label('Pre-Order')
-                    ->formatStateUsing(fn (bool $state, Book $record): string => $state && $record->release_at ? 'Releases '.$record->release_at->format('d M Y') : '—'),
+                    ->formatStateUsing(fn (bool $state, Book $record): string => $state && $record->release_at ? 'Releases '.$record->release_at->format('d M Y') : '—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -77,7 +83,10 @@ class BookResource extends Resource
                         'rejected', 'taken_down' => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('updated_at')->dateTime()->sortable(),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -97,7 +106,8 @@ class BookResource extends Resource
             ])
             ->recordActions([
                 Action::make('preview')
-                    ->label('Inspect Files & Metadata')
+                    ->label('Inspect')
+                    ->tooltip('Inspect Files & Metadata')
                     ->icon('heroicon-o-eye')
                     ->color('info')
                     ->modalHeading(fn (Book $record): string => 'Metadata & File Check: '.$record->title)
@@ -111,82 +121,84 @@ class BookResource extends Resource
                             'chapterCount' => $record->chapters()->count(),
                         ]);
                     }),
-                Action::make('approve')
-                    ->label('Approve & Publish')
-                    ->color('success')
-                    ->visible(fn (Book $record): bool => in_array($record->status, ['in_review', 'draft', 'rejected'], true))
-                    ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
-                    ->requiresConfirmation()
-                    ->action(function (Book $record): void {
-                        app(AuthorStudioService::class)->approveBook(
-                            book: $record,
-                            admin: auth()->user(),
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('reject')
-                    ->label('Reject')
-                    ->color('danger')
-                    ->visible(fn (Book $record): bool => $record->status === 'in_review')
-                    ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Rejection Reason')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Book $record, array $data): void {
-                        app(AuthorStudioService::class)->rejectBook(
-                            book: $record,
-                            admin: auth()->user(),
-                            reason: (string) $data['reason'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('hide')
-                    ->label('Hide / Takedown')
-                    ->color('warning')
-                    ->visible(fn (Book $record): bool => $record->status === 'published')
-                    ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Moderation / Takedown Reason')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Book $record, array $data): void {
-                        app(AdminOperationsService::class)->toggleBookVisibility(
-                            book: $record,
-                            actor: auth()->user(),
-                            hide: true,
-                            reason: (string) $data['reason'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('unhide')
-                    ->label('Restore / Unhide')
-                    ->color('success')
-                    ->visible(fn (Book $record): bool => $record->status === 'taken_down')
-                    ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Restore Note')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Book $record, array $data): void {
-                        app(AdminOperationsService::class)->toggleBookVisibility(
-                            book: $record,
-                            actor: auth()->user(),
-                            hide: false,
-                            reason: (string) $data['reason'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
+                ActionGroup::make([
+                    Action::make('approve')
+                        ->label('Approve & Publish')
+                        ->color('success')
+                        ->visible(fn (Book $record): bool => in_array($record->status, ['in_review', 'draft', 'rejected'], true))
+                        ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
+                        ->requiresConfirmation()
+                        ->action(function (Book $record): void {
+                            app(AuthorStudioService::class)->approveBook(
+                                book: $record,
+                                admin: auth()->user(),
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('reject')
+                        ->label('Reject')
+                        ->color('danger')
+                        ->visible(fn (Book $record): bool => $record->status === 'in_review')
+                        ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
+                        ->form([
+                            Textarea::make('reason')
+                                ->label('Rejection Reason')
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Book $record, array $data): void {
+                            app(AuthorStudioService::class)->rejectBook(
+                                book: $record,
+                                admin: auth()->user(),
+                                reason: (string) $data['reason'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('hide')
+                        ->label('Hide / Takedown')
+                        ->color('warning')
+                        ->visible(fn (Book $record): bool => $record->status === 'published')
+                        ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
+                        ->form([
+                            Textarea::make('reason')
+                                ->label('Moderation / Takedown Reason')
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Book $record, array $data): void {
+                            app(AdminOperationsService::class)->toggleBookVisibility(
+                                book: $record,
+                                actor: auth()->user(),
+                                hide: true,
+                                reason: (string) $data['reason'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('unhide')
+                        ->label('Restore / Unhide')
+                        ->color('success')
+                        ->visible(fn (Book $record): bool => $record->status === 'taken_down')
+                        ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
+                        ->form([
+                            Textarea::make('reason')
+                                ->label('Restore Note')
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Book $record, array $data): void {
+                            app(AdminOperationsService::class)->toggleBookVisibility(
+                                book: $record,
+                                actor: auth()->user(),
+                                hide: false,
+                                reason: (string) $data['reason'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                ])->label('Actions'),
             ]);
     }
 

@@ -9,6 +9,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class SuperAdminAnalyticsWidget extends StatsOverviewWidget
 {
+    protected static bool $isLazy = false;
+
     protected ?string $heading = 'Platform Executive Analytics';
 
     protected ?string $description = 'Super Admin overview: users, active Premium subscribers, channel revenue, reading minutes, and top catalog performance.';

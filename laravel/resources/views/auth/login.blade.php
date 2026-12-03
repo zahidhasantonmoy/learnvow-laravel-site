@@ -1,3 +1,9 @@
+@php
+    $otpPhone = old('phone', session('otp_phone'));
+    $hasOtpSent = is_string(session('otp_phone')) && session('otp_phone') !== '';
+    $cooldownUntil = (int) session('otp_cooldown_until', 0);
+    $cooldownRemaining = max(0, $cooldownUntil - now()->timestamp);
+@endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
@@ -18,7 +24,7 @@
             <form method="POST" action="{{ route('locale.switch') }}" class="inline-flex">
                 @csrf
                 <input type="hidden" name="locale" value="{{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}">
-                <input type="hidden" name="redirect" value="/login">
+                <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
                 <button type="submit" class="min-h-12 px-4 rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy hover:bg-surface-muted transition">
                     {{ app()->getLocale() === 'bn' ? __('learnvow.nav.language_en') : __('learnvow.nav.language_bn') }}
                 </button>
@@ -49,93 +55,133 @@
                 </div>
             @endif
 
-            {{-- Step 1: Request Phone OTP --}}
-            <form method="POST" action="{{ route('login.otp') }}" class="space-y-4">
-                @csrf
-                <div>
-                    <label for="otp-phone" class="block text-sm font-medium text-navy mb-1">
-                        {{ __('auth.ui.phone_label') }}
-                    </label>
-                    <input
-                        id="otp-phone"
-                        name="phone"
-                        type="tel"
-                        required
-                        autocomplete="tel"
-                        placeholder="{{ __('auth.ui.phone_placeholder') }}"
-                        value="{{ old('phone', session('otp_phone')) }}"
-                        class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand"
-                    >
-                </div>
-                <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition cursor-pointer">
-                    {{ __('auth.ui.send_otp') }}
-                </button>
-            </form>
-
-            {{-- Step 2: Verify Phone OTP --}}
-            <form method="POST" action="{{ route('login.otp.verify') }}" class="space-y-4 pt-4 border-t border-border-warm">
-                @csrf
-                <div>
-                    <label for="verify-phone" class="block text-sm font-medium text-navy mb-1">
-                        {{ __('auth.ui.phone_label') }}
-                    </label>
-                    <input
-                        id="verify-phone"
-                        name="phone"
-                        type="tel"
-                        required
-                        value="{{ old('phone', session('otp_phone')) }}"
-                        placeholder="{{ __('auth.ui.phone_placeholder') }}"
-                        class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand"
-                    >
-                </div>
-                <div>
-                    <label for="verify-code" class="block text-sm font-medium text-navy mb-1">
-                        {{ __('auth.ui.otp_label') }}
-                    </label>
-                    <input
-                        id="verify-code"
-                        name="code"
-                        type="text"
-                        inputmode="numeric"
-                        maxlength="6"
-                        required
-                        placeholder="{{ __('auth.ui.otp_placeholder') }}"
-                        class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy tracking-widest focus:outline-none focus:ring-2 focus:ring-brand"
-                    >
-                </div>
-                <div>
-                    <label for="verify-name" class="block text-sm font-medium text-navy mb-1">
-                        {{ __('auth.ui.name_label') }}
-                    </label>
-                    <input
-                        id="verify-name"
-                        name="name"
-                        type="text"
-                        value="{{ old('name') }}"
-                        class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand"
-                    >
-                </div>
-                @if (\App\Support\FeatureFlag::enabled('referrals'))
+            @if (! $hasOtpSent)
+                {{-- Step 1: Single Phone Number Input to Request OTP (GUEST-009) --}}
+                <form method="POST" action="{{ route('login.otp') }}" class="space-y-4">
+                    @csrf
                     <div>
-                        <label for="verify-referral" class="block text-sm font-medium text-navy mb-1">
-                            {{ __('engagement.referrals.code_input_label') }}
+                        <label for="otp-phone" class="block text-sm font-medium text-navy mb-1">
+                            {{ __('auth.ui.phone_label') }}
                         </label>
                         <input
-                            id="verify-referral"
-                            name="referral_code"
-                            type="text"
-                            maxlength="24"
-                            value="{{ old('referral_code', request('ref')) }}"
-                            placeholder="LVREF-XXXXXX"
-                            class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper font-mono uppercase text-navy focus:outline-none focus:ring-2 focus:ring-brand"
+                            id="otp-phone"
+                            name="phone"
+                            type="tel"
+                            required
+                            autocomplete="tel"
+                            placeholder="{{ __('auth.ui.phone_placeholder') }}"
+                            value="{{ $otpPhone }}"
+                            class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand"
                         >
                     </div>
-                @endif
-                <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition cursor-pointer">
-                    {{ __('auth.ui.verify_otp') }}
-                </button>
-            </form>
+                    <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition cursor-pointer">
+                        {{ __('auth.ui.send_otp') }}
+                    </button>
+                </form>
+            @else
+                {{-- Step 2: Verify OTP (phone carried from Step 1; no duplicate phone input) --}}
+                <div class="rounded-xl bg-paper-alt border border-border-warm px-4 py-3 flex items-center justify-between gap-2 text-sm">
+                    <div>
+                        <span class="text-navy/70">{{ app()->getLocale() === 'bn' ? 'OTP পাঠানো হয়েছে:' : 'Code sent to:' }}</span>
+                        <strong class="font-mono text-navy ml-1">{{ session('otp_phone') }}</strong>
+                    </div>
+                    <a href="{{ route('login', ['change_phone' => 1]) }}" class="text-xs font-semibold text-brand hover:underline shrink-0">
+                        {{ app()->getLocale() === 'bn' ? 'নম্বর বদলান' : 'Change number' }}
+                    </a>
+                </div>
+
+                <form method="POST" action="{{ route('login.otp.verify') }}" class="space-y-4">
+                    @csrf
+                    <input type="hidden" name="phone" value="{{ session('otp_phone') }}">
+
+                    <div>
+                        <label for="verify-code" class="block text-sm font-medium text-navy mb-1">
+                            {{ __('auth.ui.otp_label') }}
+                        </label>
+                        <input
+                            id="verify-code"
+                            name="code"
+                            type="text"
+                            inputmode="numeric"
+                            maxlength="6"
+                            required
+                            autofocus
+                            placeholder="{{ __('auth.ui.otp_placeholder') }}"
+                            class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy tracking-widest focus:outline-none focus:ring-2 focus:ring-brand"
+                        >
+                    </div>
+                    <div>
+                        <label for="verify-name" class="block text-sm font-medium text-navy mb-1">
+                            {{ __('auth.ui.name_label') }}
+                        </label>
+                        <input
+                            id="verify-name"
+                            name="name"
+                            type="text"
+                            value="{{ old('name') }}"
+                            class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand"
+                        >
+                    </div>
+                    @if (\App\Support\FeatureFlag::enabled('referrals'))
+                        <div>
+                            <label for="verify-referral" class="block text-sm font-medium text-navy mb-1">
+                                {{ __('engagement.referrals.code_input_label') }}
+                            </label>
+                            <input
+                                id="verify-referral"
+                                name="referral_code"
+                                type="text"
+                                maxlength="24"
+                                value="{{ old('referral_code', request('ref')) }}"
+                                placeholder="LVREF-XXXXXX"
+                                class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper font-mono uppercase text-navy focus:outline-none focus:ring-2 focus:ring-brand"
+                            >
+                        </div>
+                    @endif
+                    <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition cursor-pointer">
+                        {{ __('auth.ui.verify_otp') }}
+                    </button>
+                </form>
+
+                {{-- Resend OTP with 60s cooldown timer (GUEST-010) --}}
+                <form method="POST" action="{{ route('login.otp') }}" class="pt-1">
+                    @csrf
+                    <input type="hidden" name="phone" value="{{ session('otp_phone') }}">
+                    <button
+                        id="resend-otp-btn"
+                        type="submit"
+                        data-cooldown="{{ $cooldownRemaining }}"
+                        @disabled($cooldownRemaining > 0)
+                        class="w-full min-h-11 px-4 rounded-xl border border-border-warm bg-paper-alt text-xs font-semibold text-navy disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        @if ($cooldownRemaining > 0)
+                            {{ app()->getLocale() === 'bn' ? "পুনরায় OTP পাঠান ({$cooldownRemaining}s)" : "Resend OTP ({$cooldownRemaining}s)" }}
+                        @else
+                            {{ app()->getLocale() === 'bn' ? 'পুনরায় OTP পাঠান' : 'Resend OTP' }}
+                        @endif
+                    </button>
+                </form>
+                <script>
+                    (function () {
+                        const btn = document.getElementById('resend-otp-btn');
+                        if (!btn) return;
+                        let sec = parseInt(btn.dataset.cooldown || '0', 10);
+                        const isBn = document.documentElement.lang === 'bn';
+                        if (sec > 0) {
+                            const timer = setInterval(() => {
+                                sec -= 1;
+                                if (sec <= 0) {
+                                    clearInterval(timer);
+                                    btn.disabled = false;
+                                    btn.textContent = isBn ? 'পুনরায় OTP পাঠান' : 'Resend OTP';
+                                } else {
+                                    btn.textContent = isBn ? `পুনরায় OTP পাঠান (${sec}s)` : `Resend OTP (${sec}s)`;
+                                }
+                            }, 1000);
+                        }
+                    })();
+                </script>
+            @endif
 
             {{-- Optional Alternates: Google & Email + Password --}}
             <div class="pt-4 border-t border-border-warm space-y-3">
@@ -156,7 +202,12 @@
                             <input id="login-email" name="email" type="email" required value="{{ old('email') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
                         </div>
                         <div>
-                            <label for="login-password" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.password_label') }}</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="login-password" class="block text-sm font-medium text-navy">{{ __('auth.ui.password_label') }}</label>
+                                <a href="{{ route('password.request') }}" class="text-xs font-semibold text-brand hover:underline">
+                                    {{ app()->getLocale() === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?' }}
+                                </a>
+                            </div>
                             <input id="login-password" name="password" type="password" required class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
                         </div>
                         <button type="submit" class="w-full min-h-12 px-4 rounded-xl bg-navy text-white font-semibold transition cursor-pointer">

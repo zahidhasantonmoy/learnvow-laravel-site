@@ -133,9 +133,10 @@
                         <button
                             type="submit"
                             title="{{ __('catalog.book.numerals_toggle') }}"
+                            aria-label="{{ __('catalog.book.numerals_toggle') }}"
                             class="min-h-12 px-3 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition cursor-pointer"
                         >
-                            {{ $useBnDigits ? '123' : '১২৩' }}
+                            {{ $useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩' }}
                         </button>
                     </form>
 
@@ -169,8 +170,17 @@
                                 {{ __('author.studio_title') }}
                             </a>
                         @endif
+                        <a href="{{ route('library.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-brand-deep transition">
+                            {{ $locale === 'bn' ? 'আমার লাইব্রেরি' : 'My Library' }}
+                        </a>
                         <a href="{{ route('wallet.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-brand-deep transition">
                             {{ __('billing.account_balance_label') }}
+                        </a>
+                        <a href="{{ route('orders.index') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
+                            {{ $locale === 'bn' ? 'অর্ডার' : 'Orders' }}
+                        </a>
+                        <a href="{{ route('account.profile') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
+                            {{ $locale === 'bn' ? 'প্রোফাইল' : 'Profile' }}
                         </a>
                         <a href="{{ route('account.devices.index') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
                             {{ __('drm.devices.manage_link') }}
@@ -230,6 +240,10 @@
                 <a href="{{ url($localePrefix . '/books?filter=free') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.free_books') }}</a>
                 <a href="{{ route('author.apply') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
                 @auth
+                    <a href="{{ route('library.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-semibold text-brand-deep">{{ $locale === 'bn' ? 'আমার লাইব্রেরি' : 'My Library' }}</a>
+                    <a href="{{ route('orders.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'আমার অর্ডার' : 'My Orders' }}</a>
+                    <a href="{{ route('account.profile') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings' }}</a>
+                    <a href="{{ route('support.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'সাপোর্ট টিকেট' : 'Support Tickets' }}</a>
                     @if (\App\Support\FeatureFlag::enabled('wishlist_collections'))
                         <a href="{{ route('wishlist.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.wishlist.title') }}</a>
                         <a href="{{ route('collections.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.collections.title') }}</a>
@@ -300,6 +314,7 @@
                         <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.browse') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=free') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.free_books') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.premium') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/blog') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'ব্লগ ও গাইড' : 'Blog & Guides' }}</a></li>
                         <li><a href="{{ url('/sitemap.xml') }}" class="hover:text-brand underline-offset-4 hover:underline">XML Sitemap</a></li>
                     </ul>
                 </div>
@@ -307,9 +322,9 @@
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.for_authors') }}</h2>
                     <ul class="space-y-2 text-sm">
-                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
-                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
-                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
+                        <li><a href="{{ route('author.dashboard') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/royalty-policy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/publishing-guide') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
                     </ul>
                 </div>
 
@@ -317,6 +332,7 @@
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
                     <ul class="space-y-2 text-sm">
                         <li><a href="{{ url($localePrefix . '/help') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.help_faq_title') }}</a></li>
+                        <li><a href="{{ route('support.index') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'সাপোর্ট চ্যাট / টিকেট' : 'Support Chat & Tickets' }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/refund') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.refund_title') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/copyright') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.copyright_title') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/privacy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.privacy_title') }}</a></li>

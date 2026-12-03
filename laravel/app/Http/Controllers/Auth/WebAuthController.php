@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Exceptions\AccountBlockedException;
 use App\Exceptions\DeviceLimitExceededException;
+use App\Exceptions\OtpCooldownException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\EmailLoginRequest;
 use App\Http\Requests\Auth\RequestOtpRequest;
@@ -24,8 +25,12 @@ class WebAuthController extends Controller
         private readonly AuthService $auth,
     ) {}
 
-    public function showLogin(): View
+    public function showLogin(Request $request): View
     {
+        if ($request->boolean('change_phone')) {
+            $request->session()->forget(['otp_phone', 'otp_cooldown_until']);
+        }
+
         return view('auth.login');
     }
 
@@ -38,11 +43,19 @@ class WebAuthController extends Controller
             );
         } catch (AccountBlockedException $e) {
             return back()->withErrors(['phone' => $e->getMessage()])->withInput();
+        } catch (OtpCooldownException $e) {
+            $request->session()->put('otp_cooldown_until', now()->addSeconds($e->retryAfter)->timestamp);
+
+            return back()
+                ->withErrors(['phone' => $e->getMessage()])
+                ->withInput();
         }
+
+        $request->session()->put('otp_phone', $otp->phone);
+        $request->session()->put('otp_cooldown_until', now()->addSeconds(AuthService::OTP_RESEND_COOLDOWN_SECONDS)->timestamp);
 
         return redirect()
             ->route('login')
-            ->with('otp_phone', $otp->phone)
             ->with('status', __('auth.otp_sent'));
     }
 

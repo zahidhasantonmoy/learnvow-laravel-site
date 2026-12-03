@@ -11,6 +11,7 @@ use App\Models\OfflineDownload;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
 use App\Models\SubscriptionPlan;
@@ -117,6 +118,20 @@ class BillingService
             throw ValidationException::withMessages([
                 'book' => __('billing.errors.already_owned'),
             ]);
+        }
+
+        // Prevent duplicate pending/payment_submitted orders for the same buyer + book (READER-018).
+        $existingPendingOrder = Order::query()
+            ->where('user_id', $buyer->id)
+            ->where('type', 'book')
+            ->whereIn('status', ['pending', 'payment_submitted'])
+            ->whereHas('items', fn ($q) => $q->where('book_id', $book->id))
+            ->with(['items.book', 'payments'])
+            ->latest('id')
+            ->first();
+
+        if ($existingPendingOrder !== null && ($couponCode === null || trim($couponCode) === '')) {
+            return $existingPendingOrder;
         }
 
         $book->loadMissing('author');
@@ -477,6 +492,72 @@ class BillingService
     }
 
     /**
+     * Customer-facing TrxID correction (READER-006 / X76): voids any prior submitted manual payment
+     * on the same pending/payment_submitted order and records the corrected TrxID with an audit entry.
+     */
+    public function replaceManualPaymentTrx(
+        Order $order,
+        User $user,
+        string $provider,
+        string $trxId,
+        int $amountPoisha,
+        ?string $senderNumber = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): Payment {
+        if ($order->user_id !== $user->id) {
+            throw new AuthorizationException('You cannot modify another user’s order payment.');
+        }
+
+        if (! in_array($order->status, ['pending', 'payment_submitted'], true)) {
+            throw ValidationException::withMessages([
+                'order' => 'Only pending or payment-submitted orders can update their TrxID.',
+            ]);
+        }
+
+        $previousPayments = Payment::query()
+            ->where('order_id', $order->id)
+            ->where('method', 'manual')
+            ->whereIn('status', ['submitted', 'pending'])
+            ->get();
+
+        $oldTrxIds = [];
+        foreach ($previousPayments as $prev) {
+            $oldTrxIds[] = $prev->trx_id;
+            $prev->forceFill([
+                'status' => 'rejected',
+                'rejection_reason' => 'Superseded by customer TrxID correction',
+            ])->save();
+        }
+
+        $order->forceFill(['status' => 'pending'])->save();
+
+        $replacement = $this->submitManualPayment(
+            order: $order->fresh(),
+            user: $user,
+            provider: $provider,
+            trxId: $trxId,
+            amountPoisha: $amountPoisha,
+            senderNumber: $senderNumber,
+            ip: $ip,
+            userAgent: $userAgent,
+        );
+
+        AuditLog::query()->create([
+            'actor_id' => $user->id,
+            'action' => 'payment.trx_corrected',
+            'subject_type' => Payment::class,
+            'subject_id' => $replacement->id,
+            'before' => ['superseded_trx_ids' => $oldTrxIds],
+            'after' => ['order_id' => $order->id, 'new_trx_id' => $replacement->trx_id, 'amount_poisha' => $replacement->amount_poisha],
+            'ip_address' => $ip,
+            'user_agent' => $userAgent,
+        ]);
+
+        return $replacement;
+    }
+
+    /**
      * Admin/Super Admin approves a manual payment with mandatory verification note.
      * Writes to audit_logs and activates entitlement / gift code / wallet credit / subscription.
      */
@@ -744,6 +825,21 @@ class BillingService
             if ($lockedOrder->status !== 'paid') {
                 throw ValidationException::withMessages([
                     'order' => __('billing.errors.order_not_refundable'),
+                ]);
+            }
+
+            $refundWindowDays = (int) (PlatformSetting::query()
+                ->where('key', 'refund_window_days')
+                ->value('value') ?? config('learnvow.payments.refund_window_days', 7));
+
+            if (
+                $refundWindowDays > 0
+                && $lockedOrder->paid_at !== null
+                && $lockedOrder->paid_at->lt(now()->subDays($refundWindowDays))
+                && ! $admin->isSuperAdmin()
+            ) {
+                throw ValidationException::withMessages([
+                    'order' => "Refunds are only allowed within {$refundWindowDays} days of payment. Contact a Super Admin for an audited policy override.",
                 ]);
             }
 

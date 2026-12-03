@@ -7,6 +7,7 @@ use App\Models\Device;
 use App\Services\DeviceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class DeviceController extends Controller
 {
@@ -30,7 +31,7 @@ class DeviceController extends Controller
 
     public function destroy(Request $request, Device $device): JsonResponse
     {
-        $this->authorize('revoke', $device);
+        Gate::authorize('revoke', $device);
 
         $revoked = $this->devices->revoke($device, $request->user(), $request->ip(), $request->userAgent());
 

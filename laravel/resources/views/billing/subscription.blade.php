@@ -1,7 +1,7 @@
 @php
     $locale = app()->getLocale();
-    $priceLabel = \App\Support\BnNumeral::formatPrice((int) $plan->price_poisha);
-    $balanceLabel = \App\Support\BnNumeral::formatPrice((int) $balancePoisha);
+    $priceLabel = \App\Support\BnNumeral::formatMoney((int) $plan->price_poisha);
+    $balanceLabel = \App\Support\BnNumeral::formatMoney((int) $balancePoisha);
     $canUsePremium = auth()->user()->canUsePremium();
 @endphp
 
@@ -150,7 +150,7 @@
                 </div>
                 <div class="sm:col-span-2">
                     <button type="submit" class="min-h-12 px-6 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold text-sm cursor-pointer">
-                        {{ __('billing.subscription.renew_manual_btn') }} ({{ $priceLabel }})
+                        {{ __('billing.subscription.renew_manual_btn') }}
                     </button>
                 </div>
             </form>

@@ -87,6 +87,7 @@ class AssignedPrintOrderResource extends Resource
                     ->color(fn (string $state): string => match ($state) {
                         'received' => 'gray',
                         'printing' => 'warning',
+                        'ready' => 'primary',
                         'shipped' => 'info',
                         'delivered' => 'success',
                         default => 'gray',
@@ -100,6 +101,7 @@ class AssignedPrintOrderResource extends Resource
                     ->options([
                         'received' => 'Received',
                         'printing' => 'Printing',
+                        'ready' => 'Ready for Dispatch / Pickup',
                         'shipped' => 'Shipped',
                         'delivered' => 'Delivered',
                     ]),
@@ -123,6 +125,7 @@ class AssignedPrintOrderResource extends Resource
                             ->options([
                                 'received' => 'Received',
                                 'printing' => 'Printing',
+                                'ready' => 'Ready for Dispatch / Pickup',
                                 'shipped' => 'Shipped',
                                 'delivered' => 'Delivered',
                             ]),

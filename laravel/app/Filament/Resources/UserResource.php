@@ -179,6 +179,9 @@ class UserResource extends Resource
                     ->color('success')
                     ->visible(fn (User $record): bool => $record->isBlocked())
                     ->authorize(fn (User $record): bool => auth()->user()?->can('suspendOrBan', $record) ?? false)
+                    ->requiresConfirmation()
+                    ->modalHeading('Reactivate user account?')
+                    ->modalDescription('This will restore active login and access for this user.')
                     ->action(function (User $record): void {
                         $before = ['status' => $record->status];
                         $record->update(['status' => 'active']);

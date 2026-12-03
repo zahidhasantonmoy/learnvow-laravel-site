@@ -475,7 +475,8 @@ it('refunds orders with entitlement reversal & negative wallet ledger entry, gen
     expect(Artisan::call('billing:reconcile-manual-payments'))->toBe(0);
     expect(AuditLog::query()->where('action', 'billing.daily_reconciliation')->exists())->toBeTrue();
 
-    // 5. Filament payment & order admin queues accessible to Admin, forbidden to Reader
+    // 5. Filament payment & order admin queues accessible to Admin (2FA enrolled), forbidden to Reader
+    $admin->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
     $this->actingAs($admin, 'web')->get('/admin/payments')->assertOk();
     $this->actingAs($admin, 'web')->get('/admin/orders')->assertOk();
 });

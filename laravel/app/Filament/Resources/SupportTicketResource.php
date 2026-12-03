@@ -2,14 +2,19 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Resources\SupportTicketResource\Pages\CreateSupportTicket;
 use App\Filament\Resources\SupportTicketResource\Pages\ListSupportTickets;
+use App\Filament\Resources\SupportTicketResource\Pages\ViewSupportTicket;
 use App\Models\SupportTicket;
+use App\Models\User;
 use App\Services\AdminOperationsService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -35,9 +40,45 @@ class SupportTicketResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $open = SupportTicket::query()->where('status', 'open')->count();
+        $open = SupportTicket::query()->whereIn('status', ['open', 'escalated'])->count();
 
         return $open > 0 ? (string) $open : null;
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Select::make('user_id')
+                ->label('Reader Account (Optional)')
+                ->options(fn (): array => User::query()->orderBy('name')->limit(100)->pluck('name', 'id')->all())
+                ->searchable()
+                ->nullable(),
+            TextInput::make('requester_name')
+                ->label('Requester Name')
+                ->required()
+                ->maxLength(120),
+            TextInput::make('requester_email')
+                ->label('Requester Email / Phone')
+                ->maxLength(191),
+            TextInput::make('subject')
+                ->required()
+                ->maxLength(190),
+            Select::make('status')
+                ->options([
+                    'open' => 'Open',
+                    'replied' => 'Replied',
+                    'escalated' => 'Escalated',
+                    'resolved' => 'Resolved',
+                    'closed' => 'Closed',
+                ])
+                ->default('open')
+                ->required(),
+            Textarea::make('initial_message')
+                ->label('Initial Message')
+                ->rows(4)
+                ->maxLength(3000)
+                ->visibleOn('create'),
+        ]);
     }
 
     public static function table(Table $table): Table
@@ -57,10 +98,12 @@ class SupportTicketResource extends Resource
                     ->color(fn (string $state): string => match ($state) {
                         'open' => 'warning',
                         'replied' => 'info',
+                        'escalated' => 'danger',
                         'resolved' => 'success',
                         'closed' => 'gray',
                         default => 'gray',
                     }),
+                TextColumn::make('assignee.name')->label('Assigned To')->placeholder('—'),
                 TextColumn::make('lastReplier.name')->label('Last Replied By')->placeholder('—'),
                 TextColumn::make('last_replied_at')->dateTime()->placeholder('—'),
             ])
@@ -69,6 +112,7 @@ class SupportTicketResource extends Resource
                     ->options([
                         'open' => 'Open',
                         'replied' => 'Replied',
+                        'escalated' => 'Escalated',
                         'resolved' => 'Resolved',
                         'closed' => 'Closed',
                     ]),
@@ -119,6 +163,37 @@ class SupportTicketResource extends Resource
                             userAgent: request()->userAgent(),
                         );
                     }),
+                Action::make('escalate')
+                    ->label('Escalate to Admin')
+                    ->icon('heroicon-o-exclamation-triangle')
+                    ->color('danger')
+                    ->visible(fn (SupportTicket $record): bool => ! in_array($record->status, ['escalated', 'closed'], true))
+                    ->authorize(fn (SupportTicket $record): bool => auth()->user()?->can('reply', $record) ?? false)
+                    ->form([
+                        Select::make('assign_to')
+                            ->label('Assign Admin (Optional)')
+                            ->options(fn (): array => User::query()
+                                ->where('status', 'active')
+                                ->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))
+                                ->pluck('name', 'id')
+                                ->all())
+                            ->nullable(),
+                        Textarea::make('reason')
+                            ->label('Escalation Reason')
+                            ->required()
+                            ->rows(3)
+                            ->maxLength(1000),
+                    ])
+                    ->action(function (SupportTicket $record, array $data): void {
+                        app(AdminOperationsService::class)->escalateSupportTicket(
+                            ticket: $record,
+                            actor: auth()->user(),
+                            reason: (string) $data['reason'],
+                            assignToAdminId: ! empty($data['assign_to']) ? (int) $data['assign_to'] : null,
+                            ip: request()->ip(),
+                            userAgent: request()->userAgent(),
+                        );
+                    }),
             ]);
     }
 
@@ -129,6 +204,8 @@ class SupportTicketResource extends Resource
     {
         return [
             'index' => ListSupportTickets::route('/'),
+            'create' => CreateSupportTicket::route('/create'),
+            'view' => ViewSupportTicket::route('/{record}'),
         ];
     }
 }

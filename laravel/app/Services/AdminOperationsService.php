@@ -32,9 +32,13 @@ class AdminOperationsService
         'manual_fee_bps' => 'payments',
         'trial_days' => 'pricing',
         'grace_days' => 'pricing',
+        'refund_window_days' => 'payments',
         'min_payout_poisha' => 'payouts',
         'bkash_number' => 'payments',
         'nagad_number' => 'payments',
+        'default_currency' => 'international',
+        'supported_countries' => 'international',
+        'international_payments_enabled' => 'international',
     ];
 
     /**
@@ -60,12 +64,18 @@ class AdminOperationsService
                 ?? config('learnvow.money.trial_days', 7)),
             'grace_days' => (int) ($stored['grace_days']
                 ?? config('learnvow.money.grace_days', 3)),
+            'refund_window_days' => (int) ($stored['refund_window_days']
+                ?? config('learnvow.payments.refund_window_days', 7)),
             'min_payout_poisha' => (int) ($stored['min_payout_poisha']
                 ?? config('learnvow.money.min_payout_poisha', 50000)),
             'bkash_number' => (string) ($stored['bkash_number']
                 ?? config('learnvow.payments.manual_accounts.bkash.number', '01700-000000')),
             'nagad_number' => (string) ($stored['nagad_number']
                 ?? config('learnvow.payments.manual_accounts.nagad.number', '01700-000000')),
+            'default_currency' => (string) ($stored['default_currency']
+                ?? config('learnvow.money.currency', 'BDT')),
+            'supported_countries' => (string) ($stored['supported_countries'] ?? 'BD'),
+            'international_payments_enabled' => (int) ($stored['international_payments_enabled'] ?? 0),
         ];
     }
 
@@ -93,9 +103,13 @@ class AdminOperationsService
         $manualFeeBps = isset($input['manual_fee_bps']) ? (int) $input['manual_fee_bps'] : (int) $before['manual_fee_bps'];
         $trialDays = isset($input['trial_days']) ? (int) $input['trial_days'] : (int) $before['trial_days'];
         $graceDays = isset($input['grace_days']) ? (int) $input['grace_days'] : (int) $before['grace_days'];
+        $refundWindowDays = isset($input['refund_window_days']) ? (int) $input['refund_window_days'] : (int) $before['refund_window_days'];
         $minPayoutPoisha = isset($input['min_payout_poisha']) ? (int) $input['min_payout_poisha'] : (int) $before['min_payout_poisha'];
         $bkashNumber = isset($input['bkash_number']) ? trim((string) $input['bkash_number']) : (string) $before['bkash_number'];
         $nagadNumber = isset($input['nagad_number']) ? trim((string) $input['nagad_number']) : (string) $before['nagad_number'];
+        $defaultCurrency = isset($input['default_currency']) ? strtoupper(trim((string) $input['default_currency'])) : (string) $before['default_currency'];
+        $supportedCountries = isset($input['supported_countries']) ? strtoupper(trim((string) $input['supported_countries'])) : (string) $before['supported_countries'];
+        $intlEnabled = isset($input['international_payments_enabled']) ? ((int) (bool) $input['international_payments_enabled']) : (int) $before['international_payments_enabled'];
 
         $errors = [];
         if ($premiumPoisha < 100) {
@@ -113,11 +127,20 @@ class AdminOperationsService
         if ($graceDays < 0 || $graceDays > 30) {
             $errors['grace_days'] = 'Grace days must be between 0 and 30.';
         }
+        if ($refundWindowDays < 0 || $refundWindowDays > 90) {
+            $errors['refund_window_days'] = 'Refund window must be between 0 and 90 days.';
+        }
         if ($minPayoutPoisha < 1000) {
             $errors['min_payout_poisha'] = 'Minimum payout threshold must be at least 1000 poisha (৳10).';
         }
         if ($bkashNumber === '' || $nagadNumber === '') {
             $errors['bkash_number'] = 'Merchant payment numbers are required.';
+        }
+        if (! in_array($defaultCurrency, ['BDT', 'USD', 'GBP', 'EUR'], true)) {
+            $errors['default_currency'] = 'Supported default currencies: BDT, USD, GBP, EUR.';
+        }
+        if ($supportedCountries === '') {
+            $errors['supported_countries'] = 'At least one country code (e.g. BD) is required.';
         }
 
         if ($errors !== []) {
@@ -130,9 +153,13 @@ class AdminOperationsService
             'manual_fee_bps' => $manualFeeBps,
             'trial_days' => $trialDays,
             'grace_days' => $graceDays,
+            'refund_window_days' => $refundWindowDays,
             'min_payout_poisha' => $minPayoutPoisha,
             'bkash_number' => $bkashNumber,
             'nagad_number' => $nagadNumber,
+            'default_currency' => $defaultCurrency,
+            'supported_countries' => $supportedCountries,
+            'international_payments_enabled' => $intlEnabled,
         ];
 
         DB::transaction(function () use ($actor, $before, $after, $ip, $userAgent): void {
@@ -393,7 +420,7 @@ class AdminOperationsService
             ]);
         }
 
-        if (! in_array($status, ['open', 'replied', 'resolved', 'closed'], true)) {
+        if (! in_array($status, ['open', 'replied', 'escalated', 'resolved', 'closed'], true)) {
             throw ValidationException::withMessages([
                 'status' => 'Invalid ticket status.',
             ]);
@@ -440,6 +467,72 @@ class AdminOperationsService
             );
 
             return $message->fresh(['sender', 'ticket']);
+        });
+    }
+
+    /**
+     * Escalate a support ticket to an Admin/Super Admin with full audit trail (SUPPORT-003).
+     */
+    public function escalateSupportTicket(
+        SupportTicket $ticket,
+        User $actor,
+        string $reason,
+        ?int $assignToAdminId = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): SupportTicket {
+        if (Gate::forUser($actor)->denies('reply', $ticket)) {
+            throw new AuthorizationException('You are not authorized to escalate support tickets.');
+        }
+
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'An escalation reason is required.',
+            ]);
+        }
+
+        $assignee = $assignToAdminId !== null
+            ? User::query()->whereKey($assignToAdminId)->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))->first()
+            : User::query()->where('status', 'active')->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))->orderBy('id')->first();
+
+        return DB::transaction(function () use ($ticket, $actor, $cleanReason, $assignee, $ip, $userAgent): SupportTicket {
+            $locked = SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            $before = [
+                'status' => $locked->status,
+                'assigned_to' => $locked->assigned_to,
+            ];
+
+            SupportMessage::query()->create([
+                'support_ticket_id' => $locked->id,
+                'sender_id' => $actor->id,
+                'sender_role' => $actor->isSuperAdmin() ? 'super-admin' : ($actor->hasRole('admin') ? 'admin' : 'support'),
+                'body' => '[Escalated to Admin] '.$cleanReason,
+            ]);
+
+            $locked->forceFill([
+                'status' => 'escalated',
+                'assigned_to' => $assignee?->id ?? $locked->assigned_to,
+                'last_replied_by' => $actor->id,
+                'last_replied_at' => now(),
+            ])->save();
+
+            $this->recordAudit(
+                action: 'support.escalated',
+                subject: $locked,
+                actor: $actor,
+                before: $before,
+                after: [
+                    'status' => 'escalated',
+                    'assigned_to' => $locked->assigned_to,
+                    'reason' => $cleanReason,
+                ],
+                ip: $ip,
+                userAgent: $userAgent,
+            );
+
+            return $locked->fresh(['assignee', 'messages']);
         });
     }
 
@@ -534,7 +627,8 @@ class AdminOperationsService
             throw new AuthorizationException('You are not authorized to update this print order.');
         }
 
-        $allowed = $actor->hasAnyRole(['admin', 'super-admin'])
+        $isAdmin = $actor->hasAnyRole(['admin', 'super-admin']);
+        $allowed = $isAdmin
             ? array_merge(['pending'], PrintOrder::PIPELINE_STATUSES, ['cancelled'])
             : PrintOrder::PIPELINE_STATUSES;
 
@@ -542,6 +636,16 @@ class AdminOperationsService
             throw ValidationException::withMessages([
                 'status' => 'Invalid print order status transition.',
             ]);
+        }
+
+        // Enforce forward-only pipeline order for external Print Partners (PARTNER-007).
+        if (! $isAdmin) {
+            $nextAllowed = PrintOrder::PARTNER_ALLOWED_TRANSITIONS[$printOrder->status] ?? [];
+            if (! in_array($status, $nextAllowed, true)) {
+                throw ValidationException::withMessages([
+                    'status' => "Cannot transition print order directly from '{$printOrder->status}' to '{$status}'. Follow the forward pipeline order.",
+                ]);
+            }
         }
 
         $before = [

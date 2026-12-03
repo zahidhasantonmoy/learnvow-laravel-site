@@ -14,12 +14,52 @@
             </div>
         @endif
 
+        @php
+            $rawBkash = (string) ($author->bkash_number ?? '');
+            $maskedBkash = strlen($rawBkash) >= 6
+                ? substr($rawBkash, 0, 3).'•••••'.substr($rawBkash, -3)
+                : ($rawBkash !== '' ? '••••' : 'Not set');
+        @endphp
+
         <section class="rounded-3xl bg-brand-deep text-paper p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <p class="text-xs uppercase opacity-80">{{ __('author.payouts.available_label') }}</p>
-                <p class="font-serif text-4xl font-bold mt-1">{{ \App\Support\BnNumeral::formatPrice($availablePoisha) }}</p>
+                <p class="font-serif text-4xl font-bold mt-1">{{ \App\Support\BnNumeral::formatMoney($availablePoisha) }}</p>
                 <p class="text-xs opacity-85 mt-2">{{ __('author.payouts.min_notice') }}</p>
+                <p class="text-xs opacity-90 mt-2">
+                    bKash Payout Account: <strong class="font-mono">{{ $maskedBkash }}</strong>
+                    · <a href="{{ route('author.settings') }}" class="underline">Manage in Settings →</a>
+                </p>
             </div>
+        </section>
+
+        {{-- Inline bKash Update with Confirmation (AUTHOR-006) --}}
+        <section class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
+            <div>
+                <h2 class="font-serif text-xl font-bold text-brand-deep">Payout bKash Number</h2>
+                <p class="text-xs text-navy/75 mt-1">Current saved bKash number: <span class="font-mono font-semibold text-navy">{{ $maskedBkash }}</span>. Updating requires confirmation and is logged for security.</p>
+            </div>
+            <form method="POST" action="{{ route('author.settings.bkash') }}" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="bkash_number" class="block text-xs font-bold text-navy mb-1">New bKash Number <span class="text-red-600">*</span></label>
+                        <input id="bkash_number" type="tel" name="bkash_number" placeholder="017XXXXXXXX" required class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                    </div>
+                    <div>
+                        <label for="bkash_number_confirmation" class="block text-xs font-bold text-navy mb-1">Confirm bKash Number <span class="text-red-600">*</span></label>
+                        <input id="bkash_number_confirmation" type="tel" name="bkash_number_confirmation" placeholder="017XXXXXXXX" required class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-navy cursor-pointer">
+                    <input type="checkbox" name="confirm_bkash_change" value="1" required class="accent-brand">
+                    <span>I confirm that future monthly payouts should be sent to this bKash number.</span>
+                </label>
+                <button type="submit" class="min-h-11 px-5 rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-xs font-semibold cursor-pointer">
+                    Update bKash Number
+                </button>
+            </form>
         </section>
 
         <form method="POST" action="{{ route('author.payouts.request') }}" class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
@@ -49,7 +89,7 @@
                         <div class="rounded-2xl bg-surface border border-border-warm p-5 flex flex-wrap items-center justify-between gap-4">
                             <div class="space-y-1">
                                 <p class="font-bold text-navy">
-                                    {{ \App\Support\BnNumeral::formatPrice($payout->amount_poisha) }}
+                                    {{ \App\Support\BnNumeral::formatMoney($payout->amount_poisha) }}
                                     <span class="ml-2 px-2.5 py-0.5 rounded-full text-xs uppercase bg-paper-alt border border-border-warm">{{ $payout->status }}</span>
                                 </p>
                                 <p class="text-xs text-navy/75">

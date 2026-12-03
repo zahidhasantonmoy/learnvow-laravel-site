@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Faq;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class LegalAndSeoController extends Controller
@@ -25,6 +27,21 @@ class LegalAndSeoController extends Controller
     public function faq(): View
     {
         $isBn = app()->getLocale() === 'bn';
+
+        $dbFaqs = Schema::hasTable('faqs')
+            ? Faq::query()->published()->get()
+            : collect();
+
+        if ($dbFaqs->isNotEmpty()) {
+            $faqs = $dbFaqs->map(fn (Faq $row): array => [
+                'q' => $isBn ? $row->question_bn : $row->question_en,
+                'a' => $isBn ? $row->answer_bn : $row->answer_en,
+            ])->all();
+
+            return view('legal.faq', [
+                'faqs' => $faqs,
+            ]);
+        }
 
         $faqs = $isBn ? [
             [
@@ -81,6 +98,173 @@ class LegalAndSeoController extends Controller
         return view('legal.faq', [
             'faqs' => $faqs,
         ]);
+    }
+
+    public function royaltyPolicy(): View
+    {
+        $isBn = app()->getLocale() === 'bn';
+
+        return view('legal.show', [
+            'slug' => 'royalty-policy',
+            'document' => [
+                'title' => $isBn ? '৮০% লেখক রয়্যালটি নীতিমালা' : '80% Author Royalty Policy',
+                'meta' => $isBn
+                    ? 'LearnVow-তে প্রতিটি বই বিক্রির ৮০% নেট রয়্যালটি, সাবস্ক্রিপশন পুল ও মাসিক বিকাশ পেআউট নীতিমালা।'
+                    : 'LearnVow 80% net author royalty policy, LearnVow Premium reading-time pool, and monthly bKash payouts.',
+                'updated' => '2026-11-17',
+                'sections' => $isBn ? [
+                    [
+                        'heading' => 'প্রতিটি বই বিক্রিতে ৮০% নেট আয়',
+                        'body' => 'প্রতিটি একক বই বিক্রির পর পেমেন্ট প্রসেসিং ফি বাদ দিয়ে নিট আয়ের ৮০% সরাসরি লেখকের অ্যাকাউন্টে জমা হয়। প্রতিটি অর্ডারের রশিদ ও আয়ের খাতা Author Studio-তে স্বচ্ছভাবে দেখা যায়।',
+                    ],
+                    [
+                        'heading' => 'LearnVow Premium সাবস্ক্রিপশন লেখক পুল (অনুমোদিত ২০২৬-১১-১৭)',
+                        'body' => 'মাসিক LearnVow Premium (৳৯৯/মাস) নেট আয়ের ৮০% অংশগ্রহণকারী লেখকদের মধ্যে যোগ্য পড়ার সময়ের অনুপাতে ভাগ হয়। অন্তত ১০ মিনিট বা বইয়ের ১০% পড়লে তা যোগ্য বলে গণ্য হয়।',
+                    ],
+                    [
+                        'heading' => 'মাসিক বিকাশ পেআউট',
+                        'body' => 'উত্তোলনযোগ্য ব্যালেন্স কমপক্ষে ৳৫০০ হলে লেখক প্রতি মাসে নিজের বিকাশ নম্বরে পেআউট অনুরোধ করতে পারেন। সুপার অ্যাডমিন অনুমোদন করে TrxID রেফারেন্সসহ পরিশোধ করেন।',
+                    ],
+                ] : [
+                    [
+                        'heading' => '80% of Net Revenue Per Book Sale',
+                        'body' => 'Authors earn 80% of net revenue (sale price minus payment fees) on every direct book purchase. Every order stores gross, fee, share percentage, and net author share transparently.',
+                    ],
+                    [
+                        'heading' => 'LearnVow Premium Author Pool (Approved 2026-11-17)',
+                        'body' => '80% of monthly LearnVow Premium net subscription revenue is distributed to participating authors proportionally by qualifying reading time (at least 10 minutes or 10% of the book).',
+                    ],
+                    [
+                        'heading' => 'Monthly bKash Payout Cycle',
+                        'body' => 'Once your available royalty balance reaches ৳500, you can request a payout to your verified bKash number. Super Admin reviews and disburses monthly with downloadable PDF statements.',
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    public function publishingGuide(): View
+    {
+        $isBn = app()->getLocale() === 'bn';
+
+        return view('legal.show', [
+            'slug' => 'publishing-guide',
+            'document' => [
+                'title' => $isBn ? 'LearnVow-তে বই প্রকাশের গাইড' : 'Author Publishing Guide',
+                'meta' => $isBn
+                    ? 'LearnVow-তে লেখক আবেদন, মেটাডেটা, সরাসরি Cloudflare R2 আপলোড এবং বই প্রকাশের ধাপসমূহ।'
+                    : 'Step-by-step guide to applying as an author, uploading EPUB/audiobooks directly to R2, and publishing on LearnVow.',
+                'updated' => '2026-12-01',
+                'sections' => $isBn ? [
+                    [
+                        'heading' => 'ধাপ ১: লেখক অ্যাকাউন্ট অনুমোদন',
+                        'body' => 'আপনার সাধারণ পাঠক অ্যাকাউন্ট থেকেই /become-author পেজে গিয়ে কলম-নাম, বায়ো, বিকাশ নম্বর ও NID ডকুমেন্ট জমা দিন। অ্যাডমিন যাচাই করলেই Author Studio চালু হবে।',
+                    ],
+                    [
+                        'heading' => 'ধাপ ২: মেটাডেটা ও সরাসরি R2 আপলোড',
+                        'body' => 'Author Studio থেকে বইয়ের বাংলা ও ইংরেজি শিরোনাম, মূল্য, নমুনা অংশ ও প্রিন্ট অপশন সেভ করুন। পরের ধাপে EPUB, PDF, কভার ও অডিওবুক অধ্যায় সরাসরি Cloudflare R2-তে আপলোড করুন।',
+                    ],
+                    [
+                        'heading' => 'ধাপ ৩: রিভিউ ও প্রকাশ',
+                        'body' => 'রিভিউতে পাঠালে অ্যাডমিন ফাইল ও মেটাডেটা যাচাই করে প্রকাশ করেন। প্রকাশিত বইয়ের প্রথম অধ্যায়ের নমুনা সার্চ ইঞ্জিনে উন্মুক্ত থাকে এবং পুরো বই সুরক্ষিত রিডারে স্ট্রিম হয়।',
+                    ],
+                ] : [
+                    [
+                        'heading' => 'Step 1: Apply from Your Reader Account',
+                        'body' => 'Authors do not need a separate account. Apply at /become-author with your pen name, bio, bKash payout number, and government ID. Once approved by Admin, Author Studio unlocks on the same login.',
+                    ],
+                    [
+                        'heading' => 'Step 2: Metadata, Pricing & Direct-to-R2 Uploads',
+                        'body' => 'Create your book draft in Author Studio with Bengali & English titles, pricing, sample percentage, and optional print opt-ins, then upload your EPUB, PDF, cover, or audiobook MP3 chapters directly to Cloudflare R2.',
+                    ],
+                    [
+                        'heading' => 'Step 3: Review, Publish & Earn',
+                        'body' => 'Submit your draft for Admin review. Once published, readers can sample chapter 1 publicly and buy or stream the full book securely while you track 80% net royalties in real time.',
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    public function blogIndex(): View
+    {
+        return view('blog.index', [
+            'articles' => $this->blogArticles(app()->getLocale()),
+        ]);
+    }
+
+    public function blogShow(?string $locale = null, ?string $slug = null): View
+    {
+        $resolvedSlug = $slug ?? $locale ?? '';
+        $articles = $this->blogArticles(app()->getLocale());
+        $article = collect($articles)->firstWhere('slug', $resolvedSlug);
+        abort_if($article === null, 404);
+
+        return view('blog.show', [
+            'article' => $article,
+        ]);
+    }
+
+    /**
+     * @return list<array{slug: string, category: string, published_at: string, title: string, excerpt: string, paragraphs: list<string>}>
+     */
+    private function blogArticles(string $locale): array
+    {
+        if ($locale === 'bn') {
+            return [
+                [
+                    'slug' => 'how-learnvow-80-percent-royalty-works',
+                    'category' => 'লেখকদের জন্য',
+                    'published_at' => '2026-12-01',
+                    'title' => 'LearnVow-তে লেখকরা কীভাবে ৮০% নেট রয়্যালটি ও সাবস্ক্রিপশন পুল থেকে আয় করেন',
+                    'excerpt' => 'বইপ্রতি বিক্রি, LearnVow Premium পড়ার সময়ভিত্তিক পুল এবং মাসিক বিকাশ পেআউটের স্বচ্ছ হিসাব।',
+                    'paragraphs' => [
+                        'বাংলাদেশের লেখকদের জন্য ন্যায্য ও স্বচ্ছ রয়্যালটি নিশ্চিত করতে LearnVow প্রতিটি একক বই বিক্রিতে পেমেন্ট ফি বাদে নিট আয়ের ৮০% সরাসরি লেখককে দেয়।',
+                        'এছাড়া LearnVow Premium (৳৯৯/মাস) সাবস্ক্রিপশনের নেট আয়ের ৮০% একটি মাসিক লেখক পুলে জমা হয় এবং পাঠকদের যোগ্য পড়ার সময় (কমপক্ষে ১০ মিনিট বা বইয়ের ১০%) অনুযায়ী লেখকদের মধ্যে ভাগ করা হয়।',
+                        'ব্যালেন্স ৳৫০০ হলেই Author Studio থেকে বিকাশ পেআউট অনুরোধ করা যায় এবং প্রতিটি পেআউটের PDF স্টেটমেন্ট ডাউনলোড করা যায়।',
+                    ],
+                ],
+                [
+                    'slug' => 'bengali-ebook-reader-offline-guide',
+                    'category' => 'পাঠকদের জন্য',
+                    'published_at' => '2026-12-01',
+                    'title' => 'স্পষ্ট বাংলা ফন্টে ইবুক পড়া ও অফলাইন লাইব্রেরি ব্যবহারের গাইড',
+                    'excerpt' => 'কম ডেটায় দ্রুত লোডিং, Noto Serif Bengali রিডিং ফন্ট, বুকমার্ক, হাইলাইট ও বাংলা অভিধান।',
+                    'paragraphs' => [
+                        'LearnVow-এর রিডার বাংলাদেশের মোবাইল নেটওয়ার্ক ও কম ডেটা ব্যবহারের কথা মাথায় রেখে তৈরি। আমাদের বাংলা রিডিং ফন্ট (Noto Serif Bengali) সেলফ-হোস্টেড, তাই যেকোনো ফোনে স্পষ্ট দেখা যায়।',
+                        'বই পড়ার সময় যেকোনো শব্দে চাপ দিয়ে বাংলা ও ইংরেজি অর্থ দেখা যায়, ৪ রঙে হাইলাইট ও নোট রাখা যায় এবং সব ডিভাইসে পড়ার অগ্রগতি অটোমেটিক সিঙ্ক হয়।',
+                        'সব ফ্রি ও পাবলিক-ডোমেইন বই সম্পূর্ণ DRM-মুক্ত এবং অফলাইনে পড়ার জন্য ক্যাশ করে রাখা যায়।',
+                    ],
+                ],
+            ];
+        }
+
+        return [
+            [
+                'slug' => 'how-learnvow-80-percent-royalty-works',
+                'category' => 'For Authors',
+                'published_at' => '2026-12-01',
+                'title' => 'How LearnVow Pays Bangladeshi Authors 80% Net Revenue & Subscription Pool Shares',
+                'excerpt' => 'A transparent breakdown of per-book royalties, the reading-time Premium pool, and monthly bKash payouts.',
+                'paragraphs' => [
+                    'LearnVow is built so Bangladeshi authors keep 80% of net revenue (price minus payment fees) on every direct book purchase, with every ledger row visible in Author Studio.',
+                    'Under the LearnVow Premium Author Pool rule (approved 2026-11-17), 80% of monthly net subscription revenue is shared proportionally by qualifying reading time (at least 10 minutes or 10% of a book).',
+                    'Once an author’s available balance reaches ৳500, they can request a monthly bKash payout and download PDF statements for their records.',
+                ],
+            ],
+            [
+                'slug' => 'bengali-ebook-reader-offline-guide',
+                'category' => 'For Readers',
+                'published_at' => '2026-12-01',
+                'title' => 'Reading Bengali Ebooks Smoothly on Mobile: Fonts, Highlights & Offline Mode',
+                'excerpt' => 'How LearnVow delivers crisp self-hosted Bengali typography, word-tap dictionary lookups, and PWA offline reading.',
+                'paragraphs' => [
+                    'LearnVow bundles self-hosted Noto Serif Bengali and Hind Siliguri fonts so Bengali typography stays sharp even on low-bandwidth mobile connections.',
+                    'Readers can customize paper, sepia, night, and white themes, adjust line-height and font sizes, highlight in four colors, and sync progress seamlessly across up to 3 devices.',
+                    'All free and public-domain classics on LearnVow are DRM-free by design and available without watermarks.',
+                ],
+            ],
+        ];
     }
 
     public function llmsTxt(): Response

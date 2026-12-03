@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AccountDeviceController;
+use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\AdminFinanceExportController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
 use App\Http\Controllers\AuthorStudioWebController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\ReaderWebController;
 use App\Http\Controllers\ReadingCircleWebController;
 use App\Http\Controllers\ReadingInsightsWebController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SupportWebController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])
@@ -37,6 +40,28 @@ Route::post('/locale/numerals', [LocaleController::class, 'toggleNumerals'])
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [WebAuthController::class, 'showLogin'])
         ->name('login');
+
+    Route::get('/{locale}/login', [WebAuthController::class, 'showLogin'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('login.localized');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])
+        ->name('password.request');
+
+    Route::get('/{locale}/forgot-password', [PasswordResetController::class, 'showForgotForm'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('password.request.localized');
+
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:auth')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])
+        ->middleware('throttle:auth')
+        ->name('password.update');
 
     Route::post('/login/otp', [WebAuthController::class, 'requestOtp'])
         ->middleware('throttle:otp')
@@ -60,6 +85,50 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware(['auth', 'account.active'])->group(function (): void {
+    Route::get('/library', [LibraryEngagementWebController::class, 'library'])
+        ->name('library.index');
+
+    Route::get('/my-library', [LibraryEngagementWebController::class, 'library'])
+        ->name('library.my');
+
+    Route::get('/{locale}/my-library', [LibraryEngagementWebController::class, 'library'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('library.my.localized');
+
+    Route::get('/support', [SupportWebController::class, 'index'])
+        ->name('support.index');
+
+    Route::get('/support-chat', [SupportWebController::class, 'index'])
+        ->name('support.chat');
+
+    Route::get('/support-tickets', [SupportWebController::class, 'index'])
+        ->name('support.tickets');
+
+    Route::get('/{locale}/support', [SupportWebController::class, 'index'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('support.index.localized');
+
+    Route::get('/{locale}/support-chat', [SupportWebController::class, 'index'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('support.chat.localized');
+
+    Route::post('/support', [SupportWebController::class, 'store'])
+        ->middleware('throttle:auth')
+        ->name('support.store');
+
+    Route::post('/support/{ticket}/reply', [SupportWebController::class, 'reply'])
+        ->middleware('throttle:auth')
+        ->name('support.reply');
+
+    Route::get('/account/profile', [AccountProfileController::class, 'show'])
+        ->name('account.profile');
+
+    Route::put('/account/profile', [AccountProfileController::class, 'update'])
+        ->name('account.profile.update');
+
+    Route::delete('/account/profile', [AccountProfileController::class, 'destroy'])
+        ->name('account.profile.destroy');
+
     Route::post('/logout', [WebAuthController::class, 'logout'])
         ->name('logout');
 
@@ -84,8 +153,15 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->middleware('throttle:payments')
         ->name('checkout.book.store');
 
+    Route::get('/orders', [BillingWebController::class, 'listOrders'])
+        ->name('orders.index');
+
     Route::get('/orders/{order}', [BillingWebController::class, 'showOrder'])
         ->name('orders.show');
+
+    Route::post('/orders/{order}/fix-trx', [BillingWebController::class, 'fixTrx'])
+        ->middleware('throttle:payments')
+        ->name('orders.fix_trx');
 
     Route::get('/orders/{order}/invoice', [BillingWebController::class, 'downloadInvoice'])
         ->name('orders.invoice');
@@ -210,6 +286,9 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
             Route::get('/dashboard', [AuthorStudioWebController::class, 'dashboard'])
                 ->name('author.dashboard');
 
+            Route::get('/books', [AuthorStudioWebController::class, 'books'])
+                ->name('author.books.index');
+
             Route::get('/books/create', [AuthorStudioWebController::class, 'createBook'])
                 ->name('author.books.create');
 
@@ -225,8 +304,17 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
             Route::post('/books/{book}/submit', [AuthorStudioWebController::class, 'submitBook'])
                 ->name('author.books.submit');
 
+            Route::get('/analytics', [AuthorStudioWebController::class, 'analytics'])
+                ->name('author.analytics');
+
+            Route::get('/reviews', [AuthorStudioWebController::class, 'reviews'])
+                ->name('author.reviews');
+
             Route::get('/earnings', [AuthorStudioWebController::class, 'earnings'])
                 ->name('author.earnings');
+
+            Route::get('/pool', [AuthorStudioWebController::class, 'pool'])
+                ->name('author.pool');
 
             Route::get('/payouts', [AuthorStudioWebController::class, 'payouts'])
                 ->name('author.payouts');
@@ -246,9 +334,47 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
             Route::post('/promotions/{promotion}/cancel', [AuthorStudioWebController::class, 'cancelPromotion'])
                 ->name('author.promotions.cancel');
+
+            Route::get('/audio', [AuthorStudioWebController::class, 'audio'])
+                ->name('author.audio');
+
+            Route::get('/print-copies', [AuthorStudioWebController::class, 'printCopies'])
+                ->name('author.print_copies');
+
+            Route::get('/settings', [AuthorStudioWebController::class, 'settings'])
+                ->name('author.settings');
+
+            Route::put('/settings', [AuthorStudioWebController::class, 'updateSettings'])
+                ->name('author.settings.update');
+
+            Route::put('/settings/bkash', [AuthorStudioWebController::class, 'updateBkash'])
+                ->middleware('throttle:payments')
+                ->name('author.settings.bkash');
+
+            Route::get('/tax-kyc', [AuthorStudioWebController::class, 'taxKyc'])
+                ->name('author.tax_kyc');
         });
 
-    // Super Admin ONLY finance Excel exports (enforced via Gate::authorize('finance.export'))
+    // Support / Admin alias routes
+    Route::get('/admin/support-escalations', function (\Illuminate\Http\Request $request) {
+        abort_unless($request->user()?->can('viewAny', \App\Models\SupportTicket::class), 403);
+
+        return redirect('/admin/escalations');
+    })->name('admin.support_escalations.alias');
+
+    Route::get('/admin/support-faqs', function (\Illuminate\Http\Request $request) {
+        abort_unless($request->user()?->can('viewAny', \App\Models\Faq::class), 403);
+
+        return redirect('/admin/faqs');
+    })->name('admin.support_faqs.alias');
+
+    // Super Admin ONLY finance Excel exports & alias routes (enforced via Gate::authorize('settings.manage'))
+    Route::get('/admin/subscription-pool', function (\Illuminate\Http\Request $request) {
+        abort_unless($request->user()?->can('settings.manage'), 403);
+
+        return redirect('/admin/pool');
+    })->name('admin.subscription_pool.alias');
+
     Route::prefix('admin/exports')
         ->middleware('throttle:payments')
         ->group(function (): void {
@@ -259,6 +385,17 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
                 ->name('admin.exports.payouts');
         });
 });
+
+// Localized Author Studio redirects (e.g. /bn/author/dashboard -> /author/dashboard while setting locale)
+Route::get('/{locale}/author/{any?}', function (\Illuminate\Http\Request $request, string $locale, ?string $any = null) {
+    $request->session()->put('locale', $locale);
+    if ($request->user() !== null && $request->user()->locale !== $locale) {
+        $request->user()->forceFill(['locale' => $locale])->save();
+    }
+    $target = '/author'.($any ? '/'.$any : '/dashboard');
+
+    return redirect($target)->withCookie(cookie('learnvow_locale', $locale, 60 * 24 * 365));
+})->whereIn('locale', ['en', 'bn'])->where('any', '.*');
 
 // Direct DRM-free EPUB download for free / public-domain books (no watermark, clearly labeled)
 Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])
@@ -289,7 +426,12 @@ Route::middleware('public.cache:60')->group(function (): void {
     Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
     Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq');
+    Route::redirect('/faq', '/help', 301)->name('faq.redirect');
     Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show');
+    Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy');
+    Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide');
+    Route::get('/blog', [LegalAndSeoController::class, 'blogIndex'])->name('blog.index');
+    Route::get('/blog/{slug}', [LegalAndSeoController::class, 'blogShow'])->name('blog.show');
     Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
         ->middleware('feature:wishlist_collections')
         ->name('series.show');
@@ -311,6 +453,10 @@ Route::middleware('public.cache:60')->group(function (): void {
             Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
             Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq.localized');
             Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show.localized');
+            Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy.localized');
+            Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide.localized');
+            Route::get('/blog', [LegalAndSeoController::class, 'blogIndex'])->name('blog.index.localized');
+            Route::get('/blog/{slug}', [LegalAndSeoController::class, 'blogShow'])->name('blog.show.localized');
             Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
                 ->middleware('feature:wishlist_collections')
                 ->name('series.show.localized');

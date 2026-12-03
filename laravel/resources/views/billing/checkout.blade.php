@@ -1,7 +1,7 @@
 @php
     $locale = app()->getLocale();
-    $priceLabel = \App\Support\BnNumeral::formatPrice((int) $book->price_bdt);
-    $balanceLabel = \App\Support\BnNumeral::formatPrice((int) $balancePoisha);
+    $priceLabel = \App\Support\BnNumeral::formatBookPrice((int) $book->price_bdt, (bool) $book->is_free);
+    $balanceLabel = \App\Support\BnNumeral::formatMoney((int) $balancePoisha);
     $hasEnoughBalance = $balancePoisha >= (int) $book->price_bdt;
     $pageTitle = ($isGift ? __('billing.checkout.gift_title') : __('billing.checkout.title')).' — '.$book->title.' | '.__('learnvow.brand');
 @endphp

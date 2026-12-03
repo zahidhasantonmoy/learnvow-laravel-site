@@ -1,0 +1,69 @@
+@extends('layouts.app', ['title' => 'Account Profile & Privacy | '.__('learnvow.brand'), 'noIndex' => true])
+
+@section('content')
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="font-serif text-3xl font-bold text-brand-deep">Profile &amp; Privacy</h1>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('library.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">My Library</a>
+                <a href="{{ route('orders.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">My Orders</a>
+                <a href="{{ route('support.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">Support</a>
+            </div>
+        </div>
+
+        @if ($errors->any())
+            <div role="alert" class="rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-900 space-y-1">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('account.profile.update') }}" class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
+            @csrf
+            @method('PUT')
+            <h2 class="font-serif text-xl font-bold text-brand-deep">Edit Profile &amp; Preferences</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="profile-name" class="block text-xs font-bold text-navy mb-1">Full Name</label>
+                    <input id="profile-name" type="text" name="name" value="{{ old('name', $user->name) }}" required class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                </div>
+                <div>
+                    <label for="profile-locale" class="block text-xs font-bold text-navy mb-1">Language</label>
+                    <select id="profile-locale" name="locale" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                        <option value="en" @selected(old('locale', $user->locale) === 'en')>English</option>
+                        <option value="bn" @selected(old('locale', $user->locale) === 'bn')>বাংলা</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-navy mb-1">Email (Read-only)</label>
+                    <input type="text" value="{{ $user->email ?: '—' }}" disabled class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper-alt text-sm text-navy/60">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-navy mb-1">Phone (Read-only)</label>
+                    <input type="text" value="{{ $user->phone ?: '—' }}" disabled class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper-alt text-sm text-navy/60">
+                </div>
+            </div>
+            <button type="submit" class="min-h-12 px-6 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">
+                Save Profile
+            </button>
+        </form>
+
+        <section class="rounded-2xl bg-red-50/60 border border-red-200 p-6 space-y-4">
+            <div>
+                <h2 class="font-serif text-xl font-bold text-red-900">Delete Account</h2>
+                <p class="text-xs sm:text-sm text-red-800/90 mt-1">
+                    Permanently deactivates your account, revokes all active devices/sessions, and anonymizes your personal identifiers. Type <strong>DELETE</strong> below to confirm.
+                </p>
+            </div>
+            <form method="POST" action="{{ route('account.profile.destroy') }}" class="flex flex-wrap items-center gap-3">
+                @csrf
+                @method('DELETE')
+                <input type="text" name="confirm_delete" required placeholder="Type DELETE" class="min-h-11 px-3.5 rounded-xl border border-red-300 bg-white text-sm font-mono">
+                <button type="submit" class="min-h-11 px-5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold cursor-pointer">
+                    Delete My Account
+                </button>
+            </form>
+        </section>
+    </div>
+@endsection

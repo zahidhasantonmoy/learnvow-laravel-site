@@ -44,6 +44,42 @@
     </section>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 py-10">
+        {{-- Continue Reading Rail (Authenticated Readers — READER-008) --}}
+        @if (isset($continueReading) && $continueReading->isNotEmpty())
+            <section aria-labelledby="rail-continue-reading">
+                <div class="flex items-end justify-between gap-4 mb-5">
+                    <div>
+                        <h2 id="rail-continue-reading" class="font-serif text-2xl font-bold text-brand-deep">
+                            {{ $locale === 'bn' ? 'পড়া চালিয়ে যান' : 'Continue Reading' }}
+                        </h2>
+                        <p class="text-sm text-navy/75 mt-1">
+                            {{ $locale === 'bn' ? 'যেখান থেকে শেষ করেছিলেন ঠিক সেখান থেকেই শুরু করুন।' : 'Pick up right where you left off across devices.' }}
+                        </p>
+                    </div>
+                    <a href="{{ route('library.index') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                        {{ $locale === 'bn' ? 'আমার লাইব্রেরি →' : 'My Library →' }}
+                    </a>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    @foreach ($continueReading as $prog)
+                        @if ($prog->book)
+                            <article class="rounded-2xl bg-surface border border-border-warm p-4 flex items-center justify-between gap-4 shadow-sm">
+                                <div class="min-w-0">
+                                    <h3 class="font-serif font-bold text-navy truncate" title="{{ $prog->book->title }}">{{ $prog->book->title }}</h3>
+                                    <p class="text-xs text-navy/70 mt-0.5">
+                                        {{ round((float) $prog->progress_percent) }}% · Ch. {{ $prog->chapter_number ?: 1 }}
+                                    </p>
+                                </div>
+                                <a href="{{ route('reader.show', $prog->book->slug) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-brand hover:bg-brand-deep text-white text-xs font-semibold shrink-0">
+                                    {{ $locale === 'bn' ? 'পড়ুন →' : 'Resume →' }}
+                                </a>
+                            </article>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         {{-- For You v1 Rail (Authenticated Readers, Rules-Based — No ML) --}}
         @if (\App\Support\FeatureFlag::enabled('reading_insights') && isset($forYou) && $forYou->isNotEmpty())
             <section aria-labelledby="rail-for-you">

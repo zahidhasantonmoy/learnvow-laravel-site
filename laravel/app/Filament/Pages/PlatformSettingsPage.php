@@ -35,11 +35,19 @@ class PlatformSettingsPage extends Page
 
     public int $grace_days = 3;
 
+    public int $refund_window_days = 7;
+
     public int $min_payout_poisha = 50000;
 
     public string $bkash_number = '';
 
     public string $nagad_number = '';
+
+    public string $default_currency = 'BDT';
+
+    public string $supported_countries = 'BD';
+
+    public bool $international_payments_enabled = false;
 
     public static function canAccess(): bool
     {
@@ -59,9 +67,13 @@ class PlatformSettingsPage extends Page
         $this->manual_fee_bps = (int) $settings['manual_fee_bps'];
         $this->trial_days = (int) $settings['trial_days'];
         $this->grace_days = (int) $settings['grace_days'];
+        $this->refund_window_days = (int) $settings['refund_window_days'];
         $this->min_payout_poisha = (int) $settings['min_payout_poisha'];
         $this->bkash_number = (string) $settings['bkash_number'];
         $this->nagad_number = (string) $settings['nagad_number'];
+        $this->default_currency = (string) $settings['default_currency'];
+        $this->supported_countries = (string) $settings['supported_countries'];
+        $this->international_payments_enabled = (bool) $settings['international_payments_enabled'];
     }
 
     public function save(): void
@@ -76,9 +88,13 @@ class PlatformSettingsPage extends Page
                 'manual_fee_bps' => $this->manual_fee_bps,
                 'trial_days' => $this->trial_days,
                 'grace_days' => $this->grace_days,
+                'refund_window_days' => $this->refund_window_days,
                 'min_payout_poisha' => $this->min_payout_poisha,
                 'bkash_number' => $this->bkash_number,
                 'nagad_number' => $this->nagad_number,
+                'default_currency' => $this->default_currency,
+                'supported_countries' => $this->supported_countries,
+                'international_payments_enabled' => $this->international_payments_enabled ? 1 : 0,
             ],
             ip: request()->ip(),
             userAgent: request()->userAgent(),

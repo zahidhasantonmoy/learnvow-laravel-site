@@ -7,6 +7,7 @@ use App\Models\GiftCode;
 use App\Models\Order;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
+use App\Models\UserBook;
 use App\Models\WalletTransaction;
 use App\Services\BillingService;
 use App\Services\InvoiceService;
@@ -23,7 +24,7 @@ class BillingWebController extends Controller
         private readonly InvoiceService $invoices,
     ) {}
 
-    public function showBookCheckout(Request $request, string $slug): View
+    public function showBookCheckout(Request $request, string $slug): View|RedirectResponse
     {
         $book = Book::query()
             ->where('slug', $slug)
@@ -36,6 +37,22 @@ class BillingWebController extends Controller
         $user = $request->user();
         $isGift = $request->query('mode') === 'gift';
 
+        // Block already-owned non-gift checkout at GET time with friendly redirect (READER-010).
+        if (! $isGift) {
+            $alreadyOwned = UserBook::query()
+                ->where('user_id', $user->id)
+                ->where('book_id', $book->id)
+                ->whereIn('source', ['owned', 'purchase', 'gift', 'admin_grant'])
+                ->active()
+                ->exists();
+
+            if ($alreadyOwned) {
+                return redirect()
+                    ->route('library.index')
+                    ->with('status', 'This book is already in your library.');
+            }
+        }
+
         return view('billing.checkout', [
             'book' => $book,
             'isGift' => $isGift,
@@ -43,6 +60,50 @@ class BillingWebController extends Controller
             'manualAccounts' => config('learnvow.payments.manual_accounts', []),
             'noIndex' => true,
         ]);
+    }
+
+    public function listOrders(Request $request): View
+    {
+        $orders = Order::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['items.book', 'payments'])
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        return view('billing.orders', [
+            'orders' => $orders,
+            'noIndex' => true,
+        ]);
+    }
+
+    public function fixTrx(Request $request, Order $order): RedirectResponse
+    {
+        Gate::authorize('view', $order);
+
+        $validated = $request->validate([
+            'provider' => ['required', 'in:bkash,nagad'],
+            'trx_id' => ['required', 'string', 'max:100'],
+            'amount_bdt' => ['required', 'numeric', 'min:1'],
+            'sender_number' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $amountPoisha = (int) round(((float) $validated['amount_bdt']) * 100);
+
+        $this->billing->replaceManualPaymentTrx(
+            order: $order,
+            user: $request->user(),
+            provider: (string) $validated['provider'],
+            trxId: (string) $validated['trx_id'],
+            amountPoisha: $amountPoisha,
+            senderNumber: $validated['sender_number'] ?? null,
+            ip: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
+        return redirect()
+            ->route('orders.show', $order)
+            ->with('status', 'Corrected TrxID submitted. Previous submission was superseded.');
     }
 
     public function processBookCheckout(Request $request, string $slug): RedirectResponse

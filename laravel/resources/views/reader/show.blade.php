@@ -12,7 +12,7 @@
         'canSaveVocabulary' => auth()->check() && \App\Support\FeatureFlag::enabled('reading_insights'),
         'ttsEnabled' => \App\Support\FeatureFlag::enabled('tts_audiobook'),
         'canDownloadOffline' => $tocData['can_download_offline'],
-        'totalPages' => $book->page_count ?: (count($tocData['chapters']) * 25),
+        'totalPages' => $estimatedTotalPages ?? ($book->page_count ?: max(1, count($tocData['chapters']))),
         'initialChapterNumber' => $initialChapterNumber,
         'initialCfi' => $initialCfi,
         'initialReadingSeconds' => $notebook['progress']?->reading_seconds ?? 0,
@@ -93,7 +93,15 @@
             @endif
 
             {{-- epub.js Rendition Container --}}
-            <div id="epub-viewer" class="w-full min-h-[60vh] rounded-2xl border border-border-warm/60 overflow-hidden"></div>
+            <div id="epub-viewer" class="w-full min-h-[60vh] rounded-2xl border border-border-warm/60 overflow-hidden">
+                <div id="reader-loading-skeleton" class="p-8 space-y-4 animate-pulse" aria-live="polite">
+                    <div class="h-6 w-2/5 rounded bg-border-warm/60"></div>
+                    <div class="h-4 w-full rounded bg-border-warm/40"></div>
+                    <div class="h-4 w-11/12 rounded bg-border-warm/40"></div>
+                    <div class="h-4 w-4/5 rounded bg-border-warm/40"></div>
+                    <p class="text-xs text-navy/60 pt-2">{{ $locale === 'bn' ? 'অধ্যায় লোড হচ্ছে…' : 'Loading chapter…' }}</p>
+                </div>
+            </div>
 
             {{-- Accessible Fallback Chapter Surface --}}
             <article id="chapter-fallback" class="hidden font-serif leading-8 space-y-4 py-4"></article>

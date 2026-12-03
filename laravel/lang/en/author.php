@@ -6,17 +6,28 @@ return [
 
     'nav' => [
         'dashboard' => 'Dashboard',
+        'my_books' => 'My Books',
         'publish_book' => 'Publish Book',
-        'earnings' => 'Earnings & Pool',
+        'analytics' => 'Analytics',
+        'reviews' => 'Reviews',
+        'earnings' => 'Earnings',
+        'pool' => 'Sub Pool',
         'payouts' => 'Payouts',
         'promotions' => 'Promotions',
+        'audio' => 'Audio',
+        'print_copies' => 'Print Copies',
+        'settings' => 'Settings',
+        'tax_kyc' => 'Tax & KYC',
     ],
 
     'dashboard' => [
         'sales_today' => 'Sales Today',
         'sales_month' => 'Sales This Month',
+        'sales_count' => ':count sales',
         'available_balance' => 'Available to Withdraw',
         'reading_share' => 'Monthly Pool Share',
+        'minutes_est' => ':mins min · est. :amount',
+        'chapters_count' => ':count chapters',
         'my_books' => 'My Books & Statuses',
         'no_books' => 'You have not created any books yet.',
         'new_book_btn' => 'Publish New Book',
@@ -107,9 +118,12 @@ return [
         'payout_requested' => 'Payout request submitted! Super Admin will review and disburse via bKash.',
         'promotion_created' => 'Promotion scheduled successfully.',
         'promotion_cancelled' => 'Promotion cancelled.',
+        'settings_updated' => 'Author profile and payout settings saved.',
+        'bkash_updated' => 'Your bKash payout number has been updated and recorded in audit logs.',
     ],
 
     'errors' => [
+        'paid_book_price_required' => 'Paid books must have a price greater than ৳0. Enter a price above ৳0 or mark the book as Free.',
         'approved_author_required' => 'Author Studio is restricted to approved Author accounts.',
         'not_book_owner' => 'You can only view or manage your own books and earnings.',
         'invalid_asset_type' => 'Unsupported upload type. Allowed: epub, pdf, cover, audio.',

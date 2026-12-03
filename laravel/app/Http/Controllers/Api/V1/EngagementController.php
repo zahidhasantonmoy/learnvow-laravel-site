@@ -219,6 +219,7 @@ class EngagementController extends Controller
             'word' => ['required', 'string', 'max:120'],
             'book_slug' => ['nullable', 'string', 'exists:books,slug'],
             'context_sentence' => ['nullable', 'string', 'max:500'],
+            'meaning' => ['nullable', 'string', 'max:500'],
             'meaning_bn' => ['nullable', 'string', 'max:500'],
             'meaning_en' => ['nullable', 'string', 'max:500'],
             'pronunciation' => ['nullable', 'string', 'max:191'],
@@ -233,7 +234,7 @@ class EngagementController extends Controller
             word: (string) $validated['word'],
             book: $book,
             contextSentence: $validated['context_sentence'] ?? null,
-            meaningBn: $validated['meaning_bn'] ?? null,
+            meaningBn: $validated['meaning_bn'] ?? $validated['meaning'] ?? null,
             meaningEn: $validated['meaning_en'] ?? null,
             pronunciation: $validated['pronunciation'] ?? null,
         );
@@ -397,7 +398,22 @@ class EngagementController extends Controller
             userAgent: $request->userAgent(),
         );
 
-        return response()->json(['data' => $circle], 201);
+        return response()->json([
+            'data' => [
+                'id' => $circle->id,
+                'name' => $circle->name,
+                'slug' => $circle->slug,
+                'description' => $circle->description,
+                'book_id' => $circle->book_id,
+                'is_public' => (bool) $circle->is_public,
+                'status' => $circle->status,
+                'owner' => [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                ],
+                'created_at' => $circle->created_at?->toIso8601String(),
+            ],
+        ], 201);
     }
 
     public function joinClub(Request $request, string $slug): JsonResponse
@@ -431,7 +447,20 @@ class EngagementController extends Controller
             parentId: isset($validated['parent_id']) ? (int) $validated['parent_id'] : null,
         );
 
-        return response()->json(['data' => $post], 201);
+        return response()->json([
+            'data' => [
+                'id' => $post->id,
+                'reading_circle_id' => $post->reading_circle_id,
+                'parent_id' => $post->parent_id,
+                'body' => $post->body,
+                'status' => $post->status,
+                'user' => [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                ],
+                'created_at' => $post->created_at?->toIso8601String(),
+            ],
+        ], 201);
     }
 
     public function moderateClubPost(Request $request, string $slug, ReadingCirclePost $post): JsonResponse

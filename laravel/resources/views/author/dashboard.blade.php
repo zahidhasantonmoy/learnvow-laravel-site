@@ -23,24 +23,24 @@
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="rounded-2xl bg-surface border border-border-warm p-5">
                 <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.dashboard.sales_today') }}</p>
-                <p class="font-serif text-2xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::formatPrice($data['sales_today']['net_poisha']) }}</p>
-                <p class="text-xs text-navy/70 mt-1">{{ \App\Support\BnNumeral::convert($data['sales_today']['count']) }} sales</p>
+                <p class="font-serif text-2xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::formatMoney($data['sales_today']['net_poisha']) }}</p>
+                <p class="text-xs text-navy/70 mt-1">{{ __('author.dashboard.sales_count', ['count' => \App\Support\BnNumeral::convert($data['sales_today']['count'])]) }}</p>
             </div>
             <div class="rounded-2xl bg-surface border border-border-warm p-5">
                 <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.dashboard.sales_month') }}</p>
-                <p class="font-serif text-2xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::formatPrice($data['sales_month']['net_poisha']) }}</p>
-                <p class="text-xs text-navy/70 mt-1">{{ \App\Support\BnNumeral::convert($data['sales_month']['count']) }} sales</p>
+                <p class="font-serif text-2xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::formatMoney($data['sales_month']['net_poisha']) }}</p>
+                <p class="text-xs text-navy/70 mt-1">{{ __('author.dashboard.sales_count', ['count' => \App\Support\BnNumeral::convert($data['sales_month']['count'])]) }}</p>
             </div>
             <div class="rounded-2xl bg-brand-deep text-paper p-5">
                 <p class="text-xs font-bold uppercase opacity-80">{{ __('author.dashboard.available_balance') }}</p>
-                <p class="font-serif text-2xl font-bold mt-1">{{ \App\Support\BnNumeral::formatPrice($data['earnings']['available_poisha']) }}</p>
+                <p class="font-serif text-2xl font-bold mt-1">{{ \App\Support\BnNumeral::formatMoney($data['earnings']['available_poisha']) }}</p>
                 <a href="{{ route('author.payouts') }}" class="text-xs underline mt-1 inline-block opacity-90">{{ __('author.nav.payouts') }} →</a>
             </div>
             <div class="rounded-2xl bg-surface border border-border-warm p-5">
                 <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.dashboard.reading_share') }}</p>
                 <p class="font-serif text-2xl font-bold text-navy mt-1">{{ $data['subscription_pool']['share_percent_display'] }}</p>
                 <p class="text-xs text-navy/70 mt-1">
-                    {{ \App\Support\BnNumeral::convert($data['subscription_pool']['author_qualifying_minutes']) }} min · est. {{ \App\Support\BnNumeral::formatPrice($data['subscription_pool']['estimated_poisha']) }}
+                    {{ __('author.dashboard.minutes_est', ['mins' => \App\Support\BnNumeral::convert($data['subscription_pool']['author_qualifying_minutes']), 'amount' => \App\Support\BnNumeral::formatMoney($data['subscription_pool']['estimated_poisha'])]) }}
                 </p>
             </div>
         </section>
@@ -73,8 +73,8 @@
                                     @endif
                                 </div>
                                 <p class="text-xs text-navy/75">
-                                    {{ $book->is_free ? 'Free' : \App\Support\BnNumeral::formatPrice($book->price_bdt) }}
-                                    · {{ $book->chapters_count }} chapters
+                                    {{ \App\Support\BnNumeral::formatBookPrice((int) $book->price_bdt, (bool) $book->is_free) }}
+                                    · {{ __('author.dashboard.chapters_count', ['count' => \App\Support\BnNumeral::convert($book->chapters_count)]) }}
                                     @if ($book->rejection_reason)
                                         · <span class="text-red-700 font-semibold">{{ $book->rejection_reason }}</span>
                                     @endif

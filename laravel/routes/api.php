@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\Api\V1\AudiobookController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AuthorApplicationController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\PrintController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
+use App\Http\Controllers\SupportWebController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -131,11 +133,21 @@ Route::prefix('v1')->group(function (): void {
             ]);
         })->name('api.v1.me');
 
+        Route::patch('/me', [AccountProfileController::class, 'updateApi'])
+            ->name('api.v1.me.update');
+
+        Route::get('/me/library', [BillingController::class, 'myLibrary'])
+            ->name('api.v1.me.library');
+
         Route::get('/me/devices', [DeviceController::class, 'index'])
             ->name('api.v1.me.devices.index');
 
         Route::delete('/me/devices/{device}', [DeviceController::class, 'destroy'])
             ->name('api.v1.me.devices.destroy');
+
+        Route::post('/support/tickets', [SupportWebController::class, 'storeApi'])
+            ->middleware('throttle:auth')
+            ->name('api.v1.support.tickets.store');
 
         Route::post('/author/apply', [AuthorApplicationController::class, 'store'])
             ->name('api.v1.author.apply');
@@ -180,9 +192,16 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.books.offline_download');
 
         // Money Flow API: Checkout, Manual TrxID, Account Balance, Gifts, Premium Subscriptions & Invoices
+        Route::get('/orders', [BillingController::class, 'listOrders'])
+            ->name('api.v1.orders.index');
+
         Route::post('/orders', [BillingController::class, 'createOrder'])
             ->middleware('throttle:payments')
             ->name('api.v1.orders.store');
+
+        Route::post('/orders/{order}/fix-trx', [BillingController::class, 'fixTrx'])
+            ->middleware('throttle:payments')
+            ->name('api.v1.orders.fix_trx');
 
         Route::post('/payments/manual', [BillingController::class, 'submitManualPayment'])
             ->middleware('throttle:payments')

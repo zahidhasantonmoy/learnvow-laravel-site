@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\AccountBlockedException;
 use App\Exceptions\DeviceLimitExceededException;
+use App\Exceptions\OtpCooldownException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\EmailLoginRequest;
 use App\Http\Requests\Auth\EmailRegisterRequest;
@@ -32,12 +33,18 @@ class AuthController extends Controller
                 'message' => $e->getMessage(),
                 'status' => $e->accountStatus,
             ], 403);
+        } catch (OtpCooldownException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'retry_after' => $e->retryAfter,
+            ], 429)->header('Retry-After', (string) $e->retryAfter);
         }
 
         return response()->json([
             'message' => __('auth.otp_sent'),
             'phone' => $otp->phone,
             'expires_at' => $otp->expires_at->toIso8601String(),
+            'resend_available_in' => AuthService::OTP_RESEND_COOLDOWN_SECONDS,
         ], 202);
     }
 

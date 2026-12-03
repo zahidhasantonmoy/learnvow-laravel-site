@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\PanelSafeLoginResponse;
 use App\Models\AuditLog;
 use App\Models\Author;
 use App\Models\AuthorPayout;
@@ -10,6 +11,7 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Device;
+use App\Models\Faq;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Payment;
@@ -27,6 +29,7 @@ use App\Policies\BookPolicy;
 use App\Policies\CategoryPolicy;
 use App\Policies\CouponPolicy;
 use App\Policies\DevicePolicy;
+use App\Policies\FaqPolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\PaymentPolicy;
@@ -38,8 +41,12 @@ use App\Policies\RolePolicy;
 use App\Policies\SupportTicketPolicy;
 use App\Policies\UserPolicy;
 use App\Support\PhoneNormalizer;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse as FilamentLoginResponse;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -51,7 +58,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(FilamentLoginResponse::class, PanelSafeLoginResponse::class);
     }
 
     public function boot(): void
@@ -79,6 +86,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
         Gate::policy(PlatformSetting::class, PlatformSettingPolicy::class);
+        Gate::policy(Faq::class, FaqPolicy::class);
 
         // Super Admin has full access, except invariants checked inside policies (e.g. buying own book, deleting sole super-admin).
         Gate::before(function (User $user, string $ability): ?bool {
@@ -101,6 +109,59 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('finance.export', fn (User $user): bool => $user->isSuperAdmin() && ! $user->isBlocked());
         Gate::define('payments.verify-manual', fn (User $user): bool => ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin']));
         Gate::define('support.reply', fn (User $user): bool => ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin', 'support']));
+
+        // Audit failed sign-in attempts & lockouts (SUPER-009).
+        Event::listen(Failed::class, function (Failed $event): void {
+            try {
+                $identifier = (string) ($event->credentials['email']
+                    ?? $event->credentials['phone']
+                    ?? $event->user?->email
+                    ?? 'unknown');
+
+                AuditLog::query()->create([
+                    'actor_id' => $event->user instanceof User ? $event->user->id : null,
+                    'action' => 'auth.login_failed',
+                    'subject_type' => $event->user instanceof User ? User::class : null,
+                    'subject_id' => $event->user instanceof User ? $event->user->id : null,
+                    'before' => null,
+                    'after' => [
+                        'identifier' => $identifier,
+                        'guard' => $event->guard,
+                        'reason' => $event->user instanceof User ? 'invalid_credentials' : 'account_not_found',
+                        'path' => request()?->path(),
+                    ],
+                    'ip_address' => request()?->ip(),
+                    'user_agent' => request()?->userAgent(),
+                ]);
+            } catch (Throwable) {
+                // Never break authentication flow if audit table is unavailable.
+            }
+        });
+
+        Event::listen(Lockout::class, function (Lockout $event): void {
+            try {
+                $identifier = (string) ($event->request->input('email')
+                    ?? $event->request->input('phone')
+                    ?? 'unknown');
+
+                AuditLog::query()->create([
+                    'actor_id' => null,
+                    'action' => 'auth.login_lockout',
+                    'subject_type' => null,
+                    'subject_id' => null,
+                    'before' => null,
+                    'after' => [
+                        'identifier' => $identifier,
+                        'reason' => 'rate_limited',
+                        'path' => $event->request->path(),
+                    ],
+                    'ip_address' => $event->request->ip(),
+                    'user_agent' => $event->request->userAgent(),
+                ]);
+            } catch (Throwable) {
+                // Ignore if audit log write fails.
+            }
+        });
 
         // Rate limit ALL auth endpoints (per phone/email AND per IP).
         RateLimiter::for('auth', function (Request $request): array {

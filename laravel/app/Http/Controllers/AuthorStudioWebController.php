@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\AuthorEarning;
 use App\Models\AuthorPayout;
 use App\Models\AuthorPromotion;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Follow;
+use App\Models\PrintOrder;
+use App\Models\Review;
 use App\Models\Tag;
 use App\Services\AuthorEarningService;
 use App\Services\AuthorStudioService;
@@ -28,6 +33,200 @@ class AuthorStudioWebController extends Controller
 
         return view('author.dashboard', [
             'data' => $this->studio->getDashboard($author),
+            'noIndex' => true,
+        ]);
+    }
+
+    public function books(Request $request): View
+    {
+        $author = $request->user()->author;
+        $statusFilter = is_string($request->query('status')) ? trim($request->query('status')) : '';
+
+        $books = Book::query()
+            ->where('author_id', $author->id)
+            ->withCount('chapters')
+            ->when($statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
+            ->latest('updated_at')
+            ->get();
+
+        return view('author.books', [
+            'author' => $author,
+            'books' => $books,
+            'statusFilter' => $statusFilter,
+            'noIndex' => true,
+        ]);
+    }
+
+    public function analytics(Request $request): View
+    {
+        $author = $request->user()->author;
+        $books = Book::query()->where('author_id', $author->id)->orderByDesc('reads_count')->get();
+        $bookIds = $books->pluck('id')->all();
+
+        $netByBook = AuthorEarning::query()
+            ->where('author_id', $author->id)
+            ->where('status', '!=', 'reversed')
+            ->selectRaw('book_id, SUM(net_poisha) as total_net')
+            ->groupBy('book_id')
+            ->pluck('total_net', 'book_id');
+
+        $bookStats = $books->map(fn (Book $book): array => [
+            'book' => $book,
+            'net_poisha' => (int) ($netByBook[$book->id] ?? 0),
+        ]);
+
+        return view('author.analytics', [
+            'author' => $author,
+            'bookStats' => $bookStats,
+            'totals' => [
+                'reads' => (int) $books->sum('reads_count'),
+                'net_poisha' => (int) $netByBook->sum(),
+                'reviews' => $bookIds !== [] ? Review::query()->whereIn('book_id', $bookIds)->count() : 0,
+                'followers' => Follow::query()->where('author_id', $author->id)->count(),
+            ],
+            'noIndex' => true,
+        ]);
+    }
+
+    public function reviews(Request $request): View
+    {
+        $author = $request->user()->author;
+        $bookIds = Book::query()->where('author_id', $author->id)->pluck('id')->all();
+
+        $reviews = $bookIds !== []
+            ? Review::query()
+                ->whereIn('book_id', $bookIds)
+                ->with(['book:id,title,slug', 'user:id,name'])
+                ->latest('id')
+                ->limit(50)
+                ->get()
+            : collect();
+
+        return view('author.reviews', [
+            'author' => $author,
+            'reviews' => $reviews,
+            'noIndex' => true,
+        ]);
+    }
+
+    public function pool(Request $request): View
+    {
+        $author = $request->user()->author;
+        $month = is_string($request->query('month')) && preg_match('/^\d{4}-\d{2}$/', $request->query('month'))
+            ? $request->query('month')
+            : now()->format('Y-m');
+
+        return view('author.pool', [
+            'author' => $author,
+            'month' => $month,
+            'poolSummary' => $this->earnings->calculateSubscriptionPoolForAuthor($author, $month),
+            'poolLedger' => $this->earnings->getSubscriptionReadLedger($author),
+            'noIndex' => true,
+        ]);
+    }
+
+    public function audio(Request $request): View
+    {
+        $author = $request->user()->author;
+
+        $audioBooks = Book::query()
+            ->where('author_id', $author->id)
+            ->whereIn('book_type', ['audiobook', 'both'])
+            ->with(['chapters' => fn ($q) => $q->orderBy('chapter_number')])
+            ->latest('updated_at')
+            ->get();
+
+        return view('author.audio', [
+            'author' => $author,
+            'audioBooks' => $audioBooks,
+            'noIndex' => true,
+        ]);
+    }
+
+    public function printCopies(Request $request): View
+    {
+        $author = $request->user()->author;
+        $books = Book::query()->where('author_id', $author->id)->orderBy('title')->get();
+        $bookIds = $books->pluck('id')->all();
+
+        $printOrders = $bookIds !== []
+            ? PrintOrder::query()
+                ->whereIn('book_id', $bookIds)
+                ->with('book:id,title')
+                ->latest('id')
+                ->limit(50)
+                ->get()
+            : collect();
+
+        return view('author.print-copies', [
+            'author' => $author,
+            'books' => $books,
+            'printOrders' => $printOrders,
+            'noIndex' => true,
+        ]);
+    }
+
+    public function settings(Request $request): View
+    {
+        return view('author.settings', [
+            'author' => $request->user()->author,
+            'noIndex' => true,
+        ]);
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pen_name' => ['required', 'string', 'max:120'],
+            'pen_name_en' => ['nullable', 'string', 'max:120'],
+            'bio' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $author = $request->user()->author;
+        $author->update([
+            'pen_name' => trim((string) $validated['pen_name']),
+            'pen_name_en' => isset($validated['pen_name_en']) && trim((string) $validated['pen_name_en']) !== ''
+                ? trim((string) $validated['pen_name_en'])
+                : null,
+            'bio' => $validated['bio'] ?? null,
+        ]);
+
+        return redirect()->route('author.settings')->with('status', __('author.flash.settings_updated'));
+    }
+
+    public function updateBkash(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'bkash_number' => ['required', 'string', 'regex:/^01[3-9]\d{8}$/', 'confirmed'],
+            'confirm_bkash_change' => ['accepted'],
+        ], [
+            'bkash_number.regex' => 'Enter a valid 11-digit Bangladesh bKash number (e.g. 017XXXXXXXX).',
+        ]);
+
+        $author = $request->user()->author;
+        $oldLast3 = strlen((string) $author->bkash_number) >= 3 ? substr((string) $author->bkash_number, -3) : '';
+        $newBkash = trim((string) $validated['bkash_number']);
+
+        $author->forceFill(['bkash_number' => $newBkash])->save();
+
+        AuditLog::query()->create([
+            'actor_id' => $request->user()->id,
+            'action' => 'author.bkash_updated',
+            'subject_type' => get_class($author),
+            'subject_id' => $author->id,
+            'before' => ['bkash_last3' => $oldLast3],
+            'after' => ['bkash_last3' => substr($newBkash, -3)],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back()->with('status', __('author.flash.bkash_updated'));
+    }
+
+    public function taxKyc(Request $request): View
+    {
+        return view('author.tax-kyc', [
+            'author' => $request->user()->author,
             'noIndex' => true,
         ]);
     }

@@ -162,9 +162,16 @@
             </div>
         </form>
 
-        {{-- Direct-to-R2 Presigned PUT Uploader (once draft book exists) --}}
-        @if ($isEdit)
-            <section class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
+        {{-- Direct-to-R2 Presigned PUT Uploader (Step 2 once draft book exists; clear Step 1->2 guide on create) --}}
+        @if (! $isEdit)
+            <section class="rounded-2xl bg-paper-alt border border-border-warm p-5 space-y-2">
+                <p class="text-xs font-bold uppercase text-brand-deep">Step 1 of 2 — Metadata &amp; Pricing → Step 2 — Cover &amp; Book Files (Direct to R2)</p>
+                <p class="text-xs sm:text-sm text-navy/80">
+                    Save your book draft above first. You will be taken directly to the <strong>Direct-to-R2 Upload</strong> panel on the next screen to attach your Cover image, EPUB/PDF manuscript, or per-chapter Audiobook MP3/M4A files (large files upload straight to Cloudflare R2 without passing through PHP).
+                </p>
+            </section>
+        @else
+            <section id="r2-uploads" class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
                 <div>
                     <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('author.publish.upload_section') }}</h2>
                     <p class="text-xs sm:text-sm text-navy/80 mt-1">{{ __('author.publish.upload_note') }}</p>
