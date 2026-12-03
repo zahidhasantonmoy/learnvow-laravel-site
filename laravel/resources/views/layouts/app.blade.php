@@ -277,6 +277,19 @@
         </div>
     </header>
 
+    @if (auth()->check() && ! empty(auth()->user()->email) && auth()->user()->email_verified_at === null && ! request()->routeIs('verification.*'))
+        <div class="bg-amber-50 border-b border-amber-200 text-amber-950 text-xs sm:text-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                    {{ $locale === 'bn' ? 'আপনার ইমেইল এখনো ভেরিফাই হয়নি। বই কিনতে বা সাবস্ক্রিপশন নিতে ইমেইল ভেরিফাই করুন।' : 'Your email is not verified yet. Please verify your email before making a purchase.' }}
+                </span>
+                <a href="{{ route('verification.notice') }}" class="font-bold text-brand-deep underline hover:text-brand">
+                    {{ $locale === 'bn' ? 'এখনই ভেরিফাই করুন →' : 'Verify Now →' }}
+                </a>
+            </div>
+        </div>
+    @endif
+
     @if (session('status'))
         <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
             <div role="status" class="rounded-xl bg-brand-soft border border-brand/25 px-4 py-3 text-sm font-medium text-brand-deep">

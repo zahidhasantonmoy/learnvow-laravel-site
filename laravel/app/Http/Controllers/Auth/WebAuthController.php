@@ -111,6 +111,45 @@ class WebAuthController extends Controller
         return redirect()->intended(route('home'));
     }
 
+    public function registerWithEmail(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:191'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'referral_code' => ['nullable', 'string', 'max:24'],
+        ]);
+
+        $deviceId = $this->resolveWebDeviceId($request, null);
+
+        try {
+            $result = $this->auth->registerWithEmail(
+                name: (string) $data['name'],
+                email: (string) $data['email'],
+                password: (string) $data['password'],
+                rawPhone: $data['phone'] ?? null,
+                deviceId: $deviceId,
+                deviceName: 'Web Browser',
+                platform: 'web',
+                userAgent: $request->userAgent(),
+                referralCode: $data['referral_code'] ?? null,
+            );
+        } catch (AccountBlockedException|DeviceLimitExceededException $e) {
+            return back()->withErrors(['email' => $e->getMessage()])->withInput();
+        }
+
+        Auth::guard('web')->login($result['user'], true);
+        $request->session()->regenerate();
+        Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
+
+        $msg = app()->getLocale() === 'bn'
+            ? 'স্বাগতম! আপনার ইমেইলে ৬ ডিজিটের ভেরিফিকেশন কোড ও লিংক পাঠানো হয়েছে।'
+            : 'Welcome to LearnVow! We sent a 6-digit verification code and link to your email.';
+
+        return redirect()->route('verification.notice')->with('status', $msg);
+    }
+
     public function redirectToGoogle(): RedirectResponse
     {
         return Socialite::driver('google')->redirect();

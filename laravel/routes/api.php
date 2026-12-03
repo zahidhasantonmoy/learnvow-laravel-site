@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\PrintController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\SupportWebController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -118,6 +119,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])
             ->name('api.v1.auth.logout');
 
+        Route::post('/email/verify-code', [EmailVerificationController::class, 'verifyCodeApi'])
+            ->middleware('throttle:otp-verify')
+            ->name('api.v1.email.verify_code');
+
+        Route::post('/email/resend', [EmailVerificationController::class, 'resendApi'])
+            ->middleware('throttle:otp')
+            ->name('api.v1.email.resend');
+
         Route::get('/me', function (Request $request): JsonResponse {
             $user = $request->user();
 
@@ -196,26 +205,26 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.orders.index');
 
         Route::post('/orders', [BillingController::class, 'createOrder'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.orders.store');
 
         Route::post('/orders/{order}/fix-trx', [BillingController::class, 'fixTrx'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.orders.fix_trx');
 
         Route::post('/payments/manual', [BillingController::class, 'submitManualPayment'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.payments.manual');
 
         Route::post('/orders/{order}/pay-wallet', [BillingController::class, 'payWithWallet'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.orders.pay-wallet');
 
         Route::get('/orders/{order}/invoice', [BillingController::class, 'invoice'])
             ->name('api.v1.orders.invoice');
 
         Route::post('/books/{slug}/gift', [BillingController::class, 'giftBook'])
-            ->middleware(['feature:gifts', 'throttle:payments'])
+            ->middleware(['feature:gifts', 'verified.purchase', 'throttle:payments'])
             ->name('api.v1.books.gift');
 
         Route::get('/gifts', [BillingController::class, 'giftHistory'])
@@ -235,11 +244,11 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.print_orders.index');
 
         Route::post('/books/{slug}/print-order', [PrintController::class, 'createPodOrder'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.books.print_order');
 
         Route::post('/books/{slug}/print-pdf', [PrintController::class, 'createPrintPdfOrder'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.books.print_pdf');
 
         Route::get('/print-pdfs/{pdfDownload}/download', [PrintController::class, 'downloadPdf'])
@@ -301,14 +310,14 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.wallet.show');
 
         Route::post('/wallet/topup', [BillingController::class, 'walletTopup'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.wallet.topup');
 
         Route::get('/subscriptions', [BillingController::class, 'subscriptionStatus'])
             ->name('api.v1.subscriptions.index');
 
         Route::post('/subscriptions', [BillingController::class, 'createSubscription'])
-            ->middleware('throttle:payments')
+            ->middleware(['verified.purchase', 'throttle:payments'])
             ->name('api.v1.subscriptions.store');
 
         Route::patch('/subscriptions/auto-renew', [BillingController::class, 'toggleAutoRenew'])

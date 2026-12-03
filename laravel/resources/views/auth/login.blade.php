@@ -215,6 +215,36 @@
                         </button>
                     </form>
                 </details>
+
+                <details class="rounded-xl border border-border-warm bg-paper-alt p-4">
+                    <summary class="cursor-pointer text-sm font-medium text-brand-deep select-none">
+                        {{ app()->getLocale() === 'bn' ? 'ইমেইল দিয়ে নতুন অ্যাকাউন্ট খুলুন' : 'Create a new account with Email' }}
+                    </summary>
+                    <form method="POST" action="{{ route('register.email') }}" class="space-y-3 mt-4">
+                        @csrf
+                        <div>
+                            <label for="reg-name" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.name_label') }}</label>
+                            <input id="reg-name" name="name" type="text" required value="{{ old('name') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
+                        </div>
+                        <div>
+                            <label for="reg-email" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.email_label') }}</label>
+                            <input id="reg-email" name="email" type="email" required value="{{ old('email') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
+                        </div>
+                        <div>
+                            <label for="reg-password" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.password_label') }}</label>
+                            <input id="reg-password" name="password" type="password" required minlength="8" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
+                        </div>
+                        <div>
+                            <label for="reg-password-confirm" class="block text-sm font-medium text-navy mb-1">
+                                {{ app()->getLocale() === 'bn' ? 'পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm Password' }}
+                            </label>
+                            <input id="reg-password-confirm" name="password_confirmation" type="password" required minlength="8" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
+                        </div>
+                        <button type="submit" class="w-full min-h-12 px-4 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition cursor-pointer">
+                            {{ app()->getLocale() === 'bn' ? 'অ্যাকাউন্ট তৈরি করুন' : 'Create Account' }}
+                        </button>
+                    </form>
+                </details>
             </div>
         </section>
     </main>

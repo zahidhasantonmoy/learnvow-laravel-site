@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureApprovedAuthor;
+use App\Http\Middleware\EnsureEmailIsVerifiedForPurchase;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsurePremiumAccess;
 use App\Http\Middleware\PublicCacheHeaders;
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'set-locale' => SetLocale::class,
             'account.active' => EnsureAccountIsActive::class,
+            'verified.purchase' => EnsureEmailIsVerifiedForPurchase::class,
             'author.approved' => EnsureApprovedAuthor::class,
             'premium.active' => EnsurePremiumAccess::class,
             'reader.headers' => ReaderSecurityHeaders::class,

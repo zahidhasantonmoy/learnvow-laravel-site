@@ -59,6 +59,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected $hidden = [
         'password',
         'remember_token',
+        'email_verification_code_hash',
         'app_authentication_secret',
         'app_authentication_recovery_codes',
     ];
@@ -70,6 +71,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return [
             'email_verified_at' => 'datetime',
+            'email_verification_expires_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'app_authentication_secret' => 'encrypted',

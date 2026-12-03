@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountDeviceController;
 use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\AdminFinanceExportController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
@@ -75,6 +76,10 @@ Route::middleware('guest')->group(function (): void {
         ->middleware('throttle:auth')
         ->name('login.email');
 
+    Route::post('/register', [WebAuthController::class, 'registerWithEmail'])
+        ->middleware('throttle:auth')
+        ->name('register.email');
+
     Route::get('/auth/google/redirect', [WebAuthController::class, 'redirectToGoogle'])
         ->middleware('throttle:auth')
         ->name('auth.google.redirect');
@@ -84,7 +89,23 @@ Route::middleware('guest')->group(function (): void {
         ->name('auth.google.callback');
 });
 
+// Signed 1-click email verification link (works whether user is logged in or clicks from mail app)
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verifyLink'])
+    ->middleware(['signed', 'throttle:auth'])
+    ->name('verification.verify');
+
 Route::middleware(['auth', 'account.active'])->group(function (): void {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])
+        ->name('verification.notice');
+
+    Route::post('/email/verify/code', [EmailVerificationController::class, 'verifyCode'])
+        ->middleware('throttle:otp-verify')
+        ->name('verification.code');
+
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:otp')
+        ->name('verification.send');
+
     Route::get('/library', [LibraryEngagementWebController::class, 'library'])
         ->name('library.index');
 
@@ -147,10 +168,11 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
     // Checkout, Account Balance ("অ্যাকাউন্ট ব্যালেন্স"), Gift Redemption, Invoices & LearnVow Premium (noindex)
     Route::get('/checkout/books/{slug}', [BillingWebController::class, 'showBookCheckout'])
+        ->middleware('verified.purchase')
         ->name('checkout.book');
 
     Route::post('/checkout/books/{slug}', [BillingWebController::class, 'processBookCheckout'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('checkout.book.store');
 
     Route::get('/orders', [BillingWebController::class, 'listOrders'])
@@ -160,7 +182,7 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->name('orders.show');
 
     Route::post('/orders/{order}/fix-trx', [BillingWebController::class, 'fixTrx'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('orders.fix_trx');
 
     Route::get('/orders/{order}/invoice', [BillingWebController::class, 'downloadInvoice'])
@@ -170,7 +192,7 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->name('wallet.index');
 
     Route::post('/wallet/topup', [BillingWebController::class, 'submitWalletTopup'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('wallet.topup');
 
     Route::get('/gifts/redeem', [BillingWebController::class, 'showRedeemGift'])
@@ -238,11 +260,11 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->name('subscription.show');
 
     Route::post('/subscription/trial', [BillingWebController::class, 'startTrial'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('subscription.trial');
 
     Route::post('/subscription/renew', [BillingWebController::class, 'renewSubscription'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('subscription.renew');
 
     Route::post('/subscription/auto-renew', [BillingWebController::class, 'updateAutoRenew'])
@@ -265,11 +287,11 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->name('print.show');
 
     Route::post('/books/{slug}/print-order', [PrintWebController::class, 'storePodOrder'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('print.order.store');
 
     Route::post('/books/{slug}/print-pdf', [PrintWebController::class, 'storePrintPdfOrder'])
-        ->middleware('throttle:payments')
+        ->middleware(['verified.purchase', 'throttle:payments'])
         ->name('print.pdf.store');
 
     Route::get('/print-orders', [PrintWebController::class, 'index'])

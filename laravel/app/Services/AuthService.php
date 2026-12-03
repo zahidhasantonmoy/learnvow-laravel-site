@@ -225,7 +225,7 @@ class AuthService
             ]);
         }
 
-        return DB::transaction(function () use ($name, $normalizedEmail, $password, $normalizedPhone, $deviceId, $deviceName, $platform, $userAgent, $referralCode): array {
+        $result = DB::transaction(function () use ($name, $normalizedEmail, $password, $normalizedPhone, $deviceId, $deviceName, $platform, $userAgent, $referralCode): array {
             $user = User::query()->create([
                 'name' => trim($name),
                 'email' => $normalizedEmail,
@@ -254,6 +254,10 @@ class AuthService
 
             return ['user' => $user, 'device' => $device];
         });
+
+        app(EmailVerificationService::class)->sendWelcomeAndVerification($result['user']);
+
+        return $result;
     }
 
     /**
