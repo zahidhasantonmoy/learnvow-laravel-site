@@ -210,6 +210,9 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
             Route::get('/dashboard', [AuthorStudioWebController::class, 'dashboard'])
                 ->name('author.dashboard');
 
+            Route::get('/books', [AuthorStudioWebController::class, 'books'])
+                ->name('author.books.index');
+
             Route::get('/books/create', [AuthorStudioWebController::class, 'createBook'])
                 ->name('author.books.create');
 
@@ -225,8 +228,17 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
             Route::post('/books/{book}/submit', [AuthorStudioWebController::class, 'submitBook'])
                 ->name('author.books.submit');
 
+            Route::get('/analytics', [AuthorStudioWebController::class, 'analytics'])
+                ->name('author.analytics');
+
+            Route::get('/reviews', [AuthorStudioWebController::class, 'reviews'])
+                ->name('author.reviews');
+
             Route::get('/earnings', [AuthorStudioWebController::class, 'earnings'])
                 ->name('author.earnings');
+
+            Route::get('/pool', [AuthorStudioWebController::class, 'pool'])
+                ->name('author.pool');
 
             Route::get('/payouts', [AuthorStudioWebController::class, 'payouts'])
                 ->name('author.payouts');
@@ -246,6 +258,25 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
             Route::post('/promotions/{promotion}/cancel', [AuthorStudioWebController::class, 'cancelPromotion'])
                 ->name('author.promotions.cancel');
+
+            Route::get('/audio', [AuthorStudioWebController::class, 'audio'])
+                ->name('author.audio');
+
+            Route::get('/print-copies', [AuthorStudioWebController::class, 'printCopies'])
+                ->name('author.print_copies');
+
+            Route::get('/settings', [AuthorStudioWebController::class, 'settings'])
+                ->name('author.settings');
+
+            Route::put('/settings', [AuthorStudioWebController::class, 'updateSettings'])
+                ->name('author.settings.update');
+
+            Route::put('/settings/bkash', [AuthorStudioWebController::class, 'updateBkash'])
+                ->middleware('throttle:payments')
+                ->name('author.settings.bkash');
+
+            Route::get('/tax-kyc', [AuthorStudioWebController::class, 'taxKyc'])
+                ->name('author.tax_kyc');
         });
 
     // Super Admin ONLY finance Excel exports (enforced via Gate::authorize('finance.export'))
@@ -259,6 +290,17 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
                 ->name('admin.exports.payouts');
         });
 });
+
+// Localized Author Studio redirects (e.g. /bn/author/dashboard -> /author/dashboard while setting locale)
+Route::get('/{locale}/author/{any?}', function (\Illuminate\Http\Request $request, string $locale, ?string $any = null) {
+    $request->session()->put('locale', $locale);
+    if ($request->user() !== null && $request->user()->locale !== $locale) {
+        $request->user()->forceFill(['locale' => $locale])->save();
+    }
+    $target = '/author'.($any ? '/'.$any : '/dashboard');
+
+    return redirect($target)->withCookie(cookie('learnvow_locale', $locale, 60 * 24 * 365));
+})->whereIn('locale', ['en', 'bn'])->where('any', '.*');
 
 // Direct DRM-free EPUB download for free / public-domain books (no watermark, clearly labeled)
 Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])

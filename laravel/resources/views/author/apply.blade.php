@@ -107,8 +107,13 @@
                     </div>
 
                     <div>
-                        <label for="id_document" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.id_doc_label') }}</label>
+                        <label for="id_document" class="block text-sm font-medium text-navy mb-1">
+                            {{ __('auth.ui.id_doc_label') }} <span class="text-red-600" aria-hidden="true">*</span>
+                        </label>
                         <input id="id_document" name="id_document" type="file" required accept=".jpg,.jpeg,.png,.pdf" class="w-full min-h-12 px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                        <p class="mt-1 text-xs text-navy/70">
+                            {{ app()->getLocale() === 'bn' ? 'আবশ্যিক — JPG, PNG অথবা PDF ফাইল আপলোড করুন (সর্বোচ্চ ৫ MB)।' : 'Required — JPG, PNG, or PDF (max 5 MB).' }}
+                        </p>
                     </div>
 
                     <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition cursor-pointer">

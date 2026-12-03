@@ -133,9 +133,10 @@
                         <button
                             type="submit"
                             title="{{ __('catalog.book.numerals_toggle') }}"
+                            aria-label="{{ __('catalog.book.numerals_toggle') }}"
                             class="min-h-12 px-3 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition cursor-pointer"
                         >
-                            {{ $useBnDigits ? '123' : '১২৩' }}
+                            {{ $useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩' }}
                         </button>
                     </form>
 
