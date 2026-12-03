@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\AvatarProviders\DeterministicInitialsAvatarProvider;
 use App\Filament\Widgets\AdminOperationsStatsWidget;
 use App\Filament\Widgets\SuperAdminAnalyticsWidget;
 use App\Http\Middleware\EnsureAccountIsActive;
@@ -36,6 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('LearnVow Admin')
             ->login()
             ->profile()
+            ->defaultAvatarProvider(DeterministicInitialsAvatarProvider::class)
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
             ], isRequired: true)

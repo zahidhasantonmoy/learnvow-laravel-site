@@ -137,6 +137,8 @@
                 @auth
                     @if(auth()->user()->hasAnyRole(['super-admin', 'admin', 'support']))
                         <a href="{{ url('/admin') }}" class="btn-secondary">Admin Dashboard</a>
+                    @elseif(auth()->user()->hasRole('print-partner'))
+                        <a href="{{ url('/print-partner') }}" class="btn-secondary">Print Partner Portal</a>
                     @endif
                 @else
                     <a href="{{ url('/login') }}" class="btn-secondary">Sign In</a>
