@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Faq;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class LegalAndSeoController extends Controller
@@ -25,6 +27,21 @@ class LegalAndSeoController extends Controller
     public function faq(): View
     {
         $isBn = app()->getLocale() === 'bn';
+
+        $dbFaqs = Schema::hasTable('faqs')
+            ? Faq::query()->published()->get()
+            : collect();
+
+        if ($dbFaqs->isNotEmpty()) {
+            $faqs = $dbFaqs->map(fn (Faq $row): array => [
+                'q' => $isBn ? $row->question_bn : $row->question_en,
+                'a' => $isBn ? $row->answer_bn : $row->answer_en,
+            ])->all();
+
+            return view('legal.faq', [
+                'faqs' => $faqs,
+            ]);
+        }
 
         $faqs = $isBn ? [
             [

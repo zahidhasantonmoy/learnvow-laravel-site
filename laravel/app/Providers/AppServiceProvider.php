@@ -11,6 +11,7 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Device;
+use App\Models\Faq;
 use App\Models\Order;
 use App\Models\Page;
 use App\Models\Payment;
@@ -28,6 +29,7 @@ use App\Policies\BookPolicy;
 use App\Policies\CategoryPolicy;
 use App\Policies\CouponPolicy;
 use App\Policies\DevicePolicy;
+use App\Policies\FaqPolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\PagePolicy;
 use App\Policies\PaymentPolicy;
@@ -84,6 +86,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
         Gate::policy(PlatformSetting::class, PlatformSettingPolicy::class);
+        Gate::policy(Faq::class, FaqPolicy::class);
 
         // Super Admin has full access, except invariants checked inside policies (e.g. buying own book, deleting sole super-admin).
         Gate::before(function (User $user, string $ability): ?bool {

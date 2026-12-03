@@ -420,7 +420,7 @@ class AdminOperationsService
             ]);
         }
 
-        if (! in_array($status, ['open', 'replied', 'resolved', 'closed'], true)) {
+        if (! in_array($status, ['open', 'replied', 'escalated', 'resolved', 'closed'], true)) {
             throw ValidationException::withMessages([
                 'status' => 'Invalid ticket status.',
             ]);
@@ -467,6 +467,72 @@ class AdminOperationsService
             );
 
             return $message->fresh(['sender', 'ticket']);
+        });
+    }
+
+    /**
+     * Escalate a support ticket to an Admin/Super Admin with full audit trail (SUPPORT-003).
+     */
+    public function escalateSupportTicket(
+        SupportTicket $ticket,
+        User $actor,
+        string $reason,
+        ?int $assignToAdminId = null,
+        ?string $ip = null,
+        ?string $userAgent = null,
+    ): SupportTicket {
+        if (Gate::forUser($actor)->denies('reply', $ticket)) {
+            throw new AuthorizationException('You are not authorized to escalate support tickets.');
+        }
+
+        $cleanReason = trim($reason);
+        if ($cleanReason === '') {
+            throw ValidationException::withMessages([
+                'reason' => 'An escalation reason is required.',
+            ]);
+        }
+
+        $assignee = $assignToAdminId !== null
+            ? User::query()->whereKey($assignToAdminId)->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))->first()
+            : User::query()->where('status', 'active')->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))->orderBy('id')->first();
+
+        return DB::transaction(function () use ($ticket, $actor, $cleanReason, $assignee, $ip, $userAgent): SupportTicket {
+            $locked = SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            $before = [
+                'status' => $locked->status,
+                'assigned_to' => $locked->assigned_to,
+            ];
+
+            SupportMessage::query()->create([
+                'support_ticket_id' => $locked->id,
+                'sender_id' => $actor->id,
+                'sender_role' => $actor->isSuperAdmin() ? 'super-admin' : ($actor->hasRole('admin') ? 'admin' : 'support'),
+                'body' => '[Escalated to Admin] '.$cleanReason,
+            ]);
+
+            $locked->forceFill([
+                'status' => 'escalated',
+                'assigned_to' => $assignee?->id ?? $locked->assigned_to,
+                'last_replied_by' => $actor->id,
+                'last_replied_at' => now(),
+            ])->save();
+
+            $this->recordAudit(
+                action: 'support.escalated',
+                subject: $locked,
+                actor: $actor,
+                before: $before,
+                after: [
+                    'status' => 'escalated',
+                    'assigned_to' => $locked->assigned_to,
+                    'reason' => $cleanReason,
+                ],
+                ip: $ip,
+                userAgent: $userAgent,
+            );
+
+            return $locked->fresh(['assignee', 'messages']);
         });
     }
 

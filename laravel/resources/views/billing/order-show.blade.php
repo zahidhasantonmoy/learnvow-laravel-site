@@ -131,6 +131,11 @@
                     </a>
                 </div>
             @endif
+
+            <div class="pt-3 border-t border-border-warm flex flex-wrap items-center justify-between gap-2 text-xs text-navy/75">
+                <span>Need help with this order or TrxID verification?</span>
+                <a href="{{ route('support.index') }}" class="font-semibold text-brand-deep hover:underline">Open Support Chat / Ticket →</a>
+            </div>
         </section>
     </div>
 @endsection

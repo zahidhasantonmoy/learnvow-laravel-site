@@ -98,6 +98,20 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::get('/support', [SupportWebController::class, 'index'])
         ->name('support.index');
 
+    Route::get('/support-chat', [SupportWebController::class, 'index'])
+        ->name('support.chat');
+
+    Route::get('/support-tickets', [SupportWebController::class, 'index'])
+        ->name('support.tickets');
+
+    Route::get('/{locale}/support', [SupportWebController::class, 'index'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('support.index.localized');
+
+    Route::get('/{locale}/support-chat', [SupportWebController::class, 'index'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('support.chat.localized');
+
     Route::post('/support', [SupportWebController::class, 'store'])
         ->middleware('throttle:auth')
         ->name('support.store');
@@ -341,6 +355,19 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
                 ->name('author.tax_kyc');
         });
 
+    // Support / Admin alias routes
+    Route::get('/admin/support-escalations', function (\Illuminate\Http\Request $request) {
+        abort_unless($request->user()?->can('viewAny', \App\Models\SupportTicket::class), 403);
+
+        return redirect('/admin/escalations');
+    })->name('admin.support_escalations.alias');
+
+    Route::get('/admin/support-faqs', function (\Illuminate\Http\Request $request) {
+        abort_unless($request->user()?->can('viewAny', \App\Models\Faq::class), 403);
+
+        return redirect('/admin/faqs');
+    })->name('admin.support_faqs.alias');
+
     // Super Admin ONLY finance Excel exports & alias routes (enforced via Gate::authorize('settings.manage'))
     Route::get('/admin/subscription-pool', function (\Illuminate\Http\Request $request) {
         abort_unless($request->user()?->can('settings.manage'), 403);
@@ -399,6 +426,7 @@ Route::middleware('public.cache:60')->group(function (): void {
     Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
     Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq');
+    Route::redirect('/faq', '/help', 301)->name('faq.redirect');
     Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show');
     Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy');
     Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide');

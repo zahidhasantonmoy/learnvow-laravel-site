@@ -332,6 +332,7 @@
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
                     <ul class="space-y-2 text-sm">
                         <li><a href="{{ url($localePrefix . '/help') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.help_faq_title') }}</a></li>
+                        <li><a href="{{ route('support.index') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'সাপোর্ট চ্যাট / টিকেট' : 'Support Chat & Tickets' }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/refund') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.refund_title') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/copyright') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.copyright_title') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/privacy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.privacy_title') }}</a></li>
