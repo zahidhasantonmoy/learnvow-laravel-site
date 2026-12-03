@@ -41,15 +41,20 @@ function makeAdminUserForSuperQa(): User
     return $user;
 }
 
-test('SUPER-002: 2FA is strictly enforced for Super Admin on /admin routes', function (): void {
-    // Super Admin without TOTP setup is forced into Filament MFA setup — cannot bypass to /admin/settings
+test('SUPER-002: 2FA is optional (not forced) on login and can be toggled/set up from /admin/profile', function (): void {
+    // Super Admin without TOTP setup can access /admin/settings and toggle 2FA from /admin/profile
     $unconfiguredSuper = makeSuperAdminUser(withMfa: false);
 
     $this->actingAs($unconfiguredSuper)
         ->get('/admin/settings')
-        ->assertRedirect('/admin/multi-factor-authentication/set-up');
+        ->assertOk();
 
-    // Once TOTP secret is configured, Super Admin can access /admin/settings
+    $this->actingAs($unconfiguredSuper)
+        ->get('/admin/profile')
+        ->assertOk()
+        ->assertSee('Two-factor authentication', false);
+
+    // Configured Super Admin can also access /admin/settings cleanly
     $configuredSuper = makeSuperAdminUser(withMfa: true);
 
     $this->actingAs($configuredSuper)

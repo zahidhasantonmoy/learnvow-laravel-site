@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(DeterministicInitialsAvatarProvider::class)
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
-            ], isRequired: true)
+            ], isRequired: false)
             ->colors([
                 'primary' => Color::hex('#1B5E3B'),
                 'warning' => Color::hex('#D97706'),

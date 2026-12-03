@@ -45,7 +45,7 @@ function createEnrolledPanelUser(string $role, array $overrides = []): User
     return $user;
 }
 
-it('ADMIN-005: enforces mandatory TOTP 2FA setup for admin/super-admin/support with no URL bypass', function (): void {
+it('ADMIN-005: allows optional TOTP 2FA setup/toggle from /admin/profile without forcing enrollment on login', function (): void {
     foreach (['admin', 'super-admin', 'support'] as $role) {
         $user = $role === 'super-admin'
             ? User::role('super-admin')->firstOrFail()
@@ -55,15 +55,18 @@ it('ADMIN-005: enforces mandatory TOTP 2FA setup for admin/super-admin/support w
             $user->syncRoles([$role]);
         }
 
-        // Ensure user has NO 2FA secret configured yet.
+        // Ensure user has NO 2FA secret configured yet — can still access /admin and configure 2FA in /admin/profile.
         $user->saveAppAuthenticationSecret(null);
 
-        foreach (['/admin', '/admin/books', '/admin/books?bypass=1', '/admin/payments'] as $url) {
-            $this->flushSession();
-            $response = $this->actingAs($user, 'web')->get($url);
-            $response->assertRedirect();
-            expect((string) $response->headers->get('Location'))->toContain('multi-factor-authentication');
-        }
+        $this->flushSession();
+        $this->actingAs($user, 'web')
+            ->get('/admin')
+            ->assertOk();
+
+        $this->actingAs($user, 'web')
+            ->get('/admin/profile')
+            ->assertOk()
+            ->assertSee('Two-factor authentication', false);
     }
 });
 
