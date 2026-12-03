@@ -43,8 +43,8 @@ class LearnVowSampleSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
-            $this->command?->warn('Skipped LearnVowSampleSeeder in production.');
+        if (app()->isProduction() && ! filter_var(env('ALLOW_PRODUCTION_SAMPLE_SEED', false), FILTER_VALIDATE_BOOL)) {
+            $this->command?->warn('Skipped LearnVowSampleSeeder in production. Set ALLOW_PRODUCTION_SAMPLE_SEED=true to explicitly seed sample catalogue.');
 
             return;
         }

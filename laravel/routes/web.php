@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountDeviceController;
 use App\Http\Controllers\AdminFinanceExportController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
 use App\Http\Controllers\AuthorStudioWebController;
@@ -38,6 +39,28 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/login', [WebAuthController::class, 'showLogin'])
         ->name('login');
 
+    Route::get('/{locale}/login', [WebAuthController::class, 'showLogin'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('login.localized');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])
+        ->name('password.request');
+
+    Route::get('/{locale}/forgot-password', [PasswordResetController::class, 'showForgotForm'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('password.request.localized');
+
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:auth')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])
+        ->middleware('throttle:auth')
+        ->name('password.update');
+
     Route::post('/login/otp', [WebAuthController::class, 'requestOtp'])
         ->middleware('throttle:otp')
         ->name('login.otp');
@@ -60,6 +83,9 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware(['auth', 'account.active'])->group(function (): void {
+    Route::get('/library', [LibraryEngagementWebController::class, 'library'])
+        ->name('library.index');
+
     Route::post('/logout', [WebAuthController::class, 'logout'])
         ->name('logout');
 
@@ -332,6 +358,10 @@ Route::middleware('public.cache:60')->group(function (): void {
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
     Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq');
     Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show');
+    Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy');
+    Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide');
+    Route::get('/blog', [LegalAndSeoController::class, 'blogIndex'])->name('blog.index');
+    Route::get('/blog/{slug}', [LegalAndSeoController::class, 'blogShow'])->name('blog.show');
     Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
         ->middleware('feature:wishlist_collections')
         ->name('series.show');
@@ -353,6 +383,10 @@ Route::middleware('public.cache:60')->group(function (): void {
             Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
             Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq.localized');
             Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show.localized');
+            Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy.localized');
+            Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide.localized');
+            Route::get('/blog', [LegalAndSeoController::class, 'blogIndex'])->name('blog.index.localized');
+            Route::get('/blog/{slug}', [LegalAndSeoController::class, 'blogShow'])->name('blog.show.localized');
             Route::get('/series/{slug}', [LibraryEngagementWebController::class, 'series'])
                 ->middleware('feature:wishlist_collections')
                 ->name('series.show.localized');

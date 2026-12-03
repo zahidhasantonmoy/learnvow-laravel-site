@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Collection as BookCollection;
+use App\Models\ReadingProgress;
 use App\Models\Review;
+use App\Models\UserBook;
 use App\Services\LibraryEngagementService;
 use App\Services\ReviewService;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +19,28 @@ class LibraryEngagementWebController extends Controller
         private readonly LibraryEngagementService $library,
         private readonly ReviewService $reviews,
     ) {}
+
+    public function library(Request $request): View
+    {
+        $user = $request->user();
+        $entitlements = UserBook::query()
+            ->where('user_id', $user->id)
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->with(['book.author'])
+            ->latest('id')
+            ->get();
+
+        $progressByBook = ReadingProgress::query()
+            ->where('user_id', $user->id)
+            ->get()
+            ->keyBy('book_id');
+
+        return view('reader.library', [
+            'entitlements' => $entitlements,
+            'progressByBook' => $progressByBook,
+            'noIndex' => true,
+        ]);
+    }
 
     public function wishlist(Request $request): View
     {

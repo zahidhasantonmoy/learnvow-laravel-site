@@ -301,6 +301,7 @@
                         <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.browse') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=free') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.free_books') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.premium') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/blog') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'ব্লগ ও গাইড' : 'Blog & Guides' }}</a></li>
                         <li><a href="{{ url('/sitemap.xml') }}" class="hover:text-brand underline-offset-4 hover:underline">XML Sitemap</a></li>
                     </ul>
                 </div>
@@ -308,9 +309,9 @@
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.for_authors') }}</h2>
                     <ul class="space-y-2 text-sm">
-                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
-                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
-                        <li><a href="{{ route('author.apply') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
+                        <li><a href="{{ route('author.dashboard') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/royalty-policy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/publishing-guide') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
                     </ul>
                 </div>
 
