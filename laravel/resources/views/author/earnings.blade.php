@@ -33,11 +33,11 @@
                 </div>
                 <div class="rounded-2xl bg-surface border border-border-warm p-4">
                     <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.earnings.estimated_amount') }}</p>
-                    <p class="font-serif text-2xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::formatPrice($poolSummary['estimated_poisha']) }}</p>
+                    <p class="font-serif text-2xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::formatMoney($poolSummary['estimated_poisha']) }}</p>
                 </div>
                 <div class="rounded-2xl bg-surface border border-border-warm p-4">
                     <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.earnings.pool_total') }}</p>
-                    <p class="font-serif text-2xl font-bold text-navy mt-1">{{ \App\Support\BnNumeral::formatPrice($poolSummary['author_pool_poisha']) }}</p>
+                    <p class="font-serif text-2xl font-bold text-navy mt-1">{{ \App\Support\BnNumeral::formatMoney($poolSummary['author_pool_poisha']) }}</p>
                 </div>
             </div>
         </section>
@@ -64,10 +64,10 @@
                             @foreach ($saleLedger as $row)
                                 <tr>
                                     <td class="px-4 py-3 font-semibold text-navy">{{ $row->book?->title ?? '—' }}</td>
-                                    <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::formatPrice($row->gross_poisha) }}</td>
-                                    <td class="px-4 py-3 text-right text-navy/70">{{ \App\Support\BnNumeral::formatPrice($row->fee_poisha) }}</td>
+                                    <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::formatMoney($row->gross_poisha) }}</td>
+                                    <td class="px-4 py-3 text-right text-navy/70">{{ \App\Support\BnNumeral::formatMoney($row->fee_poisha) }}</td>
                                     <td class="px-4 py-3 text-right font-semibold">{{ $row->share_pct }}%</td>
-                                    <td class="px-4 py-3 text-right font-bold text-brand-deep">{{ \App\Support\BnNumeral::formatPrice($row->net_poisha) }}</td>
+                                    <td class="px-4 py-3 text-right font-bold text-brand-deep">{{ \App\Support\BnNumeral::formatMoney($row->net_poisha) }}</td>
                                     <td class="px-4 py-3 text-xs font-bold uppercase">{{ $row->status }}</td>
                                 </tr>
                             @endforeach
@@ -100,9 +100,9 @@
                                 <tr>
                                     <td class="px-4 py-3 font-mono text-xs">{{ $row->period_month }}</td>
                                     <td class="px-4 py-3 font-semibold text-navy">{{ $row->book?->title ?? '—' }}</td>
-                                    <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::formatPrice($row->gross_poisha) }}</td>
+                                    <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::formatMoney($row->gross_poisha) }}</td>
                                     <td class="px-4 py-3 text-right">{{ $row->share_pct }}%</td>
-                                    <td class="px-4 py-3 text-right font-bold text-brand-deep">{{ \App\Support\BnNumeral::formatPrice($row->net_poisha) }}</td>
+                                    <td class="px-4 py-3 text-right font-bold text-brand-deep">{{ \App\Support\BnNumeral::formatMoney($row->net_poisha) }}</td>
                                     <td class="px-4 py-3 text-xs font-bold uppercase">{{ $row->status }}</td>
                                 </tr>
                             @endforeach

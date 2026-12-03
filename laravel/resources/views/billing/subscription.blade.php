@@ -1,7 +1,7 @@
 @php
     $locale = app()->getLocale();
-    $priceLabel = \App\Support\BnNumeral::formatPrice((int) $plan->price_poisha);
-    $balanceLabel = \App\Support\BnNumeral::formatPrice((int) $balancePoisha);
+    $priceLabel = \App\Support\BnNumeral::formatMoney((int) $plan->price_poisha);
+    $balanceLabel = \App\Support\BnNumeral::formatMoney((int) $balancePoisha);
     $canUsePremium = auth()->user()->canUsePremium();
 @endphp
 

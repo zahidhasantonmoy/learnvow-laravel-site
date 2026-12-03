@@ -1,6 +1,6 @@
 @php
     $locale = app()->getLocale();
-    $balanceLabel = \App\Support\BnNumeral::formatPrice((int) $balancePoisha);
+    $balanceLabel = \App\Support\BnNumeral::formatMoney((int) $balancePoisha);
 @endphp
 
 @extends('layouts.app', ['title' => __('billing.wallet.title').' | '.__('learnvow.brand'), 'noIndex' => true])
