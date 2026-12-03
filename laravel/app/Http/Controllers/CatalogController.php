@@ -144,6 +144,17 @@ class CatalogController extends Controller
         ]);
     }
 
+    public function bookLicense(?string $locale = null, ?string $slug = null): View
+    {
+        $resolvedSlug = $slug ?? $locale ?? '';
+        $book = $this->books->getPublishedBookBySlug($resolvedSlug);
+
+        return view('catalog.book-license', [
+            'book' => $book,
+            'license' => $book->resolvedLicense(),
+        ]);
+    }
+
     public function toggleFollow(Request $request, string $slug): RedirectResponse
     {
         $author = $this->books->getApprovedAuthorBySlug($slug);

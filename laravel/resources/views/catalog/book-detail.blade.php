@@ -175,6 +175,10 @@
                         @if ($book->bd_pod || $book->print_pdf)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border-warm text-navy">{{ __('catalog.book.print_available') }}</span>
                         @endif
+
+                        <a href="{{ url($localePrefix . '/books/' . $book->slug . '/license') }}" class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-brand/30 text-brand-deep hover:bg-brand-soft transition">
+                            📜 {{ $locale === 'bn' ? 'লাইসেন্স ও কপিরাইট' : 'License & Copyright' }}
+                        </a>
                     </div>
 
                     <h1 class="font-serif text-3xl sm:text-4xl font-bold text-brand-deep leading-tight">
@@ -198,7 +202,7 @@
                 {{-- Meta Chips --}}
                 <dl class="flex flex-wrap gap-4 text-sm text-navy/80 border-y border-border-warm py-3">
                     <div>
-                        <dt class="sr-only">Price</dt>
+                        <dt class="sr-only">{{ $locale === 'bn' ? 'মূল্য' : 'Price' }}</dt>
                         <dd class="text-2xl font-bold text-brand-deep">{{ $priceLabel }}</dd>
                     </div>
                     @if ($book->page_count)

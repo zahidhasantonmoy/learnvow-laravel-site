@@ -53,6 +53,9 @@ class Book extends Model implements HasMedia
         'sample_percent',
         'page_count',
         'published_year',
+        'publisher',
+        'cover_public_path',
+        'license_json',
         'status',
         'rejection_reason',
         'approved_by',
@@ -85,6 +88,7 @@ class Book extends Model implements HasMedia
             'series_order' => 'integer',
             'page_count' => 'integer',
             'published_year' => 'integer',
+            'license_json' => 'array',
             'published_at' => 'datetime',
             'is_preorder' => 'boolean',
             'release_at' => 'datetime',
@@ -127,15 +131,71 @@ class Book extends Model implements HasMedia
     {
         $media = $this->getFirstMedia('cover');
 
-        if ($media === null) {
-            return ['thumb' => null, 'card' => null, 'detail' => null];
+        if ($media !== null) {
+            return [
+                'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
+                'card' => $media->hasGeneratedConversion('card') ? $media->getUrl('card') : $media->getUrl(),
+                'detail' => $media->hasGeneratedConversion('detail') ? $media->getUrl('detail') : $media->getUrl(),
+            ];
         }
 
-        return [
-            'thumb' => $media->hasGeneratedConversion('thumb') ? $media->getUrl('thumb') : $media->getUrl(),
-            'card' => $media->hasGeneratedConversion('card') ? $media->getUrl('card') : $media->getUrl(),
-            'detail' => $media->hasGeneratedConversion('detail') ? $media->getUrl('detail') : $media->getUrl(),
-        ];
+        if (! empty($this->cover_public_path)) {
+            $baseUrl = rtrim((string) (config('filesystems.disks.r2_public.url') ?: env('R2_PUBLIC_URL', '')), '/');
+            $prefix = trim((string) $this->cover_public_path, '/');
+
+            if ($baseUrl !== '' && $prefix !== '') {
+                return [
+                    'thumb' => "{$baseUrl}/{$prefix}/thumb.webp",
+                    'card' => "{$baseUrl}/{$prefix}/card.webp",
+                    'detail' => "{$baseUrl}/{$prefix}/detail.webp",
+                ];
+            }
+        }
+
+        return ['thumb' => null, 'card' => null, 'detail' => null];
+    }
+
+    /**
+     * Normalized copyright & license metadata for /books/{slug}/license.
+     *
+     * @return array<string, mixed>
+     */
+    public function resolvedLicense(): array
+    {
+        $stored = is_array($this->license_json) ? $this->license_json : [];
+
+        $defaultType = $this->is_public_domain
+            ? 'Public Domain'
+            : ($this->is_free ? 'Free Licensed Edition' : 'All Rights Reserved (Licensed on LearnVow)');
+
+        return array_merge([
+            'license_type' => $defaultType,
+            'decision' => $this->is_public_domain
+                ? 'LearnVow-এ ব্যবহার করা যাবে — Public Domain (DRM-Free)'
+                : 'Licensed for digital reading on LearnVow',
+            'tier' => $this->is_public_domain ? 'Tier 1' : 'Standard',
+            'copyright_status' => $this->is_public_domain
+                ? 'Public Domain under Bangladesh Copyright Act 2023 (life + 60 years).'
+                : 'Copyright protected by the author/publisher. Licensed exclusively for authorized LearnVow readers.',
+            'bd_status' => $this->is_public_domain ? 'Public Domain in Bangladesh' : 'Copyright protected in Bangladesh',
+            'intl_status' => $this->is_public_domain ? 'Public Domain internationally' : 'Copyright protected internationally',
+            'commercial_use' => $this->is_public_domain ? 'অনুমোদিত' : 'অনুমোদিত নয় (ব্যক্তিগত পাঠের জন্য)',
+            'derivative' => $this->is_public_domain ? 'অনুমোদিত' : 'অনুমোদিত নয়',
+            'share_alike' => 'না',
+            'attribution' => $this->is_public_domain
+                ? 'Public Domain — no attribution legally required; crediting the author is customary.'
+                : 'Author attribution required.',
+            'source_name' => null,
+            'source_url' => null,
+            'edition' => null,
+            'publisher' => $this->publisher,
+            'published_year' => $this->published_year,
+            'format' => null,
+            'verification_notes' => null,
+            'verified_at' => null,
+            'notes' => null,
+            'takedown_contact' => 'copyright@learnvow.com',
+        ], array_filter($stored, fn (mixed $v): bool => $v !== null && $v !== ''));
     }
 
     public function registerMediaCollections(): void

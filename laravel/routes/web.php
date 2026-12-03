@@ -424,6 +424,7 @@ Route::middleware('public.cache:60')->group(function (): void {
     Route::get('/search', [CatalogController::class, 'browse'])->name('search');
     Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show');
     Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show');
+    Route::get('/books/{slug}/license', [CatalogController::class, 'bookLicense'])->name('books.license');
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
     Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq');
     Route::redirect('/faq', '/help', 301)->name('faq.redirect');
@@ -450,6 +451,7 @@ Route::middleware('public.cache:60')->group(function (): void {
             Route::get('/search', [CatalogController::class, 'browse'])->name('search.localized');
             Route::get('/categories/{slug}', [CatalogController::class, 'category'])->name('categories.show.localized');
             Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('books.show.localized');
+            Route::get('/books/{slug}/license', [CatalogController::class, 'bookLicense'])->name('books.license.localized');
             Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
             Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq.localized');
             Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show.localized');
