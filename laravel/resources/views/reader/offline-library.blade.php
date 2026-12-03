@@ -53,8 +53,8 @@
                 <ul class="divide-y divide-border-warm">
                     @foreach ($entitledBooks as $book)
                         <li class="py-2.5 flex items-center justify-between gap-3">
-                            <span class="font-serif font-semibold text-navy">{{ $book->title }}</span>
-                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-10 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold">
+                            <span class="font-serif font-semibold text-navy">{{ $book->title ?: $book->title_en }}</span>
+                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-10 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold shrink-0">
                                 Open Reader →
                             </a>
                         </li>
@@ -67,6 +67,7 @@
     <script>
         (async function () {
             const CHAPTER_CACHE = 'learnvow-offline-chapters-v1';
+            const titlesBySlug = @json($entitledBooks->mapWithKeys(fn ($b) => [$b->slug => ($b->title ?: $b->title_en)])->all());
             const dataSaverEl = document.getElementById('toggle-data-saver');
             const wifiOnlyEl = document.getElementById('toggle-wifi-only');
             const listEl = document.getElementById('offline-books-list');
@@ -121,7 +122,7 @@
                     const link = document.createElement('a');
                     link.href = `/reader/${encodeURIComponent(item.slug)}`;
                     link.className = 'font-serif font-bold text-brand-deep hover:underline';
-                    link.textContent = item.slug;
+                    link.textContent = titlesBySlug[item.slug] || item.slug.replace(/-/g, ' ');
                     const meta = document.createElement('p');
                     meta.className = 'text-xs text-navy/70';
                     meta.textContent = `${item.count} chapters · ${(item.bytes / 1024).toFixed(1)} KB`;

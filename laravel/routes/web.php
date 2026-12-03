@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountDeviceController;
+use App\Http\Controllers\AccountProfileController;
 use App\Http\Controllers\AdminFinanceExportController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\ReaderWebController;
 use App\Http\Controllers\ReadingCircleWebController;
 use App\Http\Controllers\ReadingInsightsWebController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SupportWebController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])
@@ -86,6 +88,33 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::get('/library', [LibraryEngagementWebController::class, 'library'])
         ->name('library.index');
 
+    Route::get('/my-library', [LibraryEngagementWebController::class, 'library'])
+        ->name('library.my');
+
+    Route::get('/{locale}/my-library', [LibraryEngagementWebController::class, 'library'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('library.my.localized');
+
+    Route::get('/support', [SupportWebController::class, 'index'])
+        ->name('support.index');
+
+    Route::post('/support', [SupportWebController::class, 'store'])
+        ->middleware('throttle:auth')
+        ->name('support.store');
+
+    Route::post('/support/{ticket}/reply', [SupportWebController::class, 'reply'])
+        ->middleware('throttle:auth')
+        ->name('support.reply');
+
+    Route::get('/account/profile', [AccountProfileController::class, 'show'])
+        ->name('account.profile');
+
+    Route::put('/account/profile', [AccountProfileController::class, 'update'])
+        ->name('account.profile.update');
+
+    Route::delete('/account/profile', [AccountProfileController::class, 'destroy'])
+        ->name('account.profile.destroy');
+
     Route::post('/logout', [WebAuthController::class, 'logout'])
         ->name('logout');
 
@@ -110,8 +139,15 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->middleware('throttle:payments')
         ->name('checkout.book.store');
 
+    Route::get('/orders', [BillingWebController::class, 'listOrders'])
+        ->name('orders.index');
+
     Route::get('/orders/{order}', [BillingWebController::class, 'showOrder'])
         ->name('orders.show');
+
+    Route::post('/orders/{order}/fix-trx', [BillingWebController::class, 'fixTrx'])
+        ->middleware('throttle:payments')
+        ->name('orders.fix_trx');
 
     Route::get('/orders/{order}/invoice', [BillingWebController::class, 'downloadInvoice'])
         ->name('orders.invoice');

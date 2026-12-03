@@ -128,7 +128,10 @@ class LearnVowReader {
     constructor(config) {
         this.config = config;
         this.settings = readSettings();
-        this.currentChapterNumber = config.initialChapterNumber || 1;
+        const firstTocChapter = Array.isArray(config.chapters) && config.chapters.length > 0
+            ? Number(config.chapters[0].chapter_number || 1)
+            : 1;
+        this.currentChapterNumber = Number(config.initialChapterNumber || firstTocChapter);
         this.currentChapter = null;
         this.currentCfi = config.initialCfi || null;
         this.bookInstance = null;
@@ -250,6 +253,10 @@ class LearnVowReader {
     }
 
     async loadChapter(chapterNumber) {
+        if (this.viewerEl) {
+            this.viewerEl.classList.remove('hidden');
+            this.viewerEl.innerHTML = '<div class="p-8 space-y-4 animate-pulse"><div class="h-6 w-2/5 rounded bg-border-warm/60"></div><div class="h-4 w-full rounded bg-border-warm/40"></div><div class="h-4 w-5/6 rounded bg-border-warm/40"></div><p class="text-xs opacity-60 pt-2">Loading chapter…</p></div>';
+        }
         const modeParam = this.config.sampleMode ? '?mode=sample' : '';
         const url = `/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/chapters/${chapterNumber}${modeParam}`;
 
@@ -373,7 +380,7 @@ class LearnVowReader {
         const overallFraction = Math.min(1, (chapterIdx + Math.max(0, Math.min(1, withinChapterFraction))) / totalChapters);
         const percent = Math.round(overallFraction * 100);
 
-        const totalPages = Math.max(1, Number(this.config.totalPages || totalChapters * 20));
+        const totalPages = Math.max(1, Number(this.config.totalPages || 1));
         const currentPage = Math.max(1, Math.min(totalPages, Math.round(overallFraction * totalPages) || 1));
 
         const estMinutes = Math.max(1, Number(this.currentChapter?.estimated_minutes || 4));

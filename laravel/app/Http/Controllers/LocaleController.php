@@ -85,6 +85,8 @@ class LocaleController extends Controller
             $rewrittenPath = preg_replace($pattern, "/{$locale}$2", $parsedPath, 1);
         } elseif ($parsedPath === '/') {
             $rewrittenPath = "/{$locale}";
+        } elseif (preg_match('#^/(books|search|categories|authors|help|legal|blog|series|clubs|royalty-policy|publishing-guide)(/|$)#', $parsedPath)) {
+            $rewrittenPath = "/{$locale}{$parsedPath}";
         } else {
             $rewrittenPath = $parsedPath;
         }

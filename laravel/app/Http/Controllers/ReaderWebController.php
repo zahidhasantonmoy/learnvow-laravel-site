@@ -25,9 +25,20 @@ class ReaderWebController extends Controller
             'highlights' => collect(),
         ];
 
+        $chapters = $tocData['chapters'] ?? [];
+        $chapterNumbers = array_map(fn (array $ch): int => (int) ($ch['chapter_number'] ?? 1), $chapters);
+
         $initialChapterNumber = (int) $request->query('chapter', 1);
-        if ($initialChapterNumber < 1) {
-            $initialChapterNumber = 1;
+        if ($initialChapterNumber < 1 || (! empty($chapterNumbers) && ! in_array($initialChapterNumber, $chapterNumbers, true))) {
+            $initialChapterNumber = $chapterNumbers[0] ?? 1;
+        }
+
+        $estimatedTotalPages = (int) ($book->page_count ?? 0);
+        if ($estimatedTotalPages <= 0) {
+            $totalWords = array_sum(array_map(fn (array $ch): int => (int) ($ch['word_count'] ?? 0), $chapters));
+            $estimatedTotalPages = $totalWords > 0
+                ? max(1, (int) ceil($totalWords / 250))
+                : max(1, count($chapters));
         }
 
         $sampleMode = ! $tocData['has_full_access'];
@@ -38,6 +49,7 @@ class ReaderWebController extends Controller
             'notebook' => $notebook,
             'sampleMode' => $sampleMode,
             'initialChapterNumber' => $initialChapterNumber,
+            'estimatedTotalPages' => $estimatedTotalPages,
             'initialCfi' => $request->query('cfi') ?: $notebook['progress']?->cfi,
         ]);
     }
@@ -82,7 +94,7 @@ class ReaderWebController extends Controller
             ? UserBook::query()
                 ->where('user_id', $request->user()->id)
                 ->active()
-                ->with('book:id,title,slug')
+                ->with('book:id,title,title_en,slug')
                 ->latest('granted_at')
                 ->get()
                 ->pluck('book')

@@ -56,5 +56,19 @@
                 </details>
             @endforeach
         </div>
+
+        <section class="rounded-2xl bg-paper-alt border border-border-warm p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="font-serif text-lg font-bold text-brand-deep">
+                    {{ $locale === 'bn' ? 'আরও সাহায্য দরকার?' : 'Still need help?' }}
+                </h2>
+                <p class="text-sm text-navy/75 mt-1">
+                    {{ $locale === 'bn' ? 'পেমেন্ট, অ্যাকাউন্ট বা বই সংক্রান্ত সমস্যায় সরাসরি সাপোর্ট টিকেট খুলুন।' : 'Open a support ticket directly for payment, account, or book issues.' }}
+                </p>
+            </div>
+            <a href="{{ route('support.index') }}" class="min-h-12 px-5 inline-flex items-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold text-sm transition">
+                {{ $locale === 'bn' ? 'সাপোর্ট টিকেট খুলুন →' : 'Open a Support Ticket →' }}
+            </a>
+        </section>
     </div>
 @endsection

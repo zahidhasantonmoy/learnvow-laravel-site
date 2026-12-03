@@ -24,10 +24,16 @@
         @else
             <ul class="space-y-3">
                 @foreach ($devices as $device)
-                    <li class="rounded-2xl bg-surface border border-border-warm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    @php($isCurrentDevice = ! empty($currentDeviceId) && $device->device_id === $currentDeviceId)
+                    <li class="rounded-2xl bg-surface border {{ $isCurrentDevice ? 'border-brand ring-1 ring-brand/30' : 'border-border-warm' }} p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <p class="font-bold text-navy">{{ $device->device_name ?: ucfirst((string) $device->platform) }}</p>
+                                @if ($isCurrentDevice)
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-deep text-paper">
+                                        This device
+                                    </span>
+                                @endif
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $device->revoked_at === null ? 'bg-brand-soft text-brand-deep' : 'bg-red-50 text-red-800' }}">
                                     {{ $device->revoked_at === null ? __('drm.devices.status_active') : __('drm.devices.status_revoked') }}
                                 </span>
@@ -42,7 +48,11 @@
                         </div>
 
                         @if ($device->revoked_at === null)
-                            <form method="POST" action="{{ route('account.devices.destroy', $device) }}">
+                            <form
+                                method="POST"
+                                action="{{ route('account.devices.destroy', $device) }}"
+                                @if ($isCurrentDevice) onsubmit="return confirm('This is your current device. Removing it will sign you out on this browser. Continue?')" @endif
+                            >
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="min-h-12 px-4 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-800 text-sm font-semibold transition cursor-pointer">

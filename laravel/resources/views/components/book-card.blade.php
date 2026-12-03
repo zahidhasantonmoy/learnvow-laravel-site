@@ -69,7 +69,7 @@
     <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
         <div>
             <h3 class="font-serif font-bold text-sm sm:text-base text-navy leading-snug line-clamp-2">
-                <a href="{{ $bookUrl }}" class="hover:text-brand transition">{{ $primaryTitle }}</a>
+                <a href="{{ $bookUrl }}" title="{{ $primaryTitle }}" class="hover:text-brand transition">{{ $primaryTitle }}</a>
             </h3>
             @if ($secondaryTitle)
                 <p class="text-xs text-navy/65 truncate mt-0.5">{{ $secondaryTitle }}</p>
