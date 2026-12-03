@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\PanelSafeLoginResponse;
 use App\Models\AuditLog;
 use App\Models\Author;
 use App\Models\AuthorPayout;
@@ -38,6 +39,7 @@ use App\Policies\RolePolicy;
 use App\Policies\SupportTicketPolicy;
 use App\Policies\UserPolicy;
 use App\Support\PhoneNormalizer;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse as FilamentLoginResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -51,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(FilamentLoginResponse::class, PanelSafeLoginResponse::class);
     }
 
     public function boot(): void
