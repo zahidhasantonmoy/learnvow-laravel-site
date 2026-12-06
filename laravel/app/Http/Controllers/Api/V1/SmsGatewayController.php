@@ -51,9 +51,10 @@ class SmsGatewayController extends Controller
     public function pendingSms(Request $request): JsonResponse
     {
         $limit = max(1, min(10, (int) $request->query('limit', 5)));
+        $includeBroadcast = $request->query('include_broadcast', '1') !== '0';
         $device = trim((string) $request->header('X-Gateway-Device', 'Android Gateway'));
 
-        $rows = $this->gateway->claimPendingSms($limit, $device);
+        $rows = $this->gateway->claimPendingSms($limit, $device, $includeBroadcast);
 
         return response()->json([
             'otp_enabled' => $this->gateway->isOtpGatewayEnabled(),
@@ -63,6 +64,8 @@ class SmsGatewayController extends Controller
                 'phone' => $sms->phone,
                 'message' => $sms->message,
                 'purpose' => $sms->purpose,
+                'priority' => $sms->priority,
+                'campaign_id' => $sms->campaign_id,
                 'attempts' => $sms->attempts,
                 'expires_at' => $sms->expires_at?->toIso8601String(),
             ])->values(),

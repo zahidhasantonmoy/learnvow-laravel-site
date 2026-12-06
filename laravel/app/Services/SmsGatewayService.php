@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\MfsSmsLog;
 use App\Models\Payment;
 use App\Models\PlatformSetting;
+use App\Models\SmsCampaign;
 use App\Models\SmsOutbox;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -172,18 +173,23 @@ class SmsGatewayService
     }
 
     /**
-     * Claim pending OTP messages for delivery (expires stale OTPs, reclaims stuck processing rows after 90s).
+     * Claim pending SMS messages for delivery:
+     * - OTPs (priority=10) & Individual Admin SMS (priority=5) ALWAYS jump ahead of Bulk Broadcasts (priority=1).
+     * - Respects scheduled_at, paused/cancelled campaigns, BD quiet hours (22:00-08:00 Asia/Dhaka), and phone's broadcast toggle.
      *
      * @return Collection<int, SmsOutbox>
      */
-    public function claimPendingSms(int $limit = 5, ?string $device = null): Collection
+    public function claimPendingSms(int $limit = 5, ?string $device = null, bool $includeBroadcast = true): Collection
     {
         if (! $this->isOtpGatewayEnabled()) {
             return new Collection;
         }
 
-        return DB::transaction(function () use ($limit, $device): Collection {
-            // 1. Expire any pending/processing OTP whose 60-min TTL has passed — never send stale OTPs.
+        $dhakaHour = (int) now('Asia/Dhaka')->format('G');
+        $isQuietHours = $dhakaHour >= 22 || $dhakaHour < 8;
+
+        return DB::transaction(function () use ($limit, $device, $includeBroadcast, $isQuietHours): Collection {
+            // 1. Expire any pending/processing SMS whose TTL has passed — never send stale OTPs.
             SmsOutbox::query()
                 ->whereIn('status', ['pending', 'processing'])
                 ->whereNotNull('expires_at')
@@ -197,13 +203,34 @@ class SmsGatewayService
                 ->where('attempts', '<', self::MAX_SEND_ATTEMPTS)
                 ->update(['status' => 'pending', 'claimed_at' => null]);
 
-            // 3. Lock and claim next pending messages.
-            $rows = SmsOutbox::query()
+            // 3. Lock and claim next pending messages ordered by priority DESC, id ASC.
+            $query = SmsOutbox::query()
                 ->where('status', 'pending')
                 ->where('attempts', '<', self::MAX_SEND_ATTEMPTS)
                 ->where(function ($q): void {
                     $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
                 })
+                ->where(function ($q): void {
+                    $q->whereNull('scheduled_at')->orWhere('scheduled_at', '<=', now());
+                });
+
+            if (! $includeBroadcast) {
+                $query->where('priority', '>', SmsOutbox::PRIORITY_BROADCAST);
+            }
+
+            // Exclude rows belonging to paused or cancelled campaigns (and quiet-hours broadcasts at night)
+            $query->where(function ($q) use ($isQuietHours): void {
+                $q->whereNull('campaign_id')
+                    ->orWhereHas('campaign', function ($cq) use ($isQuietHours): void {
+                        $cq->whereIn('status', [SmsCampaign::STATUS_QUEUED, SmsCampaign::STATUS_SENDING]);
+                        if ($isQuietHours) {
+                            $cq->where('respect_quiet_hours', false);
+                        }
+                    });
+            });
+
+            $rows = $query
+                ->orderByDesc('priority')
                 ->orderBy('id')
                 ->limit(max(1, min(10, $limit)))
                 ->lockForUpdate()
@@ -216,6 +243,13 @@ class SmsGatewayService
                     'claimed_at' => now(),
                     'gateway_device' => $device ?: $row->gateway_device,
                 ])->save();
+
+                if ($row->campaign_id !== null) {
+                    SmsCampaign::query()
+                        ->whereKey($row->campaign_id)
+                        ->where('status', SmsCampaign::STATUS_QUEUED)
+                        ->update(['status' => SmsCampaign::STATUS_SENDING]);
+                }
             }
 
             return $rows;
@@ -241,6 +275,17 @@ class SmsGatewayService
         }
 
         $sms->forceFill($updates)->save();
+
+        if ($sms->campaign_id !== null) {
+            $campaign = SmsCampaign::query()->find($sms->campaign_id);
+            if ($campaign !== null && in_array($campaign->status, [SmsCampaign::STATUS_QUEUED, SmsCampaign::STATUS_SENDING], true)) {
+                $remainingSms = $campaign->messages()->whereIn('status', ['pending', 'processing'])->count();
+                $emailsDone = ($campaign->email_sent_count + $campaign->email_failed_count) >= $campaign->total_email_recipients;
+                if ($remainingSms === 0 && $emailsDone) {
+                    $campaign->forceFill(['status' => SmsCampaign::STATUS_COMPLETED])->save();
+                }
+            }
+        }
 
         return $sms->fresh();
     }
