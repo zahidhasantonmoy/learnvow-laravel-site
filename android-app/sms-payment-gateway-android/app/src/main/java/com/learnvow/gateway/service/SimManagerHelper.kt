@@ -16,6 +16,7 @@ data class SimSlotInfo(
     val slotNumber: Int, // 1 or 2
     val subscriptionId: Int,
     val carrierName: String,
+    val countryIso: String = "bd",
 )
 
 class SimManagerHelper(private val context: Context, private val prefs: GatewayPrefs) {
@@ -34,6 +35,7 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
                     slotNumber = it.simSlotIndex + 1,
                     subscriptionId = it.subscriptionId,
                     carrierName = (it.carrierName?.toString()?.takeIf { n -> n.isNotBlank() } ?: "SIM ${it.simSlotIndex + 1}"),
+                    countryIso = it.countryIso?.lowercase() ?: "bd",
                 )
             }
         } catch (_: Throwable) {
@@ -45,7 +47,7 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
      * Selects the best available SIM slot respecting:
      * - User's SIM 1 / SIM 2 enable toggles
      * - Dual-SIM Round-Robin toggle
-     * - Remaining SMS balance > 0 (if balance tracking has been initialized or >0)
+     * - Remaining SMS balance > 0
      * - Per-SIM hourly & daily caps
      * - 3-strike circuit breaker auto-pause
      */
@@ -56,7 +58,6 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
         val candidates = if (sims.isNotEmpty()) {
             sims
         } else {
-            // Fallback single default SIM if READ_PHONE_STATE unavailable
             listOf(SimSlotInfo(1, SubscriptionManager.getDefaultSmsSubscriptionId(), "Default SIM"))
         }
 
@@ -88,23 +89,45 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
         return Pair(chosen, null)
     }
 
-    fun sendSms(smsId: Long, phone: String, message: String, sim: SimSlotInfo): Int {
-        val smsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.getSystemService(SmsManager::class.java).createForSubscriptionId(sim.subscriptionId)
+    /**
+     * On Bangladeshi SIMs (especially Teletalk / Samsung / older Android devices),
+     * local 11-digit format (01XXXXXXXXX) avoids carrier SYSTEM_ERR on +880 prefixes.
+     */
+    fun formatDialableDestination(phone: String, countryIso: String): String {
+        val cleaned = phone.trim().replace(" ", "").replace("-", "")
+        if (countryIso == "bd" && cleaned.startsWith("+8801") && cleaned.length == 14) {
+            return "0" + cleaned.substring(4)
+        }
+        if (countryIso == "bd" && cleaned.startsWith("8801") && cleaned.length == 13) {
+            return "0" + cleaned.substring(3)
+        }
+        return cleaned
+    }
+
+    private fun resolveSmsManager(sim: SimSlotInfo): SmsManager {
+        val validSub = sim.subscriptionId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && sim.subscriptionId > 0
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val base = context.getSystemService(SmsManager::class.java)
+            if (validSub) base.createForSubscriptionId(sim.subscriptionId) else base
         } else {
             @Suppress("DEPRECATION")
-            SmsManager.getSmsManagerForSubscriptionId(sim.subscriptionId)
+            if (validSub) SmsManager.getSmsManagerForSubscriptionId(sim.subscriptionId) else SmsManager.getDefault()
         }
+    }
 
+    fun sendSms(smsId: Long, phone: String, message: String, sim: SimSlotInfo): Int {
+        val smsManager = resolveSmsManager(sim)
+        val destination = formatDialableDestination(phone, sim.countryIso)
         val parts = smsManager.divideMessage(message)
         val segmentCount = parts.size.coerceAtLeast(1)
 
-        val sentIntent = Intent(SmsSentReceiver.ACTION_SMS_SENT).apply {
-            setPackage(context.packageName)
+        // Explicit component Intent ensures true resultCode (-1 / 1 / etc.) on Samsung, Oppo, Xiaomi & Android 7-15
+        val sentIntent = Intent(context, SmsSentReceiver::class.java).apply {
+            action = SmsSentReceiver.ACTION_SMS_SENT
             putExtra("sms_id", smsId)
             putExtra("sim_slot", sim.slotNumber)
             putExtra("segments", segmentCount)
-            putExtra("phone", phone)
+            putExtra("phone", destination)
         }
 
         val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
@@ -112,13 +135,13 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
 
         val sentPi = PendingIntent.getBroadcast(
             context,
-            (smsId % Int.MAX_VALUE).toInt(),
+            ((smsId * 31 + sim.slotNumber) % Int.MAX_VALUE).toInt(),
             sentIntent,
             pendingFlags
         )
 
         if (parts.size == 1) {
-            smsManager.sendTextMessage(phone, null, message, sentPi, null)
+            smsManager.sendTextMessage(destination, null, message, sentPi, null)
         } else {
             val sentIntents = ArrayList<PendingIntent>(parts.size).apply {
                 add(sentPi)
@@ -126,14 +149,16 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
                     add(
                         PendingIntent.getBroadcast(
                             context,
-                            ((smsId * 10 + i) % Int.MAX_VALUE).toInt(),
-                            Intent("com.learnvow.gateway.SMS_SENT_PART").setPackage(context.packageName),
+                            ((smsId * 31 + i + 10) % Int.MAX_VALUE).toInt(),
+                            Intent(context, SmsSentReceiver::class.java).apply {
+                                action = "com.learnvow.gateway.SMS_SENT_PART"
+                            },
                             pendingFlags
                         )
                     )
                 }
             }
-            smsManager.sendMultipartTextMessage(phone, null, parts, sentIntents, null)
+            smsManager.sendMultipartTextMessage(destination, null, parts, sentIntents, null)
         }
 
         return segmentCount

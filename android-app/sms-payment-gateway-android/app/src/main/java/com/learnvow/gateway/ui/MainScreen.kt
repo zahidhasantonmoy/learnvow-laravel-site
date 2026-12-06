@@ -699,7 +699,7 @@ private fun SettingsTab(prefs: GatewayPrefs, onReopenWizard: () -> Unit) {
             shape = RoundedCornerShape(16.dp)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Device & Oppo Permissions", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DeepNavy)
+                Text("Device Permissions & Background", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DeepNavy)
                 OutlinedButton(
                     onClick = { requestIgnoreBatteryOptimizations(context) },
                     modifier = Modifier.fillMaxWidth()
@@ -707,10 +707,10 @@ private fun SettingsTab(prefs: GatewayPrefs, onReopenWizard: () -> Unit) {
                     Text("Battery Optimization Settings")
                 }
                 OutlinedButton(
-                    onClick = { openOppoAutoLaunchSettings(context) },
+                    onClick = { openDeviceAutoStartSettings(context) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Oppo Auto-Launch Settings")
+                    Text("Device Battery / Auto-Start Settings")
                 }
                 OutlinedButton(
                     onClick = { openAppInfoSettings(context) },

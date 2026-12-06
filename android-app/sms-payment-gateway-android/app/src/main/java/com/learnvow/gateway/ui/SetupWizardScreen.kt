@@ -76,12 +76,22 @@ fun requestIgnoreBatteryOptimizations(context: Context) {
     }
 }
 
-fun openOppoAutoLaunchSettings(context: Context) {
+fun openDeviceAutoStartSettings(context: Context) {
     val candidates = listOf(
+        // Samsung One UI (Device Care / Battery)
+        ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+        ComponentName("com.samsung.android.sm", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+        // Oppo / Realme / OnePlus (ColorOS)
         ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
         ComponentName("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
         ComponentName("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
         ComponentName("com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"),
+        // Xiaomi / Redmi / Poco (MIUI / HyperOS)
+        ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        // Vivo (FuntouchOS)
+        ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+        // Huawei / Honor
+        ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
     )
     for (cn in candidates) {
         try {
@@ -223,7 +233,7 @@ fun SetupWizardScreen(
                 color = DeepNavy
             )
             Text(
-                text = "Step $step of 4 — Complete this once on your Oppo phone for 24/7 OTP & bKash/Nagad auto-verification.",
+                text = "Step $step of 4 — Complete this once on any Android phone (Samsung, Oppo, Xiaomi, etc.) for 24/7 OTP & bKash/Nagad auto-verification.",
                 fontSize = 13.sp,
                 color = MutedText
             )
@@ -320,9 +330,9 @@ fun SetupWizardScreen(
                             modifier = Modifier.padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("2. Keep Running 24/7 (Oppo ColorOS)", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = DeepNavy)
+                            Text("2. Keep Running 24/7 (Any Android Phone)", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = DeepNavy)
                             Text(
-                                "Prevent Oppo from sleeping the app in background and allow automatic restart after phone reboot.",
+                                "Prevent Samsung/Oppo/Xiaomi/Vivo from sleeping this app in the background and allow auto-restart after reboot.",
                                 fontSize = 13.sp,
                                 color = MutedText
                             )
@@ -359,10 +369,10 @@ fun SetupWizardScreen(
                             }
 
                             OutlinedButton(
-                                onClick = { openOppoAutoLaunchSettings(context) },
+                                onClick = { openDeviceAutoStartSettings(context) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Open Oppo Auto-Launch Settings")
+                                Text("Open Device Battery / Auto-Start Settings")
                             }
 
                             TextButton(

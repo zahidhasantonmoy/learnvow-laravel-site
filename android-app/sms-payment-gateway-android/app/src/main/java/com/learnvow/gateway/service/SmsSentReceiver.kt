@@ -52,12 +52,14 @@ class SmsSentReceiver : BroadcastReceiver() {
                         )
                     }
                 } else {
+                    val carrierErr = intent.getIntExtra("errorCode", -1)
                     val reason = when (resultCode) {
-                        SmsManager.RESULT_ERROR_GENERIC_FAILURE -> "Generic carrier failure (check SMS balance)"
+                        SmsManager.RESULT_ERROR_GENERIC_FAILURE ->
+                            "Carrier generic failure (code=$carrierErr — check SIM $simSlot balance/signal)"
                         SmsManager.RESULT_ERROR_NO_SERVICE -> "No cellular service on SIM $simSlot"
-                        SmsManager.RESULT_ERROR_NULL_PDU -> "Null PDU error"
-                        SmsManager.RESULT_ERROR_RADIO_OFF -> "Radio/SIM off"
-                        else -> "Carrier error code $resultCode"
+                        SmsManager.RESULT_ERROR_NULL_PDU -> "Null PDU error on SIM $simSlot"
+                        SmsManager.RESULT_ERROR_RADIO_OFF -> "Radio/SIM $simSlot is off"
+                        else -> "Send failed (result=$resultCode, carrier=$carrierErr)"
                     }
                     prefs.recordSimFailure(simSlot, reason)
                     api.reportSmsStatus(smsId, "failed", simSlot, reason)
