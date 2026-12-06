@@ -19,6 +19,7 @@ class SmsSentReceiver : BroadcastReceiver() {
         val simSlot = intent.getIntExtra("sim_slot", 1)
         val segments = intent.getIntExtra("segments", 1)
         val phone = intent.getStringExtra("phone").orEmpty()
+        val isBroadcast = intent.getBooleanExtra("is_broadcast", false)
         if (smsId <= 0L) return
 
         // IMPORTANT: Read resultCode BEFORE calling goAsync(), because goAsync() detaches mPendingResult
@@ -32,10 +33,10 @@ class SmsSentReceiver : BroadcastReceiver() {
             try {
                 if (resultCode == Activity.RESULT_OK) {
                     val remaining = prefs.deductSimBalance(simSlot, segments)
-                    prefs.recordSimSuccess(simSlot)
+                    prefs.recordSimSuccess(simSlot, isBroadcast)
                     prefs.appendLog(
-                        category = "OTP",
-                        title = "OTP Sent via SIM $simSlot ($segments seg)",
+                        category = if (isBroadcast) "BROADCAST" else "OTP",
+                        title = "${if (isBroadcast) "Broadcast" else "OTP"} Sent via SIM $simSlot ($segments seg)",
                         detail = "Job #$smsId -> $phone (SIM $simSlot bal: $remaining)",
                     )
                     api.reportSmsStatus(smsId, "sent", simSlot, null)

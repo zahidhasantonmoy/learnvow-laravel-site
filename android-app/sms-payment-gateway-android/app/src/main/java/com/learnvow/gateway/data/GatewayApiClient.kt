@@ -14,7 +14,11 @@ data class PendingSmsJob(
     val phone: String,
     val message: String,
     val purpose: String,
-)
+    val priority: Int = 10,
+) {
+    val isBroadcast: Boolean
+        get() = priority <= 1 || purpose == "admin_broadcast"
+}
 
 data class PingResult(
     val ok: Boolean,
@@ -105,10 +109,11 @@ class GatewayApiClient(private val prefs: GatewayPrefs) {
         }
     }
 
-    fun fetchPendingSms(limit: Int = 5): Pair<Boolean, List<PendingSmsJob>> {
+    fun fetchPendingSms(limit: Int = 5, includeBroadcast: Boolean = true): Pair<Boolean, List<PendingSmsJob>> {
         if (prefs.gatewaySecret.isBlank()) return Pair(false, emptyList())
+        val bcFlag = if (includeBroadcast) 1 else 0
         return try {
-            client.newCall(signedRequest("GET", "/sms/pending?limit=$limit")).execute().use { res ->
+            client.newCall(signedRequest("GET", "/sms/pending?limit=$limit&include_broadcast=$bcFlag")).execute().use { res ->
                 if (!res.isSuccessful) return Pair(false, emptyList())
                 val json = JSONObject(res.body?.string().orEmpty())
                 val remoteOtpEnabled = json.optBoolean("otp_enabled", true)
@@ -123,6 +128,7 @@ class GatewayApiClient(private val prefs: GatewayPrefs) {
                                 phone = o.optString("phone"),
                                 message = o.optString("message"),
                                 purpose = o.optString("purpose", "auth"),
+                                priority = o.optInt("priority", 10),
                             )
                         )
                     }

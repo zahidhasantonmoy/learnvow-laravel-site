@@ -37,6 +37,7 @@ class GatewayForegroundService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var mainLoopJob: Job? = null
+    private var consecutiveBroadcastsSinceBreak = 0
     private lateinit var prefs: GatewayPrefs
     private lateinit var api: GatewayApiClient
     private lateinit var simHelper: SimManagerHelper
@@ -166,30 +167,43 @@ class GatewayForegroundService : Service() {
             return
         }
 
-        val (remoteOtpEnabled, jobs) = api.fetchPendingSms(limit = 5)
+        val (remoteOtpEnabled, jobs) = api.fetchPendingSms(limit = 5, includeBroadcast = prefs.broadcastEnabled)
         if (!remoteOtpEnabled || jobs.isEmpty()) return
 
         for ((index, job) in jobs.withIndex()) {
             if (!prefs.otpEnabled) break
+            if (job.isBroadcast && !prefs.broadcastEnabled) continue
 
-            val (sim, errorReason) = simHelper.pickNextEligibleSim()
+            val (sim, errorReason) = simHelper.pickNextEligibleSim(isBroadcast = job.isBroadcast)
             if (sim == null) {
                 val reason = errorReason ?: "No eligible SIM available"
-                prefs.appendLog("OTP", "Cannot send OTP #${job.id}", reason, isError = true)
+                prefs.appendLog(if (job.isBroadcast) "BROADCAST" else "OTP", "Cannot send #${job.id}", reason, isError = true)
                 api.reportSmsStatus(job.id, "failed", null, reason)
-                break
+                if (!job.isBroadcast) break else continue
             }
 
             try {
-                simHelper.sendSms(job.id, job.phone, job.message, sim)
+                simHelper.sendSms(job.id, job.phone, job.message, sim, isBroadcast = job.isBroadcast)
             } catch (e: Throwable) {
                 val msg = e.message ?: "SmsManager exception"
                 prefs.recordSimFailure(sim.slotNumber, msg)
                 api.reportSmsStatus(job.id, "failed", sim.slotNumber, msg)
             }
 
-            // Human-like pacing delay between multiple OTPs in a batch
-            if (prefs.pacingEnabled && index < jobs.lastIndex) {
+            // Carrier anti-block pacing: slower 15-35s + 2m micro-break every 20 broadcasts; fast 4-8s for OTPs
+            if (job.isBroadcast) {
+                consecutiveBroadcastsSinceBreak++
+                if (consecutiveBroadcastsSinceBreak >= 20) {
+                    consecutiveBroadcastsSinceBreak = 0
+                    prefs.appendLog("BROADCAST", "Anti-block micro-break (2 min)", "Paused briefly after 20 broadcasts to protect SIM.")
+                    delay(120_000L)
+                } else if (prefs.pacingEnabled) {
+                    val minD = prefs.broadcastMinDelaySeconds
+                    val maxD = prefs.broadcastMaxDelaySeconds.coerceAtLeast(minD)
+                    val sleepSec = if (minD == maxD) minD else Random.nextInt(minD, maxD + 1)
+                    delay(sleepSec * 1000L)
+                }
+            } else if (prefs.pacingEnabled && index < jobs.lastIndex) {
                 val minD = prefs.minDelaySeconds
                 val maxD = prefs.maxDelaySeconds.coerceAtLeast(minD)
                 val sleepSec = if (minD == maxD) minD else Random.nextInt(minD, maxD + 1)

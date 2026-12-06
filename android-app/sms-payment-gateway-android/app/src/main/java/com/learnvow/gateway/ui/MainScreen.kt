@@ -204,6 +204,7 @@ private fun DashboardTab(
     val context = LocalContext.current
     val otpEnabled = remember(tick) { prefs.otpEnabled }
     val mfsEnabled = remember(tick) { prefs.mfsEnabled }
+    val broadcastEnabled = remember(tick) { prefs.broadcastEnabled }
     val sim1Bal = remember(tick) { prefs.sim1Balance }
     val sim2Bal = remember(tick) { prefs.sim2Balance }
     val threshold = remember(tick) { prefs.lowBalanceThreshold }
@@ -265,6 +266,25 @@ private fun DashboardTab(
                         }
                     )
                 }
+                HorizontalDivider(color = SoftBorder)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Allow Bulk Broadcast SMS", fontWeight = FontWeight.SemiBold, color = DeepNavy)
+                        Text("Slow anti-block pacing · OTPs always jump ahead", fontSize = 12.sp, color = MutedText)
+                    }
+                    Switch(
+                        checked = broadcastEnabled,
+                        onCheckedChange = {
+                            prefs.broadcastEnabled = it
+                            prefs.appendLog("BROADCAST", "Bulk Broadcast ${if (it) "ENABLED" else "PAUSED"}", "Toggled from Dashboard")
+                            onRefresh()
+                        }
+                    )
+                }
             }
         }
 
@@ -301,6 +321,7 @@ private fun DashboardTab(
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Live Telemetry", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DeepNavy)
                 StatRow("Total OTP Sent", "${prefs.totalOtpSent}")
+                StatRow("Total Broadcast Sent", "${prefs.totalBroadcastSent}")
                 StatRow("Total MFS Synced", "${prefs.totalMfsSynced}")
                 StatRow("Offline MFS Retry Queue", "$pendingMfs pending")
                 StatRow("Last Server Heartbeat", lastHb)
@@ -395,6 +416,10 @@ private fun SimAndPacingTab(prefs: GatewayPrefs, tick: Int, onChanged: () -> Uni
     var hourlyCap by remember { mutableStateOf(prefs.hourlyCapPerSim.toString()) }
     var dailyCap by remember { mutableStateOf(prefs.dailyCapPerSim.toString()) }
     var lowThreshold by remember { mutableStateOf(prefs.lowBalanceThreshold.toString()) }
+    var bcMinDelay by remember { mutableStateOf(prefs.broadcastMinDelaySeconds.toString()) }
+    var bcMaxDelay by remember { mutableStateOf(prefs.broadcastMaxDelaySeconds.toString()) }
+    var bcDailyCap by remember { mutableStateOf(prefs.broadcastDailyCapPerSim.toString()) }
+    var otpReserve by remember { mutableStateOf(prefs.otpBalanceReserve.toString()) }
     var savedMsg by remember { mutableStateOf("") }
 
     Column(
@@ -497,6 +522,48 @@ private fun SimAndPacingTab(prefs: GatewayPrefs, tick: Int, onChanged: () -> Uni
                     singleLine = true
                 )
 
+                HorizontalDivider(color = SoftBorder)
+                Text("Broadcast Anti-Block Protection", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DeepNavy)
+                Text("Slower delay + daily cap + OTP balance reserve protect your SIM from carrier spam blocks.", fontSize = 12.sp, color = MutedText)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = bcMinDelay,
+                        onValueChange = { bcMinDelay = it.filter(Char::isDigit) },
+                        label = { Text("BC Min Delay (s)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = bcMaxDelay,
+                        onValueChange = { bcMaxDelay = it.filter(Char::isDigit) },
+                        label = { Text("BC Max Delay (s)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = bcDailyCap,
+                        onValueChange = { bcDailyCap = it.filter(Char::isDigit) },
+                        label = { Text("BC Daily Cap/SIM") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = otpReserve,
+                        onValueChange = { otpReserve = it.filter(Char::isDigit) },
+                        label = { Text("OTP Reserve SMS") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+
                 Button(
                     onClick = {
                         prefs.minDelaySeconds = minDelay.toIntOrNull() ?: 4
@@ -504,7 +571,11 @@ private fun SimAndPacingTab(prefs: GatewayPrefs, tick: Int, onChanged: () -> Uni
                         prefs.hourlyCapPerSim = hourlyCap.toIntOrNull() ?: 15
                         prefs.dailyCapPerSim = dailyCap.toIntOrNull() ?: 80
                         prefs.lowBalanceThreshold = lowThreshold.toIntOrNull() ?: 50
-                        savedMsg = "Pacing & balance thresholds saved ✓"
+                        prefs.broadcastMinDelaySeconds = bcMinDelay.toIntOrNull() ?: 15
+                        prefs.broadcastMaxDelaySeconds = bcMaxDelay.toIntOrNull() ?: 35
+                        prefs.broadcastDailyCapPerSim = bcDailyCap.toIntOrNull() ?: 40
+                        prefs.otpBalanceReserve = otpReserve.toIntOrNull() ?: 20
+                        savedMsg = "OTP & Broadcast anti-block settings saved ✓"
                         onChanged()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ForestGreen),
@@ -547,7 +618,7 @@ private fun LogsTab(prefs: GatewayPrefs, tick: Int, onRefresh: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf("ALL", "OTP", "MFS", "BALANCE").forEach { cat ->
+            listOf("ALL", "OTP", "BROADCAST", "MFS", "BALANCE").forEach { cat ->
                 FilterChip(
                     selected = filter == cat,
                     onClick = { filter = cat },

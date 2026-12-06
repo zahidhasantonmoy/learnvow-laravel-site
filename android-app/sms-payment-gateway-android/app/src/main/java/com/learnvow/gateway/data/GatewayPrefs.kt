@@ -66,6 +66,10 @@ class GatewayPrefs(context: Context) {
         get() = prefs.getBoolean("mfs_enabled", true)
         set(v) = prefs.edit().putBoolean("mfs_enabled", v).apply()
 
+    var broadcastEnabled: Boolean
+        get() = prefs.getBoolean("broadcast_enabled", true)
+        set(v) = prefs.edit().putBoolean("broadcast_enabled", v).apply()
+
     // Dual-SIM Controls
     var sim1Enabled: Boolean
         get() = prefs.getBoolean("sim1_enabled", true)
@@ -103,6 +107,23 @@ class GatewayPrefs(context: Context) {
     var dailyCapPerSim: Int
         get() = prefs.getInt("daily_cap_per_sim", 80).coerceIn(1, 5000)
         set(v) = prefs.edit().putInt("daily_cap_per_sim", v.coerceIn(1, 5000)).apply()
+
+    // Broadcast Anti-Block Protection (separate slower pacing + OTP reserve)
+    var broadcastMinDelaySeconds: Int
+        get() = prefs.getInt("bc_min_delay_sec", 15).coerceIn(5, 180)
+        set(v) = prefs.edit().putInt("bc_min_delay_sec", v.coerceIn(5, 180)).apply()
+
+    var broadcastMaxDelaySeconds: Int
+        get() = prefs.getInt("bc_max_delay_sec", 35).coerceIn(broadcastMinDelaySeconds, 300)
+        set(v) = prefs.edit().putInt("bc_max_delay_sec", v.coerceIn(broadcastMinDelaySeconds, 300)).apply()
+
+    var broadcastDailyCapPerSim: Int
+        get() = prefs.getInt("bc_daily_cap_per_sim", 40).coerceIn(1, 500)
+        set(v) = prefs.edit().putInt("bc_daily_cap_per_sim", v.coerceIn(1, 500)).apply()
+
+    var otpBalanceReserve: Int
+        get() = prefs.getInt("otp_balance_reserve", 20).coerceIn(0, 500)
+        set(v) = prefs.edit().putInt("otp_balance_reserve", v.coerceIn(0, 500)).apply()
 
     // Per-SIM SMS Balance & Warning Threshold
     var sim1Balance: Int
@@ -142,6 +163,10 @@ class GatewayPrefs(context: Context) {
     var totalOtpSent: Int
         get() = prefs.getInt("total_otp_sent", 0)
         set(v) = prefs.edit().putInt("total_otp_sent", v).apply()
+
+    var totalBroadcastSent: Int
+        get() = prefs.getInt("total_broadcast_sent", 0)
+        set(v) = prefs.edit().putInt("total_broadcast_sent", v).apply()
 
     var totalMfsSynced: Int
         get() = prefs.getInt("total_mfs_synced", 0)
@@ -204,7 +229,7 @@ class GatewayPrefs(context: Context) {
 
     fun isSimPausedByCircuit(slot: Int): Boolean = if (slot == 1) sim1CircuitPaused else sim2CircuitPaused
 
-    fun recordSimSuccess(slot: Int) {
+    fun recordSimSuccess(slot: Int, isBroadcast: Boolean = false) {
         if (slot == 1) {
             sim1ConsecutiveFailures = 0
             sim1CircuitPaused = false
@@ -212,8 +237,37 @@ class GatewayPrefs(context: Context) {
             sim2ConsecutiveFailures = 0
             sim2CircuitPaused = false
         }
-        totalOtpSent += 1
+        if (isBroadcast) {
+            totalBroadcastSent += 1
+            recordSimBroadcastTimestamp(slot)
+        } else {
+            totalOtpSent += 1
+        }
         recordSimSendTimestamp(slot)
+    }
+
+    fun recordSimBroadcastTimestamp(slot: Int) {
+        val now = System.currentTimeMillis()
+        val key = "sim${slot}_bc_timestamps"
+        val arr = JSONArray(prefs.getString(key, "[]") ?: "[]")
+        val cutoff = now - 24 * 60 * 60 * 1000L
+        val fresh = JSONArray()
+        for (i in 0 until arr.length()) {
+            val ts = arr.optLong(i, 0L)
+            if (ts >= cutoff) fresh.put(ts)
+        }
+        fresh.put(now)
+        prefs.edit().putString(key, fresh.toString()).apply()
+    }
+
+    fun getSimBroadcastDailyCount(slot: Int): Int {
+        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        val arr = JSONArray(prefs.getString("sim${slot}_bc_timestamps", "[]") ?: "[]")
+        var count = 0
+        for (i in 0 until arr.length()) {
+            if (arr.optLong(i, 0L) >= cutoff) count++
+        }
+        return count
     }
 
     fun recordSimFailure(slot: Int, reason: String) {

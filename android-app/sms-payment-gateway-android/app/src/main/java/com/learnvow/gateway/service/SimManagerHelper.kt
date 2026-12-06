@@ -51,7 +51,7 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
      * - Per-SIM hourly & daily caps
      * - 3-strike circuit breaker auto-pause
      */
-    fun pickNextEligibleSim(): Pair<SimSlotInfo?, String?> {
+    fun pickNextEligibleSim(isBroadcast: Boolean = false): Pair<SimSlotInfo?, String?> {
         val sims = detectActiveSims()
         val eligible = mutableListOf<SimSlotInfo>()
 
@@ -65,7 +65,15 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
             val enabled = if (sim.slotNumber == 1) prefs.sim1Enabled else prefs.sim2Enabled
             if (!enabled) continue
             if (prefs.isSimPausedByCircuit(sim.slotNumber)) continue
-            if (prefs.getSimBalance(sim.slotNumber) <= 0) continue
+
+            val balance = prefs.getSimBalance(sim.slotNumber)
+            if (balance <= 0) continue
+
+            // Protect OTP reserve & daily broadcast cap from bulk broadcasts
+            if (isBroadcast) {
+                if (balance <= prefs.otpBalanceReserve) continue
+                if (prefs.getSimBroadcastDailyCount(sim.slotNumber) >= prefs.broadcastDailyCapPerSim) continue
+            }
 
             val (hourly, daily) = prefs.getSimCounts(sim.slotNumber)
             if (hourly >= prefs.hourlyCapPerSim) continue
@@ -75,7 +83,12 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
         }
 
         if (eligible.isEmpty()) {
-            return Pair(null, "No eligible SIM (check SIM toggle, balance > 0, caps, or circuit breaker).")
+            val msg = if (isBroadcast) {
+                "No eligible SIM for broadcast (check SIM toggle, OTP reserve > ${prefs.otpBalanceReserve}, or daily broadcast cap ${prefs.broadcastDailyCapPerSim}/SIM)."
+            } else {
+                "No eligible SIM (check SIM toggle, balance > 0, caps, or circuit breaker)."
+            }
+            return Pair(null, msg)
         }
 
         val chosen = if (prefs.dualSimRoundRobin && eligible.size >= 2) {
@@ -115,7 +128,7 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
         }
     }
 
-    fun sendSms(smsId: Long, phone: String, message: String, sim: SimSlotInfo): Int {
+    fun sendSms(smsId: Long, phone: String, message: String, sim: SimSlotInfo, isBroadcast: Boolean = false): Int {
         val smsManager = resolveSmsManager(sim)
         val destination = formatDialableDestination(phone, sim.countryIso)
         val parts = smsManager.divideMessage(message)
@@ -128,6 +141,7 @@ class SimManagerHelper(private val context: Context, private val prefs: GatewayP
             putExtra("sim_slot", sim.slotNumber)
             putExtra("segments", segmentCount)
             putExtra("phone", destination)
+            putExtra("is_broadcast", isBroadcast)
         }
 
         val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
