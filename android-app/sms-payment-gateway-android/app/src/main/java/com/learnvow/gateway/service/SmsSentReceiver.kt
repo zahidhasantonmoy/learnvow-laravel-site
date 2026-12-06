@@ -21,8 +21,10 @@ class SmsSentReceiver : BroadcastReceiver() {
         val phone = intent.getStringExtra("phone").orEmpty()
         if (smsId <= 0L) return
 
-        val pendingResult = goAsync()
+        // IMPORTANT: Read resultCode BEFORE calling goAsync(), because goAsync() detaches mPendingResult
+        // from the receiver and makes this.resultCode always return 0!
         val resultCode = this.resultCode
+        val pendingResult = goAsync()
         val prefs = GatewayPrefs(context)
         val api = GatewayApiClient(prefs)
 
