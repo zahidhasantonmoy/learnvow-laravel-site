@@ -106,6 +106,13 @@ test('New email registration sends welcome notification with 6-digit code + sign
     expect($user->fresh()->email_verified_at)->not->toBeNull();
     expect(AuditLog::query()->where('action', 'email.verified')->where('actor_id', $user->id)->exists())->toBeTrue();
 
+    // Phone verification is also mandatory before purchase
+    $this->actingAs($user->fresh())
+        ->get('/checkout/books/'.$book->slug)
+        ->assertRedirect('/phone/verify');
+
+    $user->forceFill(['phone' => '+8801712349999', 'phone_verified_at' => now()])->save();
+
     // Now checkout & API order succeed
     $this->actingAs($user->fresh())
         ->get('/checkout/books/'.$book->slug)

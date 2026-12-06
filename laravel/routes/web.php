@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminFinanceExportController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\Auth\WebAuthController;
 use App\Http\Controllers\AuthorApplicationWebController;
 use App\Http\Controllers\AuthorStudioWebController;
@@ -105,6 +106,17 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
         ->middleware('throttle:otp')
         ->name('verification.send');
+
+    Route::get('/phone/verify', [PhoneVerificationController::class, 'show'])
+        ->name('phone.verify.notice');
+
+    Route::post('/phone/verify/otp', [PhoneVerificationController::class, 'requestOtp'])
+        ->middleware('throttle:otp')
+        ->name('phone.verify.otp');
+
+    Route::post('/phone/verify/confirm', [PhoneVerificationController::class, 'verifyOtp'])
+        ->middleware('throttle:otp-verify')
+        ->name('phone.verify.confirm');
 
     Route::get('/library', [LibraryEngagementWebController::class, 'library'])
         ->name('library.index');

@@ -38,10 +38,26 @@
                 <div>
                     <label class="block text-xs font-bold text-navy mb-1">Email (Read-only)</label>
                     <input type="text" value="{{ $user->email ?: '—' }}" disabled class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper-alt text-sm text-navy/60">
+                    @if (! empty($user->email))
+                        <p class="text-xs mt-1">
+                            @if ($user->email_verified_at)
+                                <span class="text-emerald-700 font-semibold">✓ Email Verified</span>
+                            @else
+                                <a href="{{ route('verification.notice') }}" class="text-amber-700 font-semibold underline">Verify Email →</a>
+                            @endif
+                        </p>
+                    @endif
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-navy mb-1">Phone (Read-only)</label>
                     <input type="text" value="{{ $user->phone ?: '—' }}" disabled class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper-alt text-sm text-navy/60">
+                    <p class="text-xs mt-1">
+                        @if ($user->phone_verified_at)
+                            <span class="text-emerald-700 font-semibold">✓ Phone Verified</span>
+                        @else
+                            <a href="{{ route('phone.verify.notice') }}" class="text-amber-700 font-semibold underline">Verify Phone (Required for purchases) →</a>
+                        @endif
+                    </p>
                 </div>
             </div>
             <button type="submit" class="min-h-12 px-6 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">

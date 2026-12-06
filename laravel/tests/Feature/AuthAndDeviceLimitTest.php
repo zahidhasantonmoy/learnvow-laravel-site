@@ -55,7 +55,8 @@ it('registers and logs in via phone OTP on API with queued job, auto reader role
         ->assertOk()
         ->assertJsonPath('phone', '+8801755112233');
 
-    // Second OTP login with alternate local format resolves to the SAME single account
+    // Second OTP login with alternate local format resolves to the SAME single account (after 3-min cooldown)
+    $this->travel(4)->minutes();
     $this->postJson('/api/v1/auth/otp', ['phone' => '8801755112233'])->assertStatus(202);
     $secondCode = null;
     Bus::assertDispatched(SendOtpJob::class, function (SendOtpJob $job) use (&$secondCode): bool {
@@ -136,10 +137,10 @@ it('logs in via web cookie session using phone OTP and optional email or Google 
 it('rate limits OTP requests per phone (60s cooldown) and per IP (10/min)', function () {
     Bus::fake();
 
-    // First OTP for phone succeeds (202); immediate resend within 60s returns 429 + retry_after
+    // First OTP for phone succeeds (202); immediate resend within 180s returns 429 + retry_after
     $this->postJson('/api/v1/auth/otp', ['phone' => '01911000001'])
         ->assertStatus(202)
-        ->assertJsonPath('resend_available_in', 60);
+        ->assertJsonPath('resend_available_in', 180);
 
     $this->postJson('/api/v1/auth/otp', ['phone' => '01911000001'])
         ->assertStatus(429)

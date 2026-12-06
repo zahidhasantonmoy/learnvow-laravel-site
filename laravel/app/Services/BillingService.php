@@ -371,7 +371,7 @@ class BillingService
             ]);
         }
 
-        return $this->driver('manual')->initiatePayment($order, [
+        $payment = $this->driver('manual')->initiatePayment($order, [
             'provider' => $provider,
             'trx_id' => $trxId,
             'amount_poisha' => $amountPoisha,
@@ -379,6 +379,9 @@ class BillingService
             'ip' => $ip,
             'user_agent' => $userAgent,
         ]);
+
+        // If the bKash/Nagad SMS already arrived in mfs_sms_logs before user submitted TrxID, auto-verify immediately.
+        return app(SmsGatewayService::class)->tryAutoMatchSubmittedPayment($payment, $ip, $userAgent) ?? $payment;
     }
 
     /**

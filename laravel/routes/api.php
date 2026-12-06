@@ -16,7 +16,9 @@ use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\PrintController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
+use App\Http\Controllers\Api\V1\SmsGatewayController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\SupportWebController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -97,6 +99,26 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:payments')
         ->name('api.v1.webhooks.payments');
 
+    // Private Android SMS OTP & bKash/Nagad Payment Verification Gateway (HMAC-SHA256 authenticated)
+    Route::prefix('gateway')
+        ->middleware('gateway.hmac')
+        ->group(function (): void {
+            Route::get('/ping', [SmsGatewayController::class, 'ping'])
+                ->name('api.v1.gateway.ping');
+
+            Route::post('/heartbeat', [SmsGatewayController::class, 'heartbeat'])
+                ->name('api.v1.gateway.heartbeat');
+
+            Route::get('/sms/pending', [SmsGatewayController::class, 'pendingSms'])
+                ->name('api.v1.gateway.sms.pending');
+
+            Route::post('/sms/{sms}/status', [SmsGatewayController::class, 'reportSmsStatus'])
+                ->name('api.v1.gateway.sms.status');
+
+            Route::post('/payments/sms-webhook', [SmsGatewayController::class, 'mfsWebhook'])
+                ->name('api.v1.gateway.payments.sms_webhook');
+        });
+
     Route::prefix('auth')->group(function (): void {
         Route::post('/otp', [AuthController::class, 'requestOtp'])
             ->middleware('throttle:otp')
@@ -126,6 +148,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/email/resend', [EmailVerificationController::class, 'resendApi'])
             ->middleware('throttle:otp')
             ->name('api.v1.email.resend');
+
+        Route::post('/phone/otp', [PhoneVerificationController::class, 'requestOtpApi'])
+            ->middleware('throttle:otp')
+            ->name('api.v1.phone.otp');
+
+        Route::post('/phone/verify', [PhoneVerificationController::class, 'verifyOtpApi'])
+            ->middleware('throttle:otp-verify')
+            ->name('api.v1.phone.verify');
 
         Route::get('/me', function (Request $request): JsonResponse {
             $user = $request->user();

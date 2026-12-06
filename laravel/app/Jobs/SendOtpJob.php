@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\SmsGatewayService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -16,16 +17,24 @@ class SendOtpJob implements ShouldQueue
         public readonly string $phone,
         public readonly string $code,
         public readonly string $purpose = 'auth',
+        public readonly ?string $locale = null,
     ) {}
 
-    public function handle(): void
+    public function handle(SmsGatewayService $gateway): void
     {
-        // Log driver at MVP; swap in Bangladesh SMS gateway provider without touching callers.
-        Log::info('LearnVow OTP queued delivery', [
+        $sms = $gateway->queueOtpSms(
+            phone: $this->phone,
+            code: $this->code,
+            purpose: $this->purpose,
+            locale: $this->locale,
+        );
+
+        Log::info('LearnVow OTP queued to sms_outbox', [
+            'sms_outbox_id' => $sms->id,
             'phone' => $this->phone,
             'purpose' => $this->purpose,
             'code' => app()->isProduction() ? '[REDACTED]' : $this->code,
-            'ttl_minutes' => 5,
+            'ttl_minutes' => \App\Models\OtpCode::TTL_MINUTES,
         ]);
     }
 }

@@ -8,7 +8,7 @@ class OtpCode extends Model
 {
     public const MAX_ATTEMPTS = 5;
 
-    public const TTL_MINUTES = 5;
+    public const TTL_MINUTES = 60;
 
     /**
      * @var list<string>

@@ -76,4 +76,10 @@ return [
         'reward_days' => (int) env('LEARNVOW_REFERRAL_REWARD_DAYS', 7),
         'monthly_cap' => (int) env('LEARNVOW_REFERRAL_MONTHLY_CAP', 5),
     ],
+
+    'gateway' => [
+        'secret' => env('GATEWAY_DEVICE_SECRET'),
+        'allowed_senders' => ['bKash', 'NAGAD', 'bkash', 'nagad'],
+        'replay_window_seconds' => 300,
+    ],
 ];

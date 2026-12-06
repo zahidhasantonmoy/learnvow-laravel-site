@@ -15,24 +15,29 @@ use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
-    public const OTP_RESEND_COOLDOWN_SECONDS = 60;
+    public const OTP_RESEND_COOLDOWN_SECONDS = 180; // 3 minutes
+
+    public const OTP_MAX_PER_HOUR = 3;
+
+    public const OTP_MAX_PER_DAY = 5;
 
     public function __construct(
         private readonly DeviceService $devices,
     ) {}
 
-    public function requestOtp(string $rawPhone, ?string $ipAddress = null): OtpCode
+    public function requestOtp(string $rawPhone, ?string $ipAddress = null, string $purpose = 'auth'): OtpCode
     {
         $phone = PhoneNormalizer::normalize($rawPhone);
 
-        $existingUser = User::query()->where('phone', $phone)->first();
-        if ($existingUser !== null && $existingUser->isBlocked()) {
-            throw new AccountBlockedException($existingUser->status);
+        if ($purpose === 'auth') {
+            $existingUser = User::query()->where('phone', $phone)->first();
+            if ($existingUser !== null && $existingUser->isBlocked()) {
+                throw new AccountBlockedException($existingUser->status);
+            }
         }
 
         $recentOtp = OtpCode::query()
             ->where('phone', $phone)
-            ->whereNull('consumed_at')
             ->latest('id')
             ->first();
 
@@ -43,9 +48,35 @@ class AuthService
             }
         }
 
+        $hourlyCount = OtpCode::query()
+            ->where('phone', $phone)
+            ->where('created_at', '>=', now()->subHour())
+            ->count();
+
+        if ($hourlyCount >= self::OTP_MAX_PER_HOUR) {
+            throw ValidationException::withMessages([
+                'phone' => [app()->getLocale() === 'bn'
+                    ? '১ ঘণ্টায় সর্বোচ্চ ৩ বার OTP পাঠানো যায়। অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।'
+                    : 'Maximum 3 OTP requests per hour reached for this number. Please try again later.'],
+            ]);
+        }
+
+        $dailyCount = OtpCode::query()
+            ->where('phone', $phone)
+            ->where('created_at', '>=', now()->subDay())
+            ->count();
+
+        if ($dailyCount >= self::OTP_MAX_PER_DAY) {
+            throw ValidationException::withMessages([
+                'phone' => [app()->getLocale() === 'bn'
+                    ? 'আজকের জন্য সর্বোচ্চ ৫ বার OTP পাঠানো হয়ে গেছে। আগামীকাল আবার চেষ্টা করুন অথবা Google/Email ব্যবহার করুন।'
+                    : 'Daily limit of 5 OTP requests reached for this number. Please try tomorrow or use Google/Email.'],
+            ]);
+        }
+
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        $otp = DB::transaction(function () use ($phone, $code, $ipAddress): OtpCode {
+        $otp = DB::transaction(function () use ($phone, $code, $ipAddress, $purpose): OtpCode {
             OtpCode::query()
                 ->where('phone', $phone)
                 ->whereNull('consumed_at')
@@ -54,16 +85,80 @@ class AuthService
             return OtpCode::query()->create([
                 'phone' => $phone,
                 'code_hash' => Hash::make($code),
-                'purpose' => 'auth',
+                'purpose' => $purpose,
                 'attempts' => 0,
                 'expires_at' => now()->addMinutes(OtpCode::TTL_MINUTES),
                 'ip_address' => $ipAddress,
             ]);
         });
 
-        SendOtpJob::dispatch($phone, $code, 'auth');
+        SendOtpJob::dispatch($phone, $code, $purpose, app()->getLocale());
 
         return $otp;
+    }
+
+    public function verifyPhoneForUser(User $user, string $rawPhone, string $code, ?string $ip = null, ?string $userAgent = null): User
+    {
+        $phone = PhoneNormalizer::normalize($rawPhone);
+
+        $takenByOther = User::query()
+            ->where('phone', $phone)
+            ->where('id', '!=', $user->id)
+            ->exists();
+
+        if ($takenByOther) {
+            throw ValidationException::withMessages([
+                'phone' => [__('auth.phone_taken')],
+            ]);
+        }
+
+        $otp = OtpCode::query()
+            ->where('phone', $phone)
+            ->whereNull('consumed_at')
+            ->latest('id')
+            ->first();
+
+        if ($otp === null || $otp->isExpired()) {
+            throw ValidationException::withMessages([
+                'code' => [__('auth.otp_expired')],
+            ]);
+        }
+
+        if ($otp->hasExceededAttempts()) {
+            throw ValidationException::withMessages([
+                'code' => [__('auth.otp_attempts_exceeded')],
+            ]);
+        }
+
+        if (! Hash::check(trim($code), $otp->code_hash)) {
+            $otp->increment('attempts');
+
+            throw ValidationException::withMessages([
+                'code' => [__('auth.otp_invalid')],
+            ]);
+        }
+
+        return DB::transaction(function () use ($user, $phone, $otp, $ip, $userAgent): User {
+            $otp->update(['consumed_at' => now()]);
+
+            $user->forceFill([
+                'phone' => $phone,
+                'phone_verified_at' => now(),
+            ])->save();
+
+            \App\Models\AuditLog::query()->create([
+                'actor_id' => $user->id,
+                'action' => 'phone.verified',
+                'subject_type' => User::class,
+                'subject_id' => $user->id,
+                'before' => ['phone_verified_at' => null],
+                'after' => ['phone' => $phone],
+                'ip_address' => $ip,
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+            ]);
+
+            return $user->fresh();
+        });
     }
 
     /**

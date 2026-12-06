@@ -9,6 +9,7 @@ use App\Http\Middleware\PublicCacheHeaders;
 use App\Http\Middleware\ReaderSecurityHeaders;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\VerifyGatewaySignature;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'reader.headers' => ReaderSecurityHeaders::class,
             'feature' => EnsureFeatureEnabled::class,
             'public.cache' => PublicCacheHeaders::class,
+            'gateway.hmac' => VerifyGatewaySignature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
