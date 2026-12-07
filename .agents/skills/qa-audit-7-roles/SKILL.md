@@ -8,7 +8,13 @@ description: >-
 
 # LearnVow 7-Role QA & Security Audit Runbook
 
-Use this workflow to perform a repeatable, thorough QA audit across all 7 launch roles and produce unified reports inside `qa-reports/YYYY-MM-DD/`.
+Use this workflow as the shared QA standard across all 7 launch roles, or invoke the specialized slash commands directly:
+- `/test-role <role>` — Deeply audit one role and write its Bangla report
+- `/audit-all` — Run all 7 roles end-to-end and consolidate
+- `/consolidate` — Build `00-FINAL-SUMMARY.md` & `00-FIX-PLAN.md`
+- `/fix-phase <phase>` — Fix a phase of issues with Pest tests, commit & push
+- `/retest` — Re-verify `FIXED-PENDING-RETEST` issues live (`FIXED-VERIFIED` / `REOPENED`)
+- `/smoke` — Fast 60-second post-deploy health check
 
 ## Output Folder Structure
 Save all reports for a run in a single dated folder (never split across two folders):

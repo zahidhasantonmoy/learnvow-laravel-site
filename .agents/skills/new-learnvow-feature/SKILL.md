@@ -13,7 +13,7 @@ Follow these 6 steps in order for every new LearnVow feature.
 
 ## Step 1 — Product Law & Prototype Alignment
 1. Check `AGENTS.md` (locked stack, 7 roles, integer poisha money math, manual TrxID payments, R2 streaming).
-2. If the feature touches UI or roles, inspect the relevant section of `docs/02-roles-and-permissions.md` and `docs/05-prototype-v3.21.html` (via browser, never raw HTML source).
+2. If the feature touches UI or roles, inspect the relevant section of `docs/03-roles-and-permissions.md` and `docs/12-prototype-v3.21.html` (via browser, never raw HTML source).
 3. If any business rule, role limit, or UX choice is ambiguous, ask the owner **before** writing code.
 4. For any task over ~30 minutes, create an Implementation Plan artifact and get approval first.
 
