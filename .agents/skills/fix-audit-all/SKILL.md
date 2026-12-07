@@ -108,3 +108,10 @@ Deliver a clean Bangla final summary table:
 - Total full-suite Pest assertions passed & Vite build status (if applicable).
 - Explicit list of any `BLOCKED` or `NEEDS-OWNER-DECISION` items.
 - Recommended next sequence: **`/cpanel-deploy` → `/smoke` → `/retest`** (and **`/audit-cleanup`** if `[QA-TEST]` data remains).
+
+---
+
+## Best-Practice Execution Tips (For Large 7-Role Campaigns)
+1. **Two-Pass Strategy (Blockers First, Polish Second):** For large audits (15+ issues), run `/fix-audit-all --severity=P0,P1` first → deploy & verify via `/cpanel-deploy` → `/smoke` → `/retest`, then run a clean second pass with `/fix-audit-all --severity=P2`.
+2. **Unattended Long Runs (`--auto` + `/goal`):** Use `/fix-audit-all --auto` when running all 7 roles end-to-end so ambiguous owner decisions are logged as `NEEDS-OWNER-DECISION` without stalling the campaign (pair with `/goal` for thorough long runs).
+3. **Context Hygiene (`fix-progress.json` + `/compact`):** After fixing 4–5 heavy roles in one conversation, recommend `/compact` to keep context crisp — `qa-reports/<date>/fix-progress.json` ensures the next invocation resumes from the exact remaining role with zero repeated work.
