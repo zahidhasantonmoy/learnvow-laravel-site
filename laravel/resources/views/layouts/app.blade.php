@@ -4,14 +4,17 @@
     $pathWithoutLocale = preg_replace('#^/(en|bn)(/|$)#', '/', $currentPath) ?: '/';
     $pathSuffix = $pathWithoutLocale === '/' ? '' : $pathWithoutLocale;
 
-    $enUrl = url('/en' . $pathSuffix);
-    $bnUrl = url('/bn' . $pathSuffix);
+    $isLocalePrefixedRoute = $pathWithoutLocale === '/'
+        || preg_match('#^/(books|search|categories|authors|help|legal|royalty-policy|publishing-guide|blog|series|clubs|login|forgot-password|my-library|support|support-chat)(/|$)#', $pathWithoutLocale) === 1;
+    $enUrl = $isLocalePrefixedRoute ? url('/en' . $pathSuffix) : url($pathWithoutLocale);
+    $bnUrl = $isLocalePrefixedRoute ? url('/bn' . $pathSuffix) : url($pathWithoutLocale);
     $canonicalUrl = $canonical ?? ($locale === 'bn' ? $bnUrl : $enUrl);
     $pageTitle = $title ?? __('catalog.home_title');
     $pageDescription = $metaDescription ?? __('learnvow.meta_description');
     $ogType = $ogType ?? 'website';
     $ogImage = $ogImage ?? url('/images/og-default.png');
     $useBnDigits = \App\Support\BnNumeral::shouldUseBengali();
+    $copyrightYear = ($locale === 'bn' || $useBnDigits) ? \App\Support\BnNumeral::convert((string) now()->year) : now()->year;
     $localePrefix = '/' . $locale;
 
     $orgJsonLd = [
@@ -136,7 +139,7 @@
                             aria-label="{{ __('catalog.book.numerals_toggle') }}"
                             class="min-h-12 px-3 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition cursor-pointer"
                         >
-                            {{ $useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩' }}
+                            {{ $locale === 'bn' ? ($useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩') : ($useBnDigits ? 'Digits: EN (123)' : 'Digits: BN (১২৩)') }}
                         </button>
                     </form>
 
@@ -157,7 +160,9 @@
                     {{-- Auth Actions --}}
                     @auth
                         @if (\App\Support\FeatureFlag::enabled('notifications'))
-                            @php($unreadNotifs = auth()->user()->unreadNotifications()->count())
+                            @php
+                                $unreadNotifs = auth()->user()->unreadNotifications()->count();
+                            @endphp
                             <a href="{{ route('notifications.index') }}" aria-label="{{ __('engagement.notifications.title') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center gap-1 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
                                 <span>🔔</span>
                                 @if ($unreadNotifs > 0)
@@ -400,11 +405,27 @@
             </div>
 
             <div class="mt-10 pt-6 border-t border-border-warm flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-navy/70">
-                <p>{{ __('learnvow.footer.copyright', ['year' => now()->year]) }}</p>
+                <p>{{ __('learnvow.footer.copyright', ['year' => $copyrightYear]) }}</p>
                 <div class="flex items-center gap-3">
-                    <a href="{{ $enUrl }}" class="font-semibold {{ $locale === 'en' ? 'text-brand-deep underline' : 'hover:text-brand' }}">English</a>
-                    <span aria-hidden="true">·</span>
-                    <a href="{{ $bnUrl }}" class="font-semibold {{ $locale === 'bn' ? 'text-brand-deep underline' : 'hover:text-brand' }}">বাংলা</a>
+                    @if ($isLocalePrefixedRoute)
+                        <a href="{{ $enUrl }}" class="font-semibold {{ $locale === 'en' ? 'text-brand-deep underline' : 'hover:text-brand' }}">English</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="{{ $bnUrl }}" class="font-semibold {{ $locale === 'bn' ? 'text-brand-deep underline' : 'hover:text-brand' }}">বাংলা</a>
+                    @else
+                        <form method="POST" action="{{ route('locale.switch') }}" class="inline">
+                            @csrf
+                            <input type="hidden" name="locale" value="en">
+                            <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
+                            <button type="submit" class="font-semibold cursor-pointer {{ $locale === 'en' ? 'text-brand-deep underline' : 'hover:text-brand' }}">English</button>
+                        </form>
+                        <span aria-hidden="true">·</span>
+                        <form method="POST" action="{{ route('locale.switch') }}" class="inline">
+                            @csrf
+                            <input type="hidden" name="locale" value="bn">
+                            <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
+                            <button type="submit" class="font-semibold cursor-pointer {{ $locale === 'bn' ? 'text-brand-deep underline' : 'hover:text-brand' }}">বাংলা</button>
+                        </form>
+                    @endif
                 </div>
             </div>
         </div>

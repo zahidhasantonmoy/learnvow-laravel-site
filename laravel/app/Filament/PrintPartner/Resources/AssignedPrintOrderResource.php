@@ -88,9 +88,9 @@ class AssignedPrintOrderResource extends Resource
                     ->label(__('print_partner.cols.book'))
                     ->searchable(),
                 TextColumn::make('quantity')->label(__('print_partner.cols.qty')),
-                TextColumn::make('shipping_name')
+                TextColumn::make('shipping_city')
                     ->label(__('print_partner.cols.ship_to'))
-                    ->description(fn (PrintOrder $record): string => trim(($record->shipping_address ?? '').', '.($record->shipping_city ?? '').' ('.($record->shipping_phone ?? '').')', ', ()')),
+                    ->placeholder('—'),
                 TextColumn::make('status')
                     ->label(__('print_partner.cols.status'))
                     ->badge()

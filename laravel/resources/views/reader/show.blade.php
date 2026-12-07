@@ -231,7 +231,7 @@
             <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
         </div>
         <form id="inbook-search-form" class="flex gap-2">
-            <input id="inbook-search-input" type="search" required placeholder="{{ __('reader.search_panel.placeholder') }}" class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+            <input id="inbook-search-input" type="search" required aria-label="{{ __('reader.search_panel.placeholder') }}" placeholder="{{ __('reader.search_panel.placeholder') }}" class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm text-navy">
             <button type="submit" class="min-h-12 px-4 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer">{{ __('reader.search_panel.button') }}</button>
         </form>
         <div id="inbook-search-results" class="space-y-2"></div>
@@ -245,7 +245,7 @@
         </div>
         <p class="text-xs text-navy/75">{{ __('reader.dictionary_panel.hint') }}</p>
         <form id="dict-search-form" class="flex gap-2">
-            <input id="dict-word-input" type="search" required placeholder="{{ __('reader.dictionary_panel.placeholder') }}" class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+            <input id="dict-word-input" type="search" required aria-label="{{ __('reader.dictionary_panel.placeholder') }}" placeholder="{{ __('reader.dictionary_panel.placeholder') }}" class="flex-1 min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm text-navy">
             <button type="submit" class="min-h-12 px-4 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer">{{ __('reader.dictionary_panel.lookup') }}</button>
         </form>
         <div id="dict-result" class="rounded-xl bg-paper-alt border border-border-warm p-4 text-sm text-navy"></div>
@@ -290,7 +290,7 @@
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.color') }}</label>
-                <select name="color" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                <select name="color" aria-label="Highlight color" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
                     <option value="yellow">Yellow</option>
                     <option value="green">Green</option>
                     <option value="blue">Blue</option>

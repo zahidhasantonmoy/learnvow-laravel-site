@@ -47,6 +47,7 @@ class UserResource extends Resource
             TextInput::make('email')
                 ->email()
                 ->maxLength(191)
+                ->autocomplete('off')
                 ->unique(ignoreRecord: true),
             TextInput::make('phone')
                 ->tel()
@@ -54,6 +55,7 @@ class UserResource extends Resource
                 ->unique(ignoreRecord: true),
             TextInput::make('password')
                 ->password()
+                ->autocomplete('new-password')
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->required(fn (string $operation): bool => $operation === 'create')
                 ->minLength(8)

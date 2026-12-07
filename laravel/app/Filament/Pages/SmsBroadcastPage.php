@@ -69,7 +69,7 @@ class SmsBroadcastPage extends Page
     {
         $user = auth()->user();
 
-        return $user !== null && $user->status === 'active' && $user->hasAnyRole(['super-admin', 'admin']);
+        return $user !== null && $user->status === 'active' && $user->hasAnyRole(['super-admin', 'admin', 'support']);
     }
 
     public function mount(): void
