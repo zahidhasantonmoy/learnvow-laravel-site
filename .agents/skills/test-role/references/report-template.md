@@ -4,6 +4,8 @@
 - **Run Status:** `COMPLETE` | `PARTIAL` | `SKIPPED`
 - **Audited Commit:** `<short-hash>`
 - **Role / Test Account:** `<role>` (`<email/id — NEVER write passwords>`)
+- **Duration & Slow Routes:** `<duration_seconds>s` | Slow routes (`> 3000ms`): `<none or /path (ms)>`
+- **DB Checks & Log Errors Matched:** DB passed `<N>` / failed `<M>` | `laravel.log` matched errors: `<K>`
 - **Viewports & Locales:** `1280×800` (Desktop) & `375×812` (Mobile), `EN` & `BN`
 - **Prototype Reference:** `docs/12-prototype-v3.21.html` & `docs/03-roles-and-permissions.md`
 - **Severity Scale:** `P0` = Login/500/Data-loss/Security-bypass · `P1` = Core flow broken/bfcache/Overflow/Console error · `P2` = UI/Cosmetic/Minor localization/N+1/Prototype gap
@@ -18,17 +20,17 @@
 
 ## ২. সমস্যার তালিকা (Detailed Findings)
 
-| ID | Severity | Status | Area | Page/Route | কী হচ্ছে | কী হওয়া উচিত | Repro ধাপ (click-by-click) | Evidence | Code location | Root cause |
+| ID | Severity | Status | Area | Page/Route | কী হচ্ছে | কী হওয়া উচিত | Repro ধাপ (click-by-click) | Evidence & Laravel Log Trace | Code location | Root cause |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **<Role>-01** | **P1** | `OPEN` | UI / Security / Func | `/...` | ... | ... | 1. ...<br>2. ...<br>3. ... | [screenshot](screenshots/<role>-01-slug.png) | `laravel/...:line` | ... |
+| **<Role>-01** | **P1** | `OPEN` | UI / Security / Func / DB | `/...` | ... | ... | 1. ...<br>2. ...<br>3. ... | [screenshot](screenshots/03-author-05-upload-epub.png)<br>`Log:` `None` বা `Exception @ File.php:42` | `laravel/...:line` | ... |
 
 ---
 
-## ৩. Cross-Role Real-Time Data-Flow Verification টেবিল
+## ৩. Cross-Role Real-Time Data-Flow ও DB-Level Verification টেবিল
 
-| কী ইনপুট / সাবমিট করা হলো | কোন রোলের কোথায় আউটপুট দেখার কথা | Verified? | বিস্তারিত পর্যবেক্ষণ (Reload / Re-login সহ) |
-| :--- | :--- | :--- | :--- |
-| `[QA-TEST] ...` | `<Consumer Role>` `/...` | **হ্যাঁ / না** | ... |
+| কী ইনপুট / সাবমিট করা হলো | কোন রোলের কোথায় আউটপুট দেখার কথা | UI Verified? | DB Row ও `audit_logs` যাচাই (poisha / ledger / state) | বিস্তারিত পর্যবেক্ষণ (Reload / Re-login সহ) |
+| :--- | :--- | :--- | :--- | :--- |
+| `[QA-TEST] ...` | `<Consumer Role>` `/...` | **হ্যাঁ / না** | `table#id`: OK / Mismatch (`audit_logs#id`) | ... |
 
 ---
 

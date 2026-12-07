@@ -1,14 +1,23 @@
 {
-  "$comment": "Unified checkpoint schema shared by /audit-all, /test-role, /consolidate, /audit-cleanup (progress.json) and /fix-audit-all (fix-progress.json).",
+  "$comment": "Unified checkpoint & metrics schemas shared by /audit-all, /test-role, /consolidate, /audit-cleanup (progress.json, metrics.json) and /fix-audit-all (fix-progress.json).",
   "audit_progress_example": {
     "date": "2026-12-07",
     "target_url": "http://127.0.0.1:8000",
     "mode": "staging",
     "commit": "164d331",
+    "laravel_log_baseline_bytes": 1048576,
+    "total_duration_seconds": 640,
+    "eta_next_run_seconds": 640,
     "roles": {
       "guest": {
         "status": "done",
         "report": "01-guest-report.md",
+        "started_at": "2026-12-07T14:58:00+06:00",
+        "finished_at": "2026-12-07T15:00:00+06:00",
+        "duration_seconds": 120,
+        "slow_routes": [],
+        "db_checks": { "passed": 2, "failed": 0 },
+        "log_errors_matched": 0,
         "counts": { "P0": 0, "P1": 0, "P2": 1 },
         "created_qa_records": [],
         "updated_at": "2026-12-07T15:00:00+06:00"
@@ -17,20 +26,52 @@
         "status": "partial",
         "report": "03-author-report.md",
         "error": "Timeout on R2 upload after 2 retries",
+        "started_at": "2026-12-07T15:00:05+06:00",
+        "finished_at": "2026-12-07T15:05:15+06:00",
+        "duration_seconds": 310,
+        "slow_routes": [{ "route": "/author/books/12/edit", "load_ms": 3650 }],
+        "db_checks": { "passed": 3, "failed": 1 },
+        "log_errors_matched": 1,
         "counts": { "P0": 0, "P1": 1, "P2": 2 },
         "created_qa_records": [{ "model": "Book", "id": 12, "label": "[QA-TEST] Sample" }],
-        "updated_at": "2026-12-07T15:10:00+06:00"
+        "updated_at": "2026-12-07T15:05:15+06:00"
       },
       "print-partner": {
         "status": "skipped",
         "reason": "missing credentials",
         "report": null,
+        "started_at": null,
+        "finished_at": null,
+        "duration_seconds": 0,
+        "slow_routes": [],
+        "db_checks": { "passed": 0, "failed": 0 },
+        "log_errors_matched": 0,
         "counts": { "P0": 0, "P1": 0, "P2": 0 },
         "created_qa_records": [],
         "updated_at": "2026-12-07T15:12:00+06:00"
       }
     },
     "cleanup_completed_at": null
+  },
+  "metrics_history_example": {
+    "$file": "qa-reports/metrics.json",
+    "runs": [
+      {
+        "date": "2026-12-07",
+        "target_url": "http://127.0.0.1:8000",
+        "mode": "staging",
+        "commit": "164d331",
+        "total_duration_seconds": 640,
+        "counts": { "P0": 0, "P1": 2, "P2": 4 },
+        "roles": {
+          "guest": { "status": "done", "duration_seconds": 120, "P0": 0, "P1": 0, "P2": 1 },
+          "author": { "status": "partial", "duration_seconds": 310, "P0": 0, "P1": 1, "P2": 2 }
+        },
+        "open_issues": [
+          { "fingerprint": "author:/author/books/create:upload-timeout", "id": "Author-01", "severity": "P1", "role": "author", "route": "/author/books/create" }
+        ]
+      }
+    ]
   },
   "fix_progress_example": {
     "date": "2026-12-07",

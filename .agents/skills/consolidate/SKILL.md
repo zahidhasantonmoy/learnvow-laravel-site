@@ -2,7 +2,8 @@
 name: consolidate
 description: >-
   Read all role QA reports inside qa-reports/YYYY-MM-DD/, deduplicate cross-role bugs, compute
-  P0/P1/P2 and status counts, and generate a Bangla 00-FINAL-SUMMARY.md and phase-wise 00-FIX-PLAN.md.
+  P0/P1/P2, trend diff (qa-reports/metrics.json), role time-profile & ETA, update feature coverage
+  matrix (qa-reports/00-COVERAGE.md), and generate Bangla 00-FINAL-SUMMARY.md & 00-FIX-PLAN.md.
 ---
 
 # `/consolidate` — QA Report Consolidator & Phase-Wise Fix Planner
@@ -25,14 +26,21 @@ Use the unified LearnVow severity definitions across all reports:
 3. Group duplicate root causes across roles under a single fix item while preserving all original IDs (for example: `Reader HIGH-01` + `Author-01` → shared header overflow fix in `layouts/app.blade.php`; `Admin-03` + `Support-04` → shared `ReportResource` eager loading).
 4. Separate genuine bugs/security/UX issues from larger **Prototype Feature Gaps** (e.g., Yearly Plan, Institution Plan, Order Author Copies).
 
-## Step 3 — Write `qa-reports/<date>/00-FINAL-SUMMARY.md`
-Generate a crisp Bangla executive summary containing:
-1. **Audit Metadata:** Date, target URL, audited commit, roles covered.
-2. **Role-wise Scorecard Table:** `Role | P0 | P1 | P2 | OPEN | FIXED-PENDING-RETEST | FIXED-VERIFIED | REOPENED | Report Link` + Grand Total row.
-3. **Production Readiness Verdict:** `READY` (0 P0, 0 P1 open) vs `NEEDS FIXES` (list every open P0/P1 blocker).
-4. **Master Deduplicated Issue Tracker:** Sorted by Severity (`P0` → `P1` → `P2`) with `Fix Group ID | Original Issue IDs | Severity | Status | File(s) | Short Description`.
-5. **Regression Diff vs Previous Audit (when an older `qa-reports/YYYY-MM-DD/00-FINAL-SUMMARY.md` exists):** Automatically compare against the previous audit folder and list **Newly Fixed**, **Still Open**, and **New Regressions**.
-6. **Owner Decisions Needed:** Consolidate all "মালিকের জন্য প্রশ্ন" items from the 7 reports into one numbered list.
+## Step 3 — Update `qa-reports/metrics.json`, `qa-reports/00-COVERAGE.md` & Write `00-FINAL-SUMMARY.md`
+1. **Update Trend History (`qa-reports/metrics.json`):**
+   - Append or upsert today's run (`date`, `target_url`, `mode`, `commit`, `total_duration_seconds`, `counts: { P0, P1, P2 }`, per-role `{ status, duration_seconds, P0, P1, P2 }`, and normalized `open_issues` fingerprints) per `.agents/skills/test-role/references/progress-schema.json`.
+   - Compare against the previous run in `metrics.json` (or prior `00-FINAL-SUMMARY.md` if `metrics.json` is new) to compute exact **Fixed**, **New (Regression)**, and **Still Open** counts per severity!
+2. **Update Persistent Coverage Matrix (`qa-reports/00-COVERAGE.md`):**
+   - Update every LearnVow feature row (`Auth/OTP & bfcache`, `Catalog & SEO/GEO`, `Book Upload/EPUB/PDF`, `Web Reader & Sample`, `Manual TrxID Payment`, `Wallet/Balance Ledger`, `Subscription`, `Coupons & Banners`, `Print Order Pipeline`, `Support Tickets & Takedown`, `Author Payouts`, `Dynamic Settings`, `SMS Gateway & Broadcast`, `Audit Logs & Backups`) with `Last Tested Date`, `Role(s)`, `Status` (`PASS`/`FAIL`/`PARTIAL`), and `Freshness`.
+   - Flag any feature untouched for `> 14 days` or `NEVER` as **`STALE / UNTESTED`** (critical after `--roles` subset runs).
+3. **Write `qa-reports/<date>/00-FINAL-SUMMARY.md`** (crisp Bangla executive summary containing):
+   - **Audit Metadata:** Date, target URL, audited commit, roles covered (`COMPLETE` / `PARTIAL` / `SKIPPED`).
+   - **Role-wise Scorecard & Timing Table:** `Role | Status | Duration | Slow Routes >3s | DB Checks | Log Errors | P0 | P1 | P2 | OPEN | Report Link` + Grand Total & **Next-Run ETA**.
+   - **Trend Diff vs Previous Run (Bangla):** Exact delta summary — e.g., `"আগের রানের ১২টা P1-এর মধ্যে ৮টা ঠিক হয়েছে, ২টা নতুন, ২টা এখনো খোলা"` — listing **Newly Fixed**, **Still Open**, and **New Regressions**.
+   - **Production Readiness Verdict:** `READY` (0 P0, 0 P1 open, 0 DB integrity failures) vs `NEEDS FIXES` (list every open P0/P1 blocker).
+   - **Master Deduplicated Issue Tracker:** Sorted by Severity (`P0` → `P1` → `P2`) with `Fix Group ID | Original Issue IDs | Severity | Status | File(s) | Log Trace | Short Description`.
+   - **Coverage Blind-Spots:** List any `STALE (>14d)` or `NEVER` tested features from `qa-reports/00-COVERAGE.md`.
+   - **Owner Decisions Needed:** Consolidate all "মালিকের জন্য প্রশ্ন" items from the 7 reports into one numbered list.
 
 ## Step 4 — Write `qa-reports/<date>/00-FIX-PLAN.md`
 Group all `OPEN` / `REOPENED` items into executable phases:
@@ -46,4 +54,4 @@ For every item in each phase, include:
 - Exact Pest test file(s) in `laravel/tests/Feature/` to run/update
 
 ## Step 5 — Report Back
-Reply concisely in Bangla with clickable links to `00-FINAL-SUMMARY.md` and `00-FIX-PLAN.md`, total counts, any owner questions, and suggest `/fix-phase 1`.
+Reply concisely in Bangla with clickable links to `00-FINAL-SUMMARY.md`, `00-FIX-PLAN.md`, `qa-reports/00-COVERAGE.md`, and `qa-reports/metrics.json`, trend diff vs previous run, role timing & ETA, total counts, any owner questions, and suggest `/fix-audit-all` or `/fix-phase 1`.

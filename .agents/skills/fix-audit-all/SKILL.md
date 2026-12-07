@@ -45,7 +45,7 @@ For **EACH** role (do NOT load all 7 reports at once — keep context laser-focu
 
 ### 1.1 Read & Triage That Role's Report
 - Read `qa-reports/<date>/0N-<role>-*.md`.
-- Extract all `OPEN` and `REOPENED` findings matching the requested `--severity` filter (excluding big Prototype Feature Gaps unless `--include-prototype` was given).
+- Extract all `OPEN` and `REOPENED` findings matching the requested `--severity` filter (excluding big Prototype Feature Gaps unless `--include-prototype` was given), paying special attention to any correlated **`Laravel Log Trace (Exception + file:line)`**, **`DB Row & audit_logs` mismatches**, and **`slow_routes (> 3000ms)`** notes so root causes are fixed directly rather than patched superficially.
 - If `0` actionable issues remain → mark `"status": "done"` (`"fixed": 0`) in `fix-progress.json` and move immediately to the next role!
 
 ### 1.2 Shared-Root-Cause Deduplication Check

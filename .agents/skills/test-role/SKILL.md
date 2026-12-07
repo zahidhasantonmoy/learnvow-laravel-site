@@ -50,24 +50,24 @@ Generated files: `qa-cover.png`, `qa-banner.png`, `qa-id-doc.png`, `qa-manuscrip
 
 ## Stage 2 — Isolated Direct Browser Execution (7 Pillars + Fault Tolerance)
 
-Always launch a **dedicated isolated browser context / incognito profile** for this role (including `super-admin` — never share cookies or depend on pre-existing browser tabs).
+Always launch a **dedicated isolated browser context / incognito profile** for this role (including `super-admin` — never share cookies or depend on pre-existing browser tabs). Before starting, record **`started_at`** and the current byte/line offset of **`laravel/storage/logs/laravel.log`** (on local/staging directly; on remote `--prod`, use cPanel/SSH log tail if available or HTTP 500 response correlation).
 
-**Retry Policy:** Retry transient login/network/timeout failures up to **2 times**. If still blocked after 2 retries, capture `screenshots/<role>-blocked.png`, write a **`PARTIAL`** report with exact error details, update `progress.json`, and stop cleanly.
+**Retry Policy:** Retry transient login/network/timeout failures up to **2 times**. If still blocked after 2 retries, capture `screenshots/<01..07>-<role>-blocked.png`, attach any matched Laravel log trace, write a **`PARTIAL`** report with exact error details, update `progress.json` (with `duration_seconds`), and stop cleanly.
 
 Test all **7 Pillars** like a real human Bangladeshi user:
 1. **Auth, Session & `bfcache`:** Wrong password validation, post-login redirect (`print-partner` → `/print-partner`, staff → `/admin`), and **Log out → Browser Back** (`Cache-Control: no-store`, zero cached private data).
 2. **A-to-Z Functional (Happy + Sad Paths):** Visit every screen, tab, modal, filter, search, and pagination control. Submit real EN + Bangla Unicode inputs prefixed with **`[QA-TEST]`**, hard-reload (`F5`) & re-login to verify persistence, and test sad paths (empty forms, invalid uploads, negative prices, duplicate TrxID).
-3. **Real-Time Cross-Role Data-Flow (Input → Output):** Open a separate isolated context for the receiving role per [references/role-matrix.md](./references/role-matrix.md) and confirm submitted data landed accurately in real time!
+3. **Real-Time Cross-Role Data-Flow & DB-Level Verification (UI + Backend):** Open a separate isolated context for the receiving role per [references/role-matrix.md](./references/role-matrix.md) AND verify the actual DB row after `[QA-TEST]` writes using read-only `php artisan tinker --execute="..."` (on local/staging; read-only Admin/Super Admin tables on `--prod`): confirm integer poisha math (`order_items.author_share` + `platform_share`), `wallet_transactions` ledger row, `user_books` entitlement, `payments.trx_id`/`verified_by`, encrypted PII, and `audit_logs` chain integrity!
 4. **Security, RBAC & IDOR:** Probe every forbidden route/API (`401` JSON without `Accept`, `403`, `404`), cross-user IDOR IDs, CSRF `_token`, XSS escaping, masked PII (`bKash`/`NID`), and zero raw R2 path leaks.
 5. **Design, Responsive (`1280×800` & `375×812`), Prototype Parity & Bilingual (`EN`/`BN`):** Zero horizontal overflow (`scrollWidth <= innerWidth`), zero broken images, `min-h-12` tap targets, LearnVow palette (`#FDF8EE`, `#1B5E3B`, `#14304A`, `#D97706`), formal **`আপনি`** pronoun, and consistent `BnNumeral` digits (`★ ৫/৫`).
-6. **Performance & Codebase Health:** `0` JS/Permissions-Policy console errors, `0` failed network assets, load time `< 3000ms`, plus static codebase check for `N+1` (`with()`), missing `paginate()`, `getStateUsing()`, and `authorize()`.
+6. **Performance, Laravel Log Correlation & Codebase Health:** `0` JS/Permissions-Policy console errors, `0` failed network assets, load time `< 3000ms` (record any slow route `> 3000ms` into `slow_routes[]` — persistent slowness is a `P1` signal), tail new `ERROR`/`CRITICAL` entries from `laravel/storage/logs/laravel.log` since role start and link exact `Exception + file:line + top 3 stack frames` to the failing test step, plus static check for `N+1` (`with()`), missing `paginate()`, `getStateUsing()`, and `authorize()`.
 7. **Human UX Review & Proactive Suggestions:** Note friction points, confusing wording, or missing helpful touches and propose concrete UX/feature improvements in the report.
 
 ---
 
 ## Stage 3 — Evidence, Progress Checkpoint & Bangla Report
 
-1. Save screenshots to `qa-reports/YYYY-MM-DD/screenshots/<role>-NN-<slug>.png` (linked with relative paths).
-2. Write the report to `qa-reports/YYYY-MM-DD/<01..07>-<role>-report.md` following [references/report-template.md](./references/report-template.md) (every finding has `P0`/`P1`/`P2`, `Status: OPEN`, click-by-click Repro, Evidence, exact `file:line`, and Root Cause).
-3. Update `qa-reports/YYYY-MM-DD/progress.json` with this role's status (`done` | `partial` | `skipped`), counts, and created `[QA-TEST]` record IDs.
-4. Reply concisely in Bangla with clickable report link, `P0/P1/P2` counts, top UX suggestions, and next step (`/audit-cleanup`, `/consolidate`, or `/fix-phase 1`).
+1. Save screenshots using the standardized naming convention: `qa-reports/YYYY-MM-DD/screenshots/<01..07>-<role>-<step-NN>-<slug>.png` (e.g., `03-author-05-upload-epub.png`) and link with relative paths.
+2. Write the report to `qa-reports/YYYY-MM-DD/<01..07>-<role>-report.md` following [references/report-template.md](./references/report-template.md) (every finding has `P0`/`P1`/`P2`, `Status: OPEN`, click-by-click Repro, screenshot + correlated Laravel log trace, exact `file:line`, and Root Cause).
+3. Update `qa-reports/YYYY-MM-DD/progress.json` per [references/progress-schema.json](./references/progress-schema.json) with `status` (`done` | `partial` | `skipped`), `started_at`, `finished_at`, `duration_seconds`, `slow_routes`, `db_checks`, `log_errors_matched`, `counts`, and `created_qa_records`.
+4. Reply concisely in Bangla with clickable report link, `P0/P1/P2` counts, duration, DB/log verification summary, top UX suggestions, and next step (`/audit-cleanup`, `/consolidate`, or `/fix-audit-all`).
