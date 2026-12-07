@@ -611,10 +611,10 @@ class LearnVowReader {
     bindPaidProtection() {
         if (!this.config.isPaid) return;
         document.addEventListener('contextmenu', (e) => {
-            if (e.target.closest('#reader-stage')) e.preventDefault();
+            if (e.target instanceof Element && e.target.closest('#reader-stage')) e.preventDefault();
         });
         document.addEventListener('copy', (e) => {
-            if (e.target.closest('#reader-stage')) e.preventDefault();
+            if (e.target instanceof Element && e.target.closest('#reader-stage')) e.preventDefault();
         });
         document.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && ['c', 's', 'p', 'u'].includes(e.key.toLowerCase())) {
@@ -670,6 +670,11 @@ class LearnVowReader {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('[data-reader-drawer]').forEach((d) => d.classList.add('hidden'));
             });
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('[data-reader-drawer]').forEach((d) => d.classList.add('hidden'));
+            }
         });
 
         // Settings bindings

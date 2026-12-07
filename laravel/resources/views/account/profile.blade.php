@@ -44,43 +44,47 @@
                     @if (! empty($user->email))
                         <p class="text-xs mt-1">
                             @if ($user->email_verified_at)
-                                <span class="text-emerald-700 font-semibold">✓ Email Verified</span>
+                                <span class="text-emerald-700 font-semibold">{{ $isBn ? '✓ ইমেইল ভেরিফাইড' : '✓ Email Verified' }}</span>
                             @else
-                                <a href="{{ route('verification.notice') }}" class="text-amber-700 font-semibold underline">Verify Email →</a>
+                                <a href="{{ route('verification.notice') }}" class="text-amber-700 font-semibold underline">{{ $isBn ? 'ইমেইল ভেরিফাই করুন →' : 'Verify Email →' }}</a>
                             @endif
                         </p>
                     @endif
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-navy mb-1">Phone (Read-only)</label>
+                    <label class="block text-xs font-bold text-navy mb-1">{{ $isBn ? 'ফোন (পরিবর্তনযোগ্য নয়)' : 'Phone (Read-only)' }}</label>
                     <input type="text" value="{{ $user->phone ?: '—' }}" disabled class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper-alt text-sm text-navy/60">
                     <p class="text-xs mt-1">
                         @if ($user->phone_verified_at)
-                            <span class="text-emerald-700 font-semibold">✓ Phone Verified</span>
+                            <span class="text-emerald-700 font-semibold">{{ $isBn ? '✓ ফোন ভেরিফাইড' : '✓ Phone Verified' }}</span>
                         @else
-                            <a href="{{ route('phone.verify.notice') }}" class="text-amber-700 font-semibold underline">Verify Phone (Required for purchases) →</a>
+                            <a href="{{ route('phone.verify.notice') }}" class="text-amber-700 font-semibold underline">{{ $isBn ? 'ফোন ভেরিফাই করুন (কেনাকাটার জন্য আবশ্যক) →' : 'Verify Phone (Required for purchases) →' }}</a>
                         @endif
                     </p>
                 </div>
             </div>
             <button type="submit" class="min-h-12 px-6 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">
-                Save Profile
+                {{ $isBn ? 'প্রোফাইল সংরক্ষণ করুন' : 'Save Profile' }}
             </button>
         </form>
 
         <section class="rounded-2xl bg-red-50/60 border border-red-200 p-6 space-y-4">
             <div>
-                <h2 class="font-serif text-xl font-bold text-red-900">Delete Account</h2>
+                <h2 class="font-serif text-xl font-bold text-red-900">{{ $isBn ? 'অ্যাকাউন্ট মুছে ফেলুন' : 'Delete Account' }}</h2>
                 <p class="text-xs sm:text-sm text-red-800/90 mt-1">
-                    Permanently deactivates your account, revokes all active devices/sessions, and anonymizes your personal identifiers. Type <strong>DELETE</strong> below to confirm.
+                    @if ($isBn)
+                        এটি স্থায়ীভাবে আপনার অ্যাকাউন্ট নিষ্ক্রিয় করবে, সব ডিভাইস/সেশন বাতিল করবে এবং ব্যক্তিগত তথ্য মুছে দেবে। নিশ্চিত করতে নিচে <strong>DELETE</strong> লিখুন।
+                    @else
+                        Permanently deactivates your account, revokes all active devices/sessions, and anonymizes your personal identifiers. Type <strong>DELETE</strong> below to confirm.
+                    @endif
                 </p>
             </div>
             <form method="POST" action="{{ route('account.profile.destroy') }}" class="flex flex-wrap items-center gap-3">
                 @csrf
                 @method('DELETE')
-                <input type="text" name="confirm_delete" required placeholder="Type DELETE" class="min-h-11 px-3.5 rounded-xl border border-red-300 bg-white text-sm font-mono">
+                <input type="text" name="confirm_delete" required placeholder="{{ $isBn ? 'DELETE লিখুন' : 'Type DELETE' }}" class="min-h-11 px-3.5 rounded-xl border border-red-300 bg-white text-sm font-mono">
                 <button type="submit" class="min-h-11 px-5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold cursor-pointer">
-                    Delete My Account
+                    {{ $isBn ? 'আমার অ্যাকাউন্ট স্থায়ীভাবে মুছুন' : 'Delete My Account' }}
                 </button>
             </form>
         </section>

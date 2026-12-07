@@ -53,15 +53,33 @@
                                 <p class="font-mono text-xs font-bold text-brand">{{ $ticket->ticket_number }}</p>
                                 <h3 class="font-serif text-lg font-bold text-navy">{{ $ticket->subject }}</h3>
                             </div>
+                            @php
+                                $statusLabel = $isBn ? match ($ticket->status) {
+                                    'open' => 'খোলা',
+                                    'replied' => 'উত্তর দেওয়া হয়েছে',
+                                    'escalated' => 'এসকালেটেড',
+                                    'resolved' => 'সমাধান হয়েছে',
+                                    'closed' => 'বন্ধ',
+                                    default => $ticket->status,
+                                } : $ticket->status;
+                            @endphp
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-paper-alt border border-border-warm text-navy">
-                                {{ $ticket->status }}
+                                {{ $statusLabel }}
                             </span>
                         </div>
 
                         <div class="space-y-2">
                             @foreach ($ticket->messages as $msg)
+                                @php
+                                    $roleLabel = $isBn ? match ($msg->sender_role) {
+                                        'reader' => 'পাঠক',
+                                        'support' => 'সাপোর্ট',
+                                        'admin' => 'অ্যাডমিন',
+                                        default => $msg->sender_role,
+                                    } : $msg->sender_role;
+                                @endphp
                                 <div class="rounded-xl p-3 text-sm {{ $msg->sender_role === 'reader' ? 'bg-paper border border-border-warm' : 'bg-brand-soft/60 border border-brand/25' }}">
-                                    <p class="text-xs font-bold uppercase text-navy/70">{{ $msg->sender_role }} · {{ $msg->created_at?->diffForHumans() }}</p>
+                                    <p class="text-xs font-bold uppercase text-navy/70">{{ $roleLabel }} · {{ $msg->created_at?->diffForHumans() }}</p>
                                     <p class="mt-1 text-navy">{{ $msg->body }}</p>
                                 </div>
                             @endforeach
@@ -70,8 +88,8 @@
                         @if ($ticket->status !== 'closed')
                             <form method="POST" action="{{ route('support.reply', $ticket) }}" class="flex flex-wrap gap-2">
                                 @csrf
-                                <input type="text" name="body" required maxlength="3000" placeholder="Add a follow-up message..." class="flex-1 min-w-52 min-h-11 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
-                                <button type="submit" class="min-h-11 px-4 rounded-xl bg-brand text-white text-xs font-semibold cursor-pointer">Reply</button>
+                                <input type="text" name="body" required maxlength="3000" placeholder="{{ $isBn ? 'পরবর্তী বার্তা লিখুন...' : 'Add a follow-up message...' }}" class="flex-1 min-w-52 min-h-11 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                                <button type="submit" class="min-h-11 px-4 rounded-xl bg-brand text-white text-xs font-semibold cursor-pointer">{{ $isBn ? 'উত্তর দিন' : 'Reply' }}</button>
                             </form>
                         @endif
                     </article>
