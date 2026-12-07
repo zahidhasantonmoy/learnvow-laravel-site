@@ -1,10 +1,12 @@
 # QA রিপোর্ট — <Role Name> (<YYYY-MM-DD>)
 
-- **Target URL:** `https://vynixcore.top`
+- **Target URL:** `<http://127.0.0.1:8000 or https://vynixcore.top (--prod)>`
+- **Run Status:** `COMPLETE` | `PARTIAL` | `SKIPPED`
 - **Audited Commit:** `<short-hash>`
 - **Role / Test Account:** `<role>` (`<email/id — NEVER write passwords>`)
 - **Viewports & Locales:** `1280×800` (Desktop) & `375×812` (Mobile), `EN` & `BN`
 - **Prototype Reference:** `docs/12-prototype-v3.21.html` & `docs/03-roles-and-permissions.md`
+- **Severity Scale:** `P0` = Login/500/Data-loss/Security-bypass · `P1` = Core flow broken/bfcache/Overflow/Console error · `P2` = UI/Cosmetic/Minor localization/N+1/Prototype gap
 
 ---
 

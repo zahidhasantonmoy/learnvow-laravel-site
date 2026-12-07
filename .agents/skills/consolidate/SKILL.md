@@ -15,9 +15,15 @@ Invoke as `/consolidate` (defaults to the latest dated folder in `qa-reports/`) 
 3. Verify screenshot links resolve to files inside `qa-reports/<date>/screenshots/`.
 
 ## Step 2 — Deduplicate & Normalize Findings
-1. Extract every finding's `ID`, `Role`, `Severity` (`P0` / `P1` / `P2` — map `CRITICAL`→`P0`, `HIGH`→`P1`, `MEDIUM`→`P2`), `Status` (`OPEN`, `FIXED-PENDING-RETEST`, `FIXED-VERIFIED`, `REOPENED`), `Route`, `Code Location`, and `Root Cause`.
-2. Group duplicate root causes across roles under a single fix item while preserving all original IDs (for example: `Reader HIGH-01` + `Author-01` → shared header overflow fix in `layouts/app.blade.php`; `Admin-03` + `Support-04` → shared `ReportResource` eager loading).
-3. Separate genuine bugs/security/UX issues from larger **Prototype Feature Gaps** (e.g., Yearly Plan, Institution Plan, Order Author Copies).
+Use the unified LearnVow severity definitions across all reports:
+- **`P0` (Blocker):** Login/auth broken, HTTP 500, data loss, broken money/entitlement math, or critical security/RBAC/IDOR bypass.
+- **`P1` (High):** Core role flow broken or severely degraded (`bfcache` leak, overflow, wrong redirect, broken upload, untranslated core screen, JS console error) even if a workaround exists.
+- **`P2` (Medium):** UI/cosmetic/minor localization polish, wording/validation mismatch, non-critical N+1 query, or prototype parity gap.
+
+1. Read `qa-reports/<date>/progress.json` (if present) so any **`SKIPPED`** or **`PARTIAL`** roles are prominently flagged in `00-FINAL-SUMMARY.md` instead of silently counted as passing.
+2. Extract every finding's `ID`, `Role`, `Severity` (`P0` / `P1` / `P2` — map `CRITICAL`→`P0`, `HIGH`→`P1`, `MEDIUM`→`P2`), `Status` (`OPEN`, `FIXED-PENDING-RETEST`, `FIXED-VERIFIED`, `REOPENED`), `Route`, `Code Location`, and `Root Cause`.
+3. Group duplicate root causes across roles under a single fix item while preserving all original IDs (for example: `Reader HIGH-01` + `Author-01` → shared header overflow fix in `layouts/app.blade.php`; `Admin-03` + `Support-04` → shared `ReportResource` eager loading).
+4. Separate genuine bugs/security/UX issues from larger **Prototype Feature Gaps** (e.g., Yearly Plan, Institution Plan, Order Author Copies).
 
 ## Step 3 — Write `qa-reports/<date>/00-FINAL-SUMMARY.md`
 Generate a crisp Bangla executive summary containing:
