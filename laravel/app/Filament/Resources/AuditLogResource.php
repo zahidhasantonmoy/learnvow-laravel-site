@@ -78,7 +78,7 @@ class AuditLogResource extends Resource
                         : '—'),
                 TextColumn::make('after')
                     ->label('Changes (Before → After)')
-                    ->formatStateUsing(fn (mixed $state, AuditLog $record): string => static::formatDiffSummary($record))
+                    ->getStateUsing(fn (AuditLog $record): string => static::formatDiffSummary($record))
                     ->wrap(),
                 TextColumn::make('ip_address')->label('IP')->placeholder('—'),
             ])

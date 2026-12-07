@@ -22,7 +22,8 @@ class ListReports extends ListRecords
                 ->label('Direct Hide / Unhide Book')
                 ->icon('heroicon-o-eye-slash')
                 ->color('danger')
-                ->visible(fn (): bool => auth()->user()?->hasAnyRole(['support', 'admin', 'super-admin']) ?? false)
+                ->visible(fn (): bool => auth()->user()?->hasAnyRole(['admin', 'super-admin']) ?? false)
+                ->authorize(fn (): bool => auth()->user()?->hasAnyRole(['admin', 'super-admin']) ?? false)
                 ->form([
                     Select::make('book_id')
                         ->label('Select Book')

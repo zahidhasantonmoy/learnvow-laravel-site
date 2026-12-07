@@ -223,7 +223,7 @@
                     <form method="POST" action="{{ route('register.email') }}" class="space-y-3 mt-4">
                         @csrf
                         <div>
-                            <label for="reg-name" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.name_label') }}</label>
+                            <label for="reg-name" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.full_name_required') }}</label>
                             <input id="reg-name" name="name" type="text" required value="{{ old('name') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-surface text-navy">
                         </div>
                         <div>

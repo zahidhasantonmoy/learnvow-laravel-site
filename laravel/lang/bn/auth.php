@@ -24,6 +24,7 @@ return [
         'phone_label' => 'ফোন নম্বর',
         'phone_placeholder' => '017XXXXXXXX',
         'name_label' => 'পূর্ণ নাম (নতুন পাঠকের জন্য ঐচ্ছিক)',
+        'full_name_required' => 'পূর্ণ নাম',
         'send_otp' => '৬ সংখ্যার কোড পাঠান',
         'otp_label' => '৬ সংখ্যার যাচাইকরণ কোড',
         'otp_placeholder' => '123456',

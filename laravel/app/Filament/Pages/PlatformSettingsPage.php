@@ -49,6 +49,8 @@ class PlatformSettingsPage extends Page
 
     public bool $international_payments_enabled = false;
 
+    public int $max_sample_percent = 50;
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -74,6 +76,7 @@ class PlatformSettingsPage extends Page
         $this->default_currency = (string) $settings['default_currency'];
         $this->supported_countries = (string) $settings['supported_countries'];
         $this->international_payments_enabled = (bool) $settings['international_payments_enabled'];
+        $this->max_sample_percent = (int) $settings['max_sample_percent'];
     }
 
     public function save(): void
@@ -95,6 +98,7 @@ class PlatformSettingsPage extends Page
                 'default_currency' => $this->default_currency,
                 'supported_countries' => $this->supported_countries,
                 'international_payments_enabled' => $this->international_payments_enabled ? 1 : 0,
+                'max_sample_percent' => $this->max_sample_percent,
             ],
             ip: request()->ip(),
             userAgent: request()->userAgent(),

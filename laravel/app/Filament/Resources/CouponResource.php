@@ -10,6 +10,7 @@ use App\Models\Coupon;
 use App\Services\AdminOperationsService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -142,6 +143,9 @@ class CouponResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()
+                    ->visible(fn (Coupon $record): bool => (int) $record->used_count === 0)
+                    ->authorize(fn (Coupon $record): bool => (int) $record->used_count === 0 && (auth()->user()?->can('delete', $record) ?? false)),
                 Action::make('toggle_active')
                     ->label(fn (Coupon $record): string => $record->is_active ? 'Deactivate' : 'Activate')
                     ->color(fn (Coupon $record): string => $record->is_active ? 'warning' : 'success')

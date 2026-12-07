@@ -10,7 +10,7 @@
     $pageTitle = $title ?? __('catalog.home_title');
     $pageDescription = $metaDescription ?? __('learnvow.meta_description');
     $ogType = $ogType ?? 'website';
-    $ogImage = $ogImage ?? url('/favicon.ico');
+    $ogImage = $ogImage ?? url('/images/og-default.png');
     $useBnDigits = \App\Support\BnNumeral::shouldUseBengali();
     $localePrefix = '/' . $locale;
 
@@ -158,42 +158,70 @@
                     @auth
                         @if (\App\Support\FeatureFlag::enabled('notifications'))
                             @php($unreadNotifs = auth()->user()->unreadNotifications()->count())
-                            <a href="{{ route('notifications.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center gap-1 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
+                            <a href="{{ route('notifications.index') }}" aria-label="{{ __('engagement.notifications.title') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center gap-1 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
                                 <span>🔔</span>
                                 @if ($unreadNotifs > 0)
-                                    <span class="px-1.5 py-0.5 rounded-full bg-cta text-white text-[10px] font-bold">{{ $unreadNotifs }}</span>
+                                    <span class="px-1.5 py-0.5 rounded-full bg-cta text-white text-[10px] font-bold">{{ $useBnDigits ? \App\Support\BnNumeral::convert($unreadNotifs) : $unreadNotifs }}</span>
                                 @endif
-                            </a>
-                        @endif
-                        @if (auth()->user()->isApprovedAuthor())
-                            <a href="{{ route('author.dashboard') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl bg-brand-deep text-paper text-xs font-semibold hover:opacity-90 transition">
-                                {{ __('author.studio_title') }}
                             </a>
                         @endif
                         <a href="{{ route('library.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-brand-deep transition">
                             {{ $locale === 'bn' ? 'আমার লাইব্রেরি' : 'My Library' }}
                         </a>
-                        <a href="{{ route('wallet.index') }}" class="hidden sm:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-brand-deep transition">
-                            {{ __('billing.account_balance_label') }}
-                        </a>
-                        <a href="{{ route('orders.index') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
-                            {{ $locale === 'bn' ? 'অর্ডার' : 'Orders' }}
-                        </a>
-                        <a href="{{ route('account.profile') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
-                            {{ $locale === 'bn' ? 'প্রোফাইল' : 'Profile' }}
-                        </a>
-                        <a href="{{ route('account.devices.index') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition">
-                            {{ __('drm.devices.manage_link') }}
-                        </a>
-                        <a href="{{ route('subscription.show') }}" class="hidden xl:inline-flex min-h-12 px-3 items-center rounded-xl bg-brand-soft text-brand-deep text-xs font-semibold hover:opacity-90 transition">
-                            Premium
-                        </a>
-                        <form method="POST" action="{{ route('logout') }}" class="hidden sm:inline-flex">
-                            @csrf
-                            <button type="submit" class="min-h-12 px-3.5 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-medium text-navy transition cursor-pointer">
-                                Log out
+                        <div class="relative hidden sm:block" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                            <button
+                                type="button"
+                                @click="open = !open"
+                                :aria-expanded="open.toString()"
+                                class="min-h-12 px-3.5 rounded-xl bg-brand-deep text-paper text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 transition cursor-pointer"
+                            >
+                                <span class="max-w-[110px] truncate">{{ auth()->user()->name }}</span>
+                                <span aria-hidden="true">▾</span>
                             </button>
-                        </form>
+                            <div
+                                x-show="open"
+                                x-cloak
+                                class="absolute right-0 mt-2 w-60 rounded-2xl border border-border-warm bg-surface shadow-lg py-2 z-50 text-sm"
+                            >
+                                @if (auth()->user()->isApprovedAuthor())
+                                    <a href="{{ route('author.dashboard') }}" class="block px-4 py-2.5 font-semibold text-brand-deep hover:bg-surface-muted">
+                                        {{ __('author.studio_title') }}
+                                    </a>
+                                @endif
+                                @if (auth()->user()->hasRole('print-partner'))
+                                    <a href="{{ url('/print-partner') }}" class="block px-4 py-2.5 font-semibold text-brand-deep hover:bg-surface-muted">
+                                        {{ $locale === 'bn' ? 'প্রিন্ট পার্টনার পোর্টাল' : 'Print Partner Portal' }}
+                                    </a>
+                                @endif
+                                @if (auth()->user()->hasAnyRole(['super-admin', 'admin', 'support']))
+                                    <a href="{{ url('/admin') }}" class="block px-4 py-2.5 font-semibold text-navy hover:bg-surface-muted">
+                                        {{ $locale === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel' }}
+                                    </a>
+                                @endif
+                                <a href="{{ route('wallet.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ __('billing.account_balance_label') }}
+                                </a>
+                                <a href="{{ route('orders.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ $locale === 'bn' ? 'আমার অর্ডার' : 'My Orders' }}
+                                </a>
+                                <a href="{{ route('account.profile') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ $locale === 'bn' ? 'প্রোফাইল ও প্রাইভেসি' : 'Profile & Privacy' }}
+                                </a>
+                                <a href="{{ route('account.devices.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ __('drm.devices.manage_link') }}
+                                </a>
+                                <a href="{{ route('subscription.show') }}" class="block px-4 py-2.5 font-semibold text-brand-deep hover:bg-surface-muted">
+                                    {{ $locale === 'bn' ? 'প্রিমিয়াম সাবস্ক্রিপশন' : 'LearnVow Premium' }}
+                                </a>
+                                <div class="my-1.5 border-t border-border-warm"></div>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="w-full text-left px-4 py-2.5 font-semibold text-red-700 hover:bg-red-50 cursor-pointer">
+                                        {{ $locale === 'bn' ? 'লগ আউট' : 'Log out' }}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
                     @else
                         <a href="{{ route('login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
                             {{ __('learnvow.nav.login') }}
@@ -238,8 +266,25 @@
                 <a href="{{ url($localePrefix) }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.home') }}</a>
                 <a href="{{ url($localePrefix . '/books') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.browse') }}</a>
                 <a href="{{ url($localePrefix . '/books?filter=free') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.free_books') }}</a>
+                @if (\App\Support\FeatureFlag::enabled('reading_circles'))
+                    <a href="{{ url($localePrefix . '/clubs') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.clubs.title') }}</a>
+                @endif
                 <a href="{{ route('author.apply') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
+                <form method="POST" action="{{ route('locale.numerals') }}" class="sm:hidden">
+                    @csrf
+                    <input type="hidden" name="bn_digits" value="{{ $useBnDigits ? '0' : '1' }}">
+                    <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
+                    <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-medium text-navy cursor-pointer">
+                        {{ $useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩' }}
+                    </button>
+                </form>
                 @auth
+                    @if (auth()->user()->isApprovedAuthor())
+                        <a href="{{ route('author.dashboard') }}" class="block min-h-12 px-3 py-3 rounded-xl bg-brand-soft font-semibold text-brand-deep">{{ __('author.studio_title') }}</a>
+                    @endif
+                    @if (auth()->user()->hasRole('print-partner'))
+                        <a href="{{ url('/print-partner') }}" class="block min-h-12 px-3 py-3 rounded-xl bg-brand-soft font-semibold text-brand-deep">{{ $locale === 'bn' ? 'প্রিন্ট পার্টনার পোর্টাল' : 'Print Partner Portal' }}</a>
+                    @endif
                     <a href="{{ route('library.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-semibold text-brand-deep">{{ $locale === 'bn' ? 'আমার লাইব্রেরি' : 'My Library' }}</a>
                     <a href="{{ route('orders.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'আমার অর্ডার' : 'My Orders' }}</a>
                     <a href="{{ route('account.profile') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings' }}</a>
@@ -265,10 +310,10 @@
                     <a href="{{ route('print_orders.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('launch.print.my_orders_title') }}</a>
                     <a href="{{ route('offline.library') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('launch.pwa.offline_library_title') }}</a>
                     <a href="{{ route('account.devices.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('drm.devices.manage_link') }}</a>
-                    <a href="{{ route('subscription.show') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">LearnVow Premium</a>
+                    <a href="{{ route('subscription.show') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'লার্নভাউ প্রিমিয়াম' : 'LearnVow Premium' }}</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-semibold">Log out ({{ auth()->user()->name }})</button>
+                        <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-semibold">{{ $locale === 'bn' ? 'লগ আউট' : 'Log out' }} ({{ auth()->user()->name }})</button>
                     </form>
                 @else
                     <a href="{{ route('login') }}" class="block text-center min-h-12 px-4 py-3 rounded-xl bg-cta text-white font-semibold">{{ __('learnvow.nav.login') }} / {{ __('learnvow.nav.register') }}</a>
@@ -328,7 +373,7 @@
                         <li><a href="{{ url($localePrefix . '/books?filter=free') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.free_books') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.premium') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/blog') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'ব্লগ ও গাইড' : 'Blog & Guides' }}</a></li>
-                        <li><a href="{{ url('/sitemap.xml') }}" class="hover:text-brand underline-offset-4 hover:underline">XML Sitemap</a></li>
+                        <li><a href="{{ url('/sitemap.xml') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'এক্সএমএল সাইটম্যাপ' : 'XML Sitemap' }}</a></li>
                     </ul>
                 </div>
 

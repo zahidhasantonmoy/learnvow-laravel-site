@@ -97,6 +97,7 @@ class SupportTicketResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'open' => 'warning',
+                        'in_progress' => 'primary',
                         'replied' => 'info',
                         'escalated' => 'danger',
                         'resolved' => 'success',
@@ -111,6 +112,7 @@ class SupportTicketResource extends Resource
                 SelectFilter::make('status')
                     ->options([
                         'open' => 'Open',
+                        'in_progress' => 'In Progress',
                         'replied' => 'Replied',
                         'escalated' => 'Escalated',
                         'resolved' => 'Resolved',
@@ -147,6 +149,7 @@ class SupportTicketResource extends Resource
                             ->label('Next Status')
                             ->required()
                             ->options([
+                                'in_progress' => 'In Progress',
                                 'replied' => 'Replied',
                                 'resolved' => 'Resolved',
                                 'closed' => 'Closed',

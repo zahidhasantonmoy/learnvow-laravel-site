@@ -57,7 +57,7 @@ class BillingWebController extends Controller
             'book' => $book,
             'isGift' => $isGift,
             'balancePoisha' => $user->walletBalancePoisha(),
-            'manualAccounts' => config('learnvow.payments.manual_accounts', []),
+            'manualAccounts' => app(\App\Services\AdminOperationsService::class)->manualAccounts(),
             'noIndex' => true,
         ]);
     }
@@ -209,7 +209,7 @@ class BillingWebController extends Controller
         return view('billing.wallet', [
             'balancePoisha' => $user->walletBalancePoisha(),
             'presetsPoisha' => config('learnvow.money.wallet_topup_presets_poisha', [5000, 10000, 20000, 50000]),
-            'manualAccounts' => config('learnvow.payments.manual_accounts', []),
+            'manualAccounts' => app(\App\Services\AdminOperationsService::class)->manualAccounts(),
             'transactions' => WalletTransaction::query()
                 ->where('user_id', $user->id)
                 ->latest('id')
@@ -317,7 +317,7 @@ class BillingWebController extends Controller
             'hasUsedTrial' => $this->billing->hasUsedFreeTrial($user),
             'trialDaysRemaining' => $trialDaysRemaining,
             'balancePoisha' => $user->walletBalancePoisha(),
-            'manualAccounts' => config('learnvow.payments.manual_accounts', []),
+            'manualAccounts' => app(\App\Services\AdminOperationsService::class)->manualAccounts(),
             'events' => SubscriptionEvent::query()
                 ->where('user_id', $user->id)
                 ->latest('occurred_at')

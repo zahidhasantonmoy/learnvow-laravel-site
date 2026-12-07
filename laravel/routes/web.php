@@ -431,6 +431,8 @@ Route::get('/{locale}/author/{any?}', function (\Illuminate\Http\Request $reques
     return redirect($target)->withCookie(cookie('learnvow_locale', $locale, 60 * 24 * 365));
 })->whereIn('locale', ['en', 'bn'])->where('any', '.*');
 
+Route::redirect('/author', '/author/dashboard');
+
 // Direct DRM-free EPUB download for free / public-domain books (no watermark, clearly labeled)
 Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])
     ->middleware('throttle:downloads')

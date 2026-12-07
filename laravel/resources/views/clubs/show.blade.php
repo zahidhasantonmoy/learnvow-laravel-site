@@ -33,7 +33,7 @@
                 <div class="space-y-1.5">
                     <p class="text-xs font-bold uppercase tracking-wider text-brand">{{ __('engagement.clubs.title') }}</p>
                     <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ $circle->name }}</h1>
-                    <p class="text-xs text-navy/70">Hosted by {{ $circle->owner?->name }} · {{ $circle->members_count }} members</p>
+                    <p class="text-xs text-navy/70">Hosted by {{ $circle->owner?->name }} · {{ $circle->members_count }} {{ $circle->members_count === 1 ? 'member' : 'members' }}</p>
                 </div>
 
                 @auth

@@ -83,7 +83,7 @@ class WebAuthController extends Controller
         $request->session()->regenerate();
         Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
 
-        return redirect()->intended(route('home'));
+        return $this->postLoginRedirect($result['user']);
     }
 
     public function loginWithEmail(EmailLoginRequest $request): RedirectResponse
@@ -108,7 +108,7 @@ class WebAuthController extends Controller
         $request->session()->regenerate();
         Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
 
-        return redirect()->intended(route('home'));
+        return $this->postLoginRedirect($result['user']);
     }
 
     public function registerWithEmail(Request $request): RedirectResponse
@@ -188,7 +188,7 @@ class WebAuthController extends Controller
         $request->session()->regenerate();
         Cookie::queue(Cookie::make('learnvow_device_id', $deviceId, 60 * 24 * 365, '/', null, null, true, false, 'lax'));
 
-        return redirect()->intended(route('home'));
+        return $this->postLoginRedirect($result['user']);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -198,6 +198,13 @@ class WebAuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    private function postLoginRedirect(\App\Models\User $user): RedirectResponse
+    {
+        $fallback = $user->hasRole('print-partner') ? url('/print-partner') : route('home');
+
+        return redirect()->intended($fallback);
     }
 
     private function resolveWebDeviceId(Request $request, ?string $provided): string

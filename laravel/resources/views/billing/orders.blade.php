@@ -1,18 +1,21 @@
-@extends('layouts.app', ['title' => 'My Orders | '.__('learnvow.brand'), 'noIndex' => true])
+@php
+    $isBn = app()->getLocale() === 'bn';
+@endphp
+@extends('layouts.app', ['title' => ($isBn ? 'আমার অর্ডারসমূহ' : 'My Orders').' | '.__('learnvow.brand'), 'noIndex' => true])
 
 @section('content')
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="font-serif text-3xl font-bold text-brand-deep">My Orders</h1>
+            <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ $isBn ? 'আমার অর্ডারসমূহ' : 'My Orders' }}</h1>
             <div class="flex flex-wrap gap-2">
-                <a href="{{ route('library.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">My Library</a>
+                <a href="{{ route('library.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">{{ $isBn ? 'আমার লাইব্রেরি' : 'My Library' }}</a>
                 <a href="{{ route('wallet.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">{{ __('billing.account_balance_label') }}</a>
             </div>
         </div>
 
         @if ($orders->isEmpty())
             <div class="rounded-2xl bg-surface border border-border-warm p-6 text-sm text-navy/75">
-                You have not placed any orders yet.
+                {{ $isBn ? 'আপনি এখনো কোনো অর্ডার করেননি।' : 'You have not placed any orders yet.' }}
             </div>
         @else
             <div class="space-y-3">

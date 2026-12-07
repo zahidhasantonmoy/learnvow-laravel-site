@@ -1,3 +1,14 @@
+// Remap deprecated `unload` listeners (used internally by epubjs) to `pagehide` to prevent Permissions-Policy console errors.
+if (typeof window !== 'undefined' && typeof EventTarget !== 'undefined') {
+    const origAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+        if (type === 'unload') {
+            return origAddEventListener.call(this, 'pagehide', listener, options);
+        }
+        return origAddEventListener.call(this, type, listener, options);
+    };
+}
+
 import ePub from 'epubjs';
 import JSZip from 'jszip';
 

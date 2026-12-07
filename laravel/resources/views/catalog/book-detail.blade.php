@@ -409,7 +409,7 @@
                         <article class="rounded-2xl bg-surface border border-border-warm p-5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-semibold text-navy">{{ $review->user?->name ?? 'Reader' }}</span>
-                                <span class="text-sm font-bold text-brand-deep">★ {{ \App\Support\BnNumeral::convert($review->rating) }}/5</span>
+                                <span class="text-sm font-bold text-brand-deep">★ {{ \App\Support\BnNumeral::convert($review->rating) }}/{{ \App\Support\BnNumeral::convert(5) }}</span>
                             </div>
                             @if ($review->title)
                                 <h3 class="font-serif font-bold text-base text-navy">{{ $review->title }}</h3>

@@ -39,6 +39,7 @@ class AdminOperationsService
         'default_currency' => 'international',
         'supported_countries' => 'international',
         'international_payments_enabled' => 'international',
+        'max_sample_percent' => 'catalog',
     ];
 
     /**
@@ -76,7 +77,28 @@ class AdminOperationsService
                 ?? config('learnvow.money.currency', 'BDT')),
             'supported_countries' => (string) ($stored['supported_countries'] ?? 'BD'),
             'international_payments_enabled' => (int) ($stored['international_payments_enabled'] ?? 0),
+            'max_sample_percent' => max(5, min(100, (int) ($stored['max_sample_percent'] ?? 50))),
         ];
+    }
+
+    /**
+     * Effective manual MFS accounts with Super Admin DB overrides applied over config defaults.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function manualAccounts(): array
+    {
+        $accounts = (array) config('learnvow.payments.manual_accounts', []);
+        $settings = $this->currentSettings();
+
+        if (isset($accounts['bkash']) && is_array($accounts['bkash'])) {
+            $accounts['bkash']['number'] = (string) $settings['bkash_number'];
+        }
+        if (isset($accounts['nagad']) && is_array($accounts['nagad'])) {
+            $accounts['nagad']['number'] = (string) $settings['nagad_number'];
+        }
+
+        return $accounts;
     }
 
     /**
@@ -110,6 +132,7 @@ class AdminOperationsService
         $defaultCurrency = isset($input['default_currency']) ? strtoupper(trim((string) $input['default_currency'])) : (string) $before['default_currency'];
         $supportedCountries = isset($input['supported_countries']) ? strtoupper(trim((string) $input['supported_countries'])) : (string) $before['supported_countries'];
         $intlEnabled = isset($input['international_payments_enabled']) ? ((int) (bool) $input['international_payments_enabled']) : (int) $before['international_payments_enabled'];
+        $maxSamplePercent = isset($input['max_sample_percent']) ? (int) $input['max_sample_percent'] : (int) $before['max_sample_percent'];
 
         $errors = [];
         if ($premiumPoisha < 100) {
@@ -142,6 +165,9 @@ class AdminOperationsService
         if ($supportedCountries === '') {
             $errors['supported_countries'] = 'At least one country code (e.g. BD) is required.';
         }
+        if ($maxSamplePercent < 5 || $maxSamplePercent > 100) {
+            $errors['max_sample_percent'] = 'Max free sample percentage must be between 5% and 100%.';
+        }
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -160,6 +186,7 @@ class AdminOperationsService
             'default_currency' => $defaultCurrency,
             'supported_countries' => $supportedCountries,
             'international_payments_enabled' => $intlEnabled,
+            'max_sample_percent' => $maxSamplePercent,
         ];
 
         DB::transaction(function () use ($actor, $before, $after, $ip, $userAgent): void {

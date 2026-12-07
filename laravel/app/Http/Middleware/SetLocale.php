@@ -29,6 +29,7 @@ class SetLocale
         $routeLocale = $request->route('locale');
         if (is_string($routeLocale) && in_array($routeLocale, $supported, true)) {
             $locale = $routeLocale;
+            \Illuminate\Support\Facades\Cookie::queue($cookieName, $locale, 60 * 24 * 365);
         }
 
         if ($locale === null) {

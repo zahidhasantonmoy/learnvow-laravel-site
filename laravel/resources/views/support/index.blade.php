@@ -1,14 +1,17 @@
-@extends('layouts.app', ['title' => 'Support Tickets | '.__('learnvow.brand'), 'noIndex' => true])
+@php
+    $isBn = app()->getLocale() === 'bn';
+@endphp
+@extends('layouts.app', ['title' => ($isBn ? 'সাপোর্ট টিকেট' : 'Support Tickets').' | '.__('learnvow.brand'), 'noIndex' => true])
 
 @section('content')
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="font-serif text-3xl font-bold text-brand-deep">Help &amp; Support Tickets</h1>
-                <p class="text-sm text-navy/75 mt-1">Need help with an order, TrxID, refund, or account issue? Open a ticket and our Support team will respond.</p>
+                <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ $isBn ? 'হেল্প ও সাপোর্ট টিকেট' : 'Help & Support Tickets' }}</h1>
+                <p class="text-sm text-navy/75 mt-1">{{ $isBn ? 'অর্ডার, TrxID, রিফান্ড বা অ্যাকাউন্ট সংক্রান্ত সাহায্যের জন্য টিকেট খুলুন।' : 'Need help with an order, TrxID, refund, or account issue? Open a ticket and our Support team will respond.' }}</p>
             </div>
             <a href="{{ url('/'.app()->getLocale().'/help') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">
-                View FAQ →
+                {{ $isBn ? 'FAQ দেখুন →' : 'View FAQ →' }}
             </a>
         </div>
 
@@ -22,25 +25,25 @@
 
         <form method="POST" action="{{ route('support.store') }}" class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
             @csrf
-            <h2 class="font-serif text-xl font-bold text-brand-deep">Open a New Support Ticket</h2>
+            <h2 class="font-serif text-xl font-bold text-brand-deep">{{ $isBn ? 'নতুন সাপোর্ট টিকেট খুলুন' : 'Open a New Support Ticket' }}</h2>
             <div>
-                <label for="support-subject" class="block text-xs font-bold text-navy mb-1">Subject <span class="text-red-600">*</span></label>
-                <input id="support-subject" type="text" name="subject" required maxlength="190" value="{{ old('subject') }}" placeholder="e.g. Payment TrxID question or book download issue" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                <label for="support-subject" class="block text-xs font-bold text-navy mb-1">{{ $isBn ? 'বিষয়' : 'Subject' }} <span class="text-red-600">*</span></label>
+                <input id="support-subject" type="text" name="subject" required maxlength="190" value="{{ old('subject') }}" placeholder="{{ $isBn ? 'যেমন: পেমেন্ট TrxID বা বই ডাউনলোড সমস্যা' : 'e.g. Payment TrxID question or book download issue' }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
             </div>
             <div>
-                <label for="support-message" class="block text-xs font-bold text-navy mb-1">Message <span class="text-red-600">*</span></label>
-                <textarea id="support-message" name="message" rows="4" required maxlength="3000" placeholder="Include your Order # or TrxID if applicable..." class="w-full px-3.5 py-2.5 rounded-xl border border-border-warm bg-paper text-sm">{{ old('message') }}</textarea>
+                <label for="support-message" class="block text-xs font-bold text-navy mb-1">{{ $isBn ? 'বার্তা' : 'Message' }} <span class="text-red-600">*</span></label>
+                <textarea id="support-message" name="message" rows="4" required maxlength="3000" placeholder="{{ $isBn ? 'প্রয়োজনে আপনার অর্ডার নম্বর বা TrxID লিখুন...' : 'Include your Order # or TrxID if applicable...' }}" class="w-full px-3.5 py-2.5 rounded-xl border border-border-warm bg-paper text-sm">{{ old('message') }}</textarea>
             </div>
             <button type="submit" class="min-h-12 px-6 rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold cursor-pointer">
-                Submit Support Ticket
+                {{ $isBn ? 'সাপোর্ট টিকেট জমা দিন' : 'Submit Support Ticket' }}
             </button>
         </form>
 
         <section class="space-y-4">
-            <h2 class="font-serif text-2xl font-bold text-brand-deep">My Support Tickets</h2>
+            <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ $isBn ? 'আমার সাপোর্ট টিকেটসমূহ' : 'My Support Tickets' }}</h2>
             @if ($tickets->isEmpty())
                 <div class="rounded-2xl bg-surface border border-border-warm p-6 text-sm text-navy/75">
-                    You have not opened any support tickets yet.
+                    {{ $isBn ? 'আপনি এখনো কোনো সাপোর্ট টিকেট খোলেননি।' : 'You have not opened any support tickets yet.' }}
                 </div>
             @else
                 @foreach ($tickets as $ticket)

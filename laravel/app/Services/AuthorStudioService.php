@@ -146,6 +146,8 @@ class AuthorStudioService
             ? trim((string) $data['title_en'])
             : null;
 
+        $maxSample = (int) (app(AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
+
         return DB::transaction(function () use (
             $author,
             $book,
@@ -158,7 +160,8 @@ class AuthorStudioService
             $bookType,
             $hasAudiobook,
             $isPreorder,
-            $releaseAt
+            $releaseAt,
+            $maxSample
         ): Book {
             $attributes = [
                 'author_id' => $author->id,
@@ -175,7 +178,7 @@ class AuthorStudioService
                 'is_subscription_included' => $isFree ? false : (bool) ($data['is_subscription_included'] ?? true),
                 'book_type' => $bookType,
                 'has_audiobook' => $hasAudiobook,
-                'sample_percent' => $isFree ? 100 : max(5, min(50, (int) ($data['sample_percent'] ?? 10))),
+                'sample_percent' => $isFree ? 100 : max(5, min($maxSample, (int) ($data['sample_percent'] ?? 10))),
                 'page_count' => isset($data['page_count']) ? max(1, (int) $data['page_count']) : null,
                 'published_year' => isset($data['published_year']) ? (int) $data['published_year'] : (int) now()->year,
                 'bd_pod' => (bool) ($data['bd_pod'] ?? false),

@@ -212,21 +212,28 @@ test('SUPPORT-004: Support can hide/unhide a book directly (without a report row
     $this->actingAs($support)->get('/admin/payments')->assertForbidden();
     $this->actingAs($support)->get('/admin/settings')->assertForbidden();
 
-    // Support sees Direct Hide / Unhide Book button on /admin/reports even with 0 reports
+    // Support-01: Support must NOT see Direct Hide / Unhide Book button on /admin/reports (Admin / Super Admin only)
     $this->actingAs($support)
+        ->get('/admin/reports')
+        ->assertOk()
+        ->assertDontSee('Direct Hide / Unhide Book');
+
+    $admin = User::factory()->create(['status' => 'active']);
+    $admin->assignRole('admin');
+    $this->actingAs($admin)
         ->get('/admin/reports')
         ->assertOk()
         ->assertSee('Direct Hide / Unhide Book');
 
-    // Support hides book -> Reader cannot access book page (404)
-    app(AdminOperationsService::class)->toggleBookVisibility($book, $support, true, 'Copyright review');
+    // Admin hides book -> Reader cannot access book page (404)
+    app(AdminOperationsService::class)->toggleBookVisibility($book, $admin, true, 'Copyright review');
     expect($book->fresh()->status)->toBe('taken_down');
 
     $this->flushSession();
     $this->actingAs($reader)->get('/en/books/'.$book->slug)->assertNotFound();
 
-    // Support unhides book -> Reader can access book page again (200)
-    app(AdminOperationsService::class)->toggleBookVisibility($book->fresh(), $support, false, 'Cleared review');
+    // Admin unhides book -> Reader can access book page again (200)
+    app(AdminOperationsService::class)->toggleBookVisibility($book->fresh(), $admin, false, 'Cleared review');
     expect($book->fresh()->status)->toBe('published');
 
     $this->actingAs($reader)->get('/en/books/'.$book->slug)->assertOk();

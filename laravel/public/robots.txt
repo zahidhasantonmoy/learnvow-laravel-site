@@ -67,4 +67,4 @@ Disallow: /account/
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://vynixcore.top/sitemap.xml

@@ -31,11 +31,20 @@ class AssignedPrintOrderResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-printer';
 
-    protected static ?string $navigationLabel = 'My Print Queue';
+    public static function getNavigationLabel(): string
+    {
+        return __('print_partner.queue_nav');
+    }
 
-    protected static ?string $modelLabel = 'Assigned Print Order';
+    public static function getModelLabel(): string
+    {
+        return __('print_partner.queue_singular');
+    }
 
-    protected static ?string $pluralModelLabel = 'Assigned Print Orders';
+    public static function getPluralModelLabel(): string
+    {
+        return __('print_partner.queue_plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -72,18 +81,20 @@ class AssignedPrintOrderResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('order.order_number')
-                    ->label('Order #')
+                    ->label(__('print_partner.cols.order_number'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('book.title')
-                    ->label('Book')
+                    ->label(__('print_partner.cols.book'))
                     ->searchable(),
-                TextColumn::make('quantity')->label('Qty'),
+                TextColumn::make('quantity')->label(__('print_partner.cols.qty')),
                 TextColumn::make('shipping_name')
-                    ->label('Ship To')
+                    ->label(__('print_partner.cols.ship_to'))
                     ->description(fn (PrintOrder $record): string => trim(($record->shipping_address ?? '').', '.($record->shipping_city ?? '').' ('.($record->shipping_phone ?? '').')', ', ()')),
                 TextColumn::make('status')
+                    ->label(__('print_partner.cols.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('print_partner.statuses.'.$state))
                     ->color(fn (string $state): string => match ($state) {
                         'received' => 'gray',
                         'printing' => 'warning',
@@ -92,23 +103,23 @@ class AssignedPrintOrderResource extends Resource
                         'delivered' => 'success',
                         default => 'gray',
                     }),
-                TextColumn::make('courier')->placeholder('—'),
-                TextColumn::make('tracking_number')->label('Tracking #')->placeholder('—'),
-                TextColumn::make('tracking_notes')->label('Notes')->limit(50)->placeholder('—'),
+                TextColumn::make('courier')->label(__('print_partner.cols.courier'))->placeholder('—'),
+                TextColumn::make('tracking_number')->label(__('print_partner.cols.tracking_number'))->placeholder('—'),
+                TextColumn::make('tracking_notes')->label(__('print_partner.cols.notes'))->limit(50)->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'received' => 'Received',
-                        'printing' => 'Printing',
-                        'ready' => 'Ready for Dispatch / Pickup',
-                        'shipped' => 'Shipped',
-                        'delivered' => 'Delivered',
+                        'received' => __('print_partner.statuses.received'),
+                        'printing' => __('print_partner.statuses.printing'),
+                        'ready' => __('print_partner.statuses.ready'),
+                        'shipped' => __('print_partner.statuses.shipped'),
+                        'delivered' => __('print_partner.statuses.delivered'),
                     ]),
             ])
             ->recordActions([
                 Action::make('update_pipeline')
-                    ->label('Update Status')
+                    ->label(__('print_partner.update_status'))
                     ->icon('heroicon-o-truck')
                     ->color('primary')
                     ->authorize(fn (PrintOrder $record): bool => auth()->user()?->can('updateStatus', $record) ?? false)

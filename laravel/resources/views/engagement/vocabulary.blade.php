@@ -14,7 +14,8 @@
 
         <form method="POST" action="{{ route('vocabulary.store') }}" class="rounded-2xl bg-surface border border-border-warm p-5 flex flex-wrap gap-3">
             @csrf
-            <input type="text" name="word" required placeholder="Enter Bengali or English word…" class="flex-1 min-w-52 min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+            <input type="text" name="word" required placeholder="{{ app()->getLocale() === 'bn' ? 'বাংলা বা ইংরেজি শব্দ লিখুন…' : 'Enter Bengali or English word…' }}" class="flex-1 min-w-44 min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+            <input type="text" name="meaning_bn" placeholder="{{ app()->getLocale() === 'bn' ? 'অর্থ (ঐচ্ছিক)…' : 'Meaning (optional)…' }}" class="flex-1 min-w-44 min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-sm text-navy">
             <button type="submit" class="min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">
                 + {{ __('engagement.vocabulary.save_btn') }}
             </button>

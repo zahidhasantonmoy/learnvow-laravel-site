@@ -9,6 +9,7 @@ use App\Models\Banner;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -41,7 +42,21 @@ class BannerResource extends Resource
             TextInput::make('title_bn')->label('Title (Bengali)')->maxLength(191),
             TextInput::make('subtitle')->maxLength(255),
             TextInput::make('subtitle_bn')->label('Subtitle (Bengali)')->maxLength(255),
-            TextInput::make('image_url')->url()->maxLength(500),
+            TextInput::make('image_url')
+                ->label('Banner Image URL (or upload below)')
+                ->maxLength(500),
+            FileUpload::make('image_upload')
+                ->label('Upload Banner Image (JPG/PNG/WebP)')
+                ->image()
+                ->disk('public')
+                ->directory('banners')
+                ->dehydrated(false)
+                ->live()
+                ->afterStateUpdated(function ($state, callable $set): void {
+                    if ($state) {
+                        $set('image_url', '/storage/'.ltrim((string) $state, '/'));
+                    }
+                }),
             TextInput::make('link_url')->maxLength(500),
             Select::make('placement')
                 ->required()

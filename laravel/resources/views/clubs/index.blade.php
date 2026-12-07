@@ -71,7 +71,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="font-serif text-xl font-bold text-brand-deep">{{ $circle->name }}</h2>
                             <span class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
-                                {{ $circle->members_count }} members
+                                {{ $circle->members_count }} {{ $circle->members_count === 1 ? 'member' : 'members' }}
                             </span>
                         </div>
                         @if ($circle->book)

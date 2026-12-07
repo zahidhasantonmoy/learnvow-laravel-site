@@ -71,17 +71,23 @@ class BackupsPage extends Page
         $backupName = (string) config('backup.backup.name', config('app.name', 'LearnVow'));
         $archives = [];
 
+        $latestTimestamp = null;
+
         foreach ($disks as $diskName) {
             try {
                 $disk = Storage::disk((string) $diskName);
                 $files = $disk->exists($backupName) ? $disk->files($backupName) : [];
                 foreach ($files as $file) {
                     if (str_ends_with(strtolower($file), '.zip')) {
+                        $mtime = $disk->lastModified($file);
+                        if ($latestTimestamp === null || $mtime > $latestTimestamp) {
+                            $latestTimestamp = $mtime;
+                        }
                         $archives[] = [
                             'disk' => (string) $diskName,
                             'path' => $file,
                             'size_kb' => round($disk->size($file) / 1024, 1),
-                            'last_modified' => date('Y-m-d H:i:s', $disk->lastModified($file)),
+                            'last_modified' => date('Y-m-d H:i:s', $mtime),
                         ];
                     }
                 }
@@ -90,11 +96,16 @@ class BackupsPage extends Page
             }
         }
 
+        $hoursSinceLast = $latestTimestamp !== null ? (int) floor((time() - $latestTimestamp) / 3600) : null;
+        $backupStale = $hoursSinceLast === null || $hoursSinceLast > 24;
+
         return [
             'disks' => $disks,
             'backupName' => $backupName,
             'archives' => $archives,
             'retentionDays' => (int) config('backup.cleanup.default_strategy.keep_all_backups_for_days', 7),
+            'hoursSinceLast' => $hoursSinceLast,
+            'backupStale' => $backupStale,
         ];
     }
 }

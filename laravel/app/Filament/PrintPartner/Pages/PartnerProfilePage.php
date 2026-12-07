@@ -15,13 +15,19 @@ class PartnerProfilePage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-user-circle';
 
-    protected static ?string $navigationLabel = 'Partner Profile';
-
-    protected static ?string $title = 'Print Partner Profile & Capacity';
-
     protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.print-partner.profile';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('print_partner.profile_nav');
+    }
+
+    public function getTitle(): string
+    {
+        return __('print_partner.profile_title');
+    }
 
     public string $name = '';
 

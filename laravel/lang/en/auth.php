@@ -24,6 +24,7 @@ return [
         'phone_label' => 'Phone number',
         'phone_placeholder' => '017XXXXXXXX',
         'name_label' => 'Full name (optional for new readers)',
+        'full_name_required' => 'Full name',
         'send_otp' => 'Send 6-Digit Code',
         'otp_label' => '6-digit verification code',
         'otp_placeholder' => '123456',

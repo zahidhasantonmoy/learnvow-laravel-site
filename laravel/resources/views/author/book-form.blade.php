@@ -57,7 +57,7 @@
                 <textarea id="sample_excerpt" name="sample_excerpt" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-border-warm bg-paper text-sm">{{ old('sample_excerpt', $book?->sample_excerpt) }}</textarea>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                     <label for="category_id" class="block text-xs font-bold text-navy mb-1">{{ __('author.publish.category') }}</label>
                     <select id="category_id" name="category_id" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
@@ -65,6 +65,13 @@
                         @foreach ($categories as $cat)
                             <option value="{{ $cat->id }}" @selected((int) old('category_id', $book?->category_id) === $cat->id)>{{ $cat->name }} ({{ $cat->name_en }})</option>
                         @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="language" class="block text-xs font-bold text-navy mb-1">{{ app()->getLocale() === 'bn' ? 'বইয়ের ভাষা' : 'Book Language' }}</label>
+                    <select id="language" name="language" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                        <option value="bn" @selected(old('language', $book?->language ?? 'bn') === 'bn')>বাংলা (BN)</option>
+                        <option value="en" @selected(old('language', $book?->language) === 'en')>English (EN)</option>
                     </select>
                 </div>
                 <div>
@@ -77,14 +84,19 @@
                 </div>
                 <div>
                     <label for="price_bdt_decimal" class="block text-xs font-bold text-navy mb-1">{{ __('author.publish.price_bdt') }}</label>
-                    <input id="price_bdt_decimal" type="number" step="0.01" min="0" name="price_bdt_decimal" value="{{ old('price_bdt_decimal', $book ? number_format($book->price_bdt / 100, 2, '.', '') : '150.00') }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                    <input id="price_bdt_decimal" type="number" step="0.01" min="0" max="50000" name="price_bdt_decimal" value="{{ old('price_bdt_decimal', $book ? number_format($book->price_bdt / 100, 2, '.', '') : '150.00') }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
                 </div>
             </div>
 
+            @php
+                $effectiveMaxSample = (int) ($maxSamplePercent ?? app(\App\Services\AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
+            @endphp
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="sample_percent" class="block text-xs font-bold text-navy mb-1">{{ __('author.publish.sample_percent') }}</label>
-                    <input id="sample_percent" type="number" min="5" max="100" name="sample_percent" value="{{ old('sample_percent', $book?->sample_percent ?? 10) }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
+                    <label for="sample_percent" class="block text-xs font-bold text-navy mb-1">
+                        {{ app()->getLocale() === 'bn' ? "ফ্রি নমুনা % (৫–{$effectiveMaxSample}%)" : "Free Sample % (5–{$effectiveMaxSample}%)" }}
+                    </label>
+                    <input id="sample_percent" type="number" min="5" max="{{ $effectiveMaxSample }}" name="sample_percent" value="{{ old('sample_percent', $book?->sample_percent ?? 10) }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-navy mb-1">{{ __('author.publish.tags') }}</label>
@@ -172,20 +184,28 @@
             </section>
         @else
             <section id="r2-uploads" class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
-                <div>
-                    <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('author.publish.upload_section') }}</h2>
-                    <p class="text-xs sm:text-sm text-navy/80 mt-1">{{ __('author.publish.upload_note') }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('author.publish.upload_section') }}</h2>
+                        <p class="text-xs sm:text-sm text-navy/80 mt-1">{{ __('author.publish.upload_note') }}</p>
+                    </div>
+                    <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" target="_blank" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-paper hover:bg-surface-muted text-xs font-semibold text-brand-deep">
+                        {{ app()->getLocale() === 'bn' ? 'রিডারে প্রিভিউ দেখুন ↗' : 'Preview in Reader ↗' }}
+                    </a>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <select id="presign-asset-type" class="min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
-                        <option value="epub">EPUB Manuscript (.epub)</option>
-                        <option value="pdf">Fixed-Layout PDF (.pdf)</option>
-                        <option value="cover">Book Cover (.jpg/.png/.webp)</option>
-                        <option value="audio">Audiobook Chapter (.mp3/.m4a)</option>
-                    </select>
-                    <input id="presign-chapter-num" type="number" min="1" placeholder="Chapter # (for audio)" class="min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
-                    <input id="presign-file-input" type="file" class="min-h-12 px-3 py-2.5 rounded-xl border border-border-warm bg-paper text-xs">
+                    <div>
+                        <label for="presign-asset-type" class="sr-only">Asset Type</label>
+                        <select id="presign-asset-type" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
+                            <option value="epub">EPUB Manuscript (.epub)</option>
+                            <option value="pdf">Fixed-Layout PDF (.pdf)</option>
+                            <option value="cover">Book Cover (.jpg/.png/.webp)</option>
+                            <option value="audio">Audiobook Chapter (.mp3/.m4a)</option>
+                        </select>
+                    </div>
+                    <input id="presign-chapter-num" type="number" min="1" placeholder="Chapter # (for audio)" aria-label="Chapter number for audio" class="min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
+                    <input id="presign-file-input" type="file" aria-label="Choose manuscript or cover file" class="min-h-12 px-3 py-2.5 rounded-xl border border-border-warm bg-paper text-xs">
                 </div>
 
                 <button type="button" id="btn-presign-upload" data-book-id="{{ $book->id }}" class="min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">
@@ -217,7 +237,16 @@
                             chapter_number: chapterNum ? Number(chapterNum) : null,
                         }),
                     });
-                    if (!presignRes.ok) { statusEl.textContent = 'Presign failed.'; return; }
+                    if (!presignRes.ok) {
+                        try {
+                            const errJson = await presignRes.json();
+                            const firstErr = errJson.errors ? Object.values(errJson.errors).flat()[0] : null;
+                            statusEl.textContent = firstErr || errJson.message || `Presign failed (${presignRes.status}).`;
+                        } catch {
+                            statusEl.textContent = `Presign failed (${presignRes.status}).`;
+                        }
+                        return;
+                    }
                     const presign = await presignRes.json();
 
                     statusEl.textContent = 'Uploading straight to R2 via PUT...';

@@ -23,13 +23,22 @@ class CompletedPrintOrderResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-check-badge';
 
-    protected static ?string $navigationLabel = 'Completed History';
+    public static function getNavigationLabel(): string
+    {
+        return __('print_partner.history_nav');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('print_partner.history_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('print_partner.history_plural');
+    }
 
     protected static ?int $navigationSort = 2;
-
-    protected static ?string $modelLabel = 'Completed Print Order';
-
-    protected static ?string $pluralModelLabel = 'Completed Print History';
 
     public static function canAccess(): bool
     {
@@ -67,28 +76,29 @@ class CompletedPrintOrderResource extends Resource
             ->defaultSort('delivered_at', 'desc')
             ->columns([
                 TextColumn::make('order.order_number')
-                    ->label('Order #')
+                    ->label(__('print_partner.cols.order_number'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('book.title')
-                    ->label('Book')
+                    ->label(__('print_partner.cols.book'))
                     ->searchable(),
                 TextColumn::make('quantity')
-                    ->label('Qty'),
+                    ->label(__('print_partner.cols.qty')),
                 TextColumn::make('partner_cost_poisha')
-                    ->label('Partner Settlement')
+                    ->label(__('print_partner.cols.settlement'))
                     ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2)),
                 TextColumn::make('payment_method')
-                    ->label('Payment')
+                    ->label(__('print_partner.cols.payment'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): string => strtoupper((string) $state)),
                 TextColumn::make('courier')
+                    ->label(__('print_partner.cols.courier'))
                     ->placeholder('—'),
                 TextColumn::make('tracking_number')
-                    ->label('Tracking #')
+                    ->label(__('print_partner.cols.tracking_number'))
                     ->placeholder('—'),
                 TextColumn::make('delivered_at')
-                    ->label('Delivered')
+                    ->label(__('print_partner.cols.delivered'))
                     ->dateTime()
                     ->sortable()
                     ->placeholder('—'),

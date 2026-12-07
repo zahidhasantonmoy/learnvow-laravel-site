@@ -62,6 +62,12 @@
                     <label for="nagad_number" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Nagad Send Money Number</label>
                     <input id="nagad_number" type="text" wire:model="nagad_number" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
                 </div>
+
+                <div>
+                    <label for="max_sample_percent" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Max Author Free Sample % (5–100)</label>
+                    <input id="max_sample_percent" type="number" min="5" max="100" wire:model="max_sample_percent" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
+                    <p class="mt-1 text-xs text-gray-500">Maximum % of a paid book authors may offer as a free sample.</p>
+                </div>
             </div>
 
             <div class="border-t border-gray-200 pt-5 dark:border-gray-800">

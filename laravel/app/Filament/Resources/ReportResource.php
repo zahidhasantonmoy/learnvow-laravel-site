@@ -55,6 +55,7 @@ class ReportResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('reportable'))
             ->defaultSort('sla_due_at', 'asc')
             ->columns([
                 TextColumn::make('id')->label('#')->sortable(),

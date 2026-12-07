@@ -19,14 +19,26 @@
             $maskedBkash = strlen($rawBkash) >= 6
                 ? substr($rawBkash, 0, 3).'•••••'.substr($rawBkash, -3)
                 : ($rawBkash !== '' ? '••••' : 'Not set');
+            $minPayoutPoisha = (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['min_payout_poisha'] ?? 50000);
+            $payoutProgressPct = $minPayoutPoisha > 0 ? min(100, (int) round(($availablePoisha / $minPayoutPoisha) * 100)) : 100;
+            $remainingPoisha = max(0, $minPayoutPoisha - $availablePoisha);
         @endphp
 
         <section class="rounded-3xl bg-brand-deep text-paper p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+            <div class="w-full space-y-2">
                 <p class="text-xs uppercase opacity-80">{{ __('author.payouts.available_label') }}</p>
-                <p class="font-serif text-4xl font-bold mt-1">{{ \App\Support\BnNumeral::formatMoney($availablePoisha) }}</p>
-                <p class="text-xs opacity-85 mt-2">{{ __('author.payouts.min_notice') }}</p>
-                <p class="text-xs opacity-90 mt-2">
+                <p class="font-serif text-4xl font-bold">{{ \App\Support\BnNumeral::formatMoney($availablePoisha) }}</p>
+                <div class="max-w-md space-y-1">
+                    <div class="flex justify-between text-xs opacity-90">
+                        <span>{{ $payoutProgressPct }}% of {{ \App\Support\BnNumeral::formatMoney($minPayoutPoisha) }} minimum</span>
+                        <span>{{ $remainingPoisha === 0 ? 'Eligible for payout ✓' : \App\Support\BnNumeral::formatMoney($remainingPoisha).' to go' }}</span>
+                    </div>
+                    <div class="h-2.5 w-full rounded-full bg-paper/20 overflow-hidden">
+                        <div class="h-full rounded-full bg-cta transition-all" style="width: {{ $payoutProgressPct }}%"></div>
+                    </div>
+                </div>
+                <p class="text-xs opacity-85">{{ __('author.payouts.min_notice') }}</p>
+                <p class="text-xs opacity-90">
                     bKash Payout Account: <strong class="font-mono">{{ $maskedBkash }}</strong>
                     · <a href="{{ route('author.settings') }}" class="underline">Manage in Settings →</a>
                 </p>

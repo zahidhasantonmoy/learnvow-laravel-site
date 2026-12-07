@@ -42,9 +42,9 @@ class DeviceResource extends Resource
                 TextColumn::make('last_seen_at')->dateTime()->sortable(),
                 TextColumn::make('revoked_at')
                     ->label('State')
-                    ->formatStateUsing(fn ($state): string => $state === null ? 'Active' : 'Revoked')
+                    ->getStateUsing(fn (Device $record): string => $record->revoked_at === null ? 'Active' : 'Revoked')
                     ->badge()
-                    ->color(fn ($state): string => $state === null ? 'success' : 'danger'),
+                    ->color(fn (string $state): string => $state === 'Active' ? 'success' : 'danger'),
             ])
             ->recordActions([
                 Action::make('revoke')

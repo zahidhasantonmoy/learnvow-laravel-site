@@ -1,5 +1,16 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @if ($backupStale)
+            <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:12px 16px;border-radius:12px;font-size:13px;">
+                <strong>Backup Freshness Alert:</strong>
+                @if ($hoursSinceLast === null)
+                    No backup archive detected yet. Run <code>php artisan backup:run</code> or verify your daily R2 backup cron.
+                @else
+                    Latest backup is <strong>{{ $hoursSinceLast }} hours old</strong> (&gt;24h). Please check your daily backup schedule.
+                @endif
+            </div>
+        @endif
+
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>

@@ -233,10 +233,13 @@ class AuthorStudioWebController extends Controller
 
     public function createBook(): View
     {
+        $maxSample = (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
+
         return view('author.book-form', [
             'book' => null,
             'categories' => Category::query()->where('is_active', true)->orderBy('sort_order')->get(),
             'tags' => Tag::query()->orderBy('name')->get(),
+            'maxSamplePercent' => $maxSample,
             'noIndex' => true,
         ]);
     }
@@ -394,18 +397,21 @@ class AuthorStudioWebController extends Controller
      */
     private function validateBookForm(Request $request): array
     {
+        $maxSample = (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'title_en' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'description_en' => ['nullable', 'string', 'max:5000'],
             'sample_excerpt' => ['nullable', 'string', 'max:10000'],
+            'language' => ['nullable', 'in:bn,en'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],
             'book_type' => ['required', 'in:ebook,audiobook,both'],
-            'price_bdt_decimal' => ['nullable', 'numeric', 'min:0'],
-            'sample_percent' => ['nullable', 'integer', 'min:5', 'max:100'],
+            'price_bdt_decimal' => ['nullable', 'numeric', 'min:0', 'max:50000'],
+            'sample_percent' => ['nullable', 'integer', 'min:5', 'max:'.$maxSample],
             'page_count' => ['nullable', 'integer', 'min:1'],
             'release_at' => ['nullable', 'date'],
         ]);
