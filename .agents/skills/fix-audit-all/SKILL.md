@@ -139,7 +139,7 @@ Before committing this slice's fixes:
    git commit -m "fix(qa-<role>): resolve <N> <severity> audit issues (<ID1>, <ID2>)"
    if ($LASTEXITCODE -eq 0) { git push -u origin fix/qa-YYYY-MM-DD }
    ```
-   On every push after the first, run `git pull --rebase origin fix/qa-YYYY-MM-DD` first. Skip the push with `--no-push`; with `--direct-main` use `main` instead of the fix branch.
+   On every push after the first, sync safely with **`git pull --rebase --autostash origin fix/qa-YYYY-MM-DD`** before pushing (prevents `cannot pull with rebase: You have unstaged changes` when tracked report/metadata files are modified; if a rebase conflict occurs, run `git rebase --abort`, report the conflicting paths, and stop cleanly). Skip the push with `--no-push`; with `--direct-main` use `main` instead of the fix branch.
    *(If a slice has > 8 unrelated fixes, split into 2 small logical commits — e.g. Security/RBAC first, UI/Localization second — for easy revertability.)*
 3. Update each fixed row in `0N-<role>-*.md` and the finding in `findings/<file_no>-<role>-findings.json` to **`FIXED-PENDING-RETEST (<short-hash>)`**, add edited shared files to `fixed_shared_files`, and checkpoint `fix-progress.json` (`"status": "done"`, commit hash, modified files, `fixed`/`deduped`/`blocked`/`needs_owner_decision`/`not_reproducible` IDs, Pest result). Keep updated `qa-reports/` files outside `fix(qa-<role>):` code commits so every code commit stays cleanly revertable.
 4. Post a crisp 2-line Bangla progress update ("`<role>` শেষ — `N`টি ইস্যু ফিক্সড, commit `<hash>`, এখন পরের স্লাইস `<next>` শুরু করছি") and proceed!
@@ -169,11 +169,13 @@ Deliver a clean Bangla final summary table:
 **Merge handoff (full suite must be green):**
 - With `--merge-when-green` (or after the owner says yes in interactive mode):
   ```bash
+  git fetch origin main
   git switch main
-  git pull --rebase origin main
+  git pull --rebase --autostash origin main
   git merge --no-ff fix/qa-YYYY-MM-DD
   git push origin main
   ```
+  *(If `git switch` or `git pull --rebase --autostash` hits a conflict on tracked files, run `git rebase --abort` if in rebase, never force-push, and report the exact conflicting paths to the owner.)*
   and record `merge.status = "merged"` with the merge commit.
 - Otherwise print the exact commands above (or `gh pr create --base main --head fix/qa-YYYY-MM-DD` when `gh` is available), set `merge.status = "ready"`, and do NOT touch `main`.
 

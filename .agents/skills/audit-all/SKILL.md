@@ -108,13 +108,14 @@ Each producer role sets a capability to `true` in `progress.json -> capabilities
      ```
 8. **Staging/Local DB Snapshot (Safety Net — Skipped with `--no-snapshot`):**
    - On local/staging only, read `DB_*` values from `laravel/.env` (never print them) and dump the database before the first write:
-     - **Windows PowerShell 5.1:**
+     - **Windows PowerShell 5.1** *(NEVER pipe `mysqldump | Out-File` — PowerShell 5.1 decodes stdout via OEM codepage, corrupting Bengali UTF-8 text and writing a UTF-8 BOM; always use `--default-character-set=utf8mb4 --result-file=` so `mysqldump` writes lossless UTF-8 directly to disk)*:
        ```powershell
-       $env:MYSQL_PWD = $dbPass; mysqldump --single-transaction --no-tablespaces -h $dbHost -P $dbPort -u $dbUser $dbName | Out-File -Encoding utf8 "qa-reports/YYYY-MM-DD/db-snapshot.sql"; Remove-Item Env:MYSQL_PWD
+       $env:MYSQL_PWD = $dbPass
+       try { mysqldump --single-transaction --no-tablespaces --default-character-set=utf8mb4 -h $dbHost -P $dbPort -u $dbUser --result-file="qa-reports/YYYY-MM-DD/db-snapshot.sql" $dbName } finally { Remove-Item Env:MYSQL_PWD -ErrorAction SilentlyContinue }
        ```
      - **Linux / macOS (bash):**
        ```bash
-       MYSQL_PWD="$DB_PASSWORD" mysqldump --single-transaction --no-tablespaces -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" "$DB_DATABASE" | gzip > qa-reports/YYYY-MM-DD/db-snapshot.sql.gz
+       MYSQL_PWD="$DB_PASSWORD" mysqldump --single-transaction --no-tablespaces --default-character-set=utf8mb4 -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" "$DB_DATABASE" | gzip > qa-reports/YYYY-MM-DD/db-snapshot.sql.gz
        ```
      For SQLite copy the database file instead.
    - Record `snapshot: { status: "taken", path }` in `progress.json`. If the tool is missing or the dump fails → record `snapshot.status = "skipped"`, warn once, and continue (the `created_qa_records` list remains the cleanup fallback).
