@@ -21,8 +21,8 @@ Use the unified LearnVow severity definitions across all reports:
 - **`P1` (High):** Core role flow broken or severely degraded (`bfcache` leak, overflow, wrong redirect, broken upload, untranslated core screen, JS console error) even if a workaround exists.
 - **`P2` (Medium):** UI/cosmetic/minor localization polish, wording/validation mismatch, non-critical N+1 query, or prototype parity gap.
 
-1. Read `qa-reports/<date>/progress.json` (if present) so any **`SKIPPED`** or **`PARTIAL`** roles are prominently flagged in `00-FINAL-SUMMARY.md` instead of silently counted as passing.
-2. Extract every finding's `ID`, `Role`, `Severity` (`P0` / `P1` / `P2` — map `CRITICAL`→`P0`, `HIGH`→`P1`, `MEDIUM`→`P2`), `Status` (`OPEN`, `FIXED-PENDING-RETEST`, `FIXED-VERIFIED`, `REOPENED`), `Route`, `Code Location`, and `Root Cause`.
+1. Read `qa-reports/<date>/progress.json` and `qa-reports/<date>/findings/<file_no>-<role>-findings.json` (preferring findings JSON for counts/fingerprints and falling back to Markdown only if JSON is missing) so any **`SKIPPED`**, **`PARTIAL`**, or **`BLOCKED-BY-UPSTREAM`** roles/steps are prominently flagged in `00-FINAL-SUMMARY.md` instead of silently counted as passing or fake bugs.
+2. Extract every finding's `ID` (`GUEST`/`READ`/`AUTH`/`ADM`/`SADM`/`SUP`/`PRINT`), `fingerprint`, `Role`, `Severity` (`P0` / `P1` / `P2` — map `CRITICAL`→`P0`, `HIGH`→`P1`, `MEDIUM`→`P2`), `Status` (`OPEN`, `REOPENED`, `FIXED-PENDING-RETEST`, `VERIFIED-FIXED`, `BLOCKED`, `NEEDS-OWNER-DECISION`, `NOT-REPRODUCIBLE`, `WONT-FIX`), `Route`, `Code Location`, `Log Trace`, and `Root Cause`.
 3. Group duplicate root causes across roles under a single fix item while preserving all original IDs (for example: `Reader HIGH-01` + `Author-01` → shared header overflow fix in `layouts/app.blade.php`; `Admin-03` + `Support-04` → shared `ReportResource` eager loading).
 4. Separate genuine bugs/security/UX issues from larger **Prototype Feature Gaps** (e.g., Yearly Plan, Institution Plan, Order Author Copies).
 
@@ -35,8 +35,8 @@ Use the unified LearnVow severity definitions across all reports:
    - Flag any feature untouched for `> 14 days` or `NEVER` as **`STALE / UNTESTED`** (critical after `--roles` subset runs).
 3. **Write `qa-reports/<date>/00-FINAL-SUMMARY.md`** (crisp Bangla executive summary containing):
    - **Audit Metadata:** Date, target URL, audited commit, roles covered (`COMPLETE` / `PARTIAL` / `SKIPPED`).
-   - **Role-wise Scorecard & Timing Table:** `Role | Status | Duration | Slow Routes >3s | DB Checks | Log Errors | P0 | P1 | P2 | OPEN | Report Link` + Grand Total & **Next-Run ETA**.
-   - **Trend Diff vs Previous Run (Bangla):** Exact delta summary — e.g., `"আগের রানের ১২টা P1-এর মধ্যে ৮টা ঠিক হয়েছে, ২টা নতুন, ২টা এখনো খোলা"` — listing **Newly Fixed**, **Still Open**, and **New Regressions**.
+   - **Role-wise Scorecard & Timing Table:** `Role | Status | Duration | Slow Routes >3s | DB Checks | Log Errors | Blocked-by-Upstream | P0 | P1 | P2 | OPEN | VERIFIED-FIXED | Report Link` + Grand Total & **Next-Run ETA**.
+   - **Trend Diff vs Previous Run (Bangla — Fingerprint-Matched):** Compare by stable `fingerprint` (restricted to roles tested today) and state exact delta counts — e.g., `"আগের রানের ১২টা P1-এর মধ্যে ৮টা ঠিক হয়েছে, ২টা নতুন (Regression), ২টা এখনো খোলা"` — listing **Newly Fixed**, **Still Open**, and **New Regressions**.
    - **Production Readiness Verdict:** `READY` (0 P0, 0 P1 open, 0 DB integrity failures) vs `NEEDS FIXES` (list every open P0/P1 blocker).
    - **Master Deduplicated Issue Tracker:** Sorted by Severity (`P0` → `P1` → `P2`) with `Fix Group ID | Original Issue IDs | Severity | Status | File(s) | Log Trace | Short Description`.
    - **Coverage Blind-Spots:** List any `STALE (>14d)` or `NEVER` tested features from `qa-reports/00-COVERAGE.md`.

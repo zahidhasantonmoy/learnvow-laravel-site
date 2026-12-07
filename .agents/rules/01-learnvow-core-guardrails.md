@@ -26,4 +26,4 @@ Follow these non-negotiable engineering rules across every task in this reposito
 ## 4. Local Shell & Git Hygiene
 - **Windows PowerShell 5.1:** Never chain commands with `&&` or `||`; use `;` and check `$LASTEXITCODE`.
 - **Verify before commit:** Run `php artisan test` (Pest) and confirm all tests pass before committing.
-- **Never commit:** `.env`, credentials, `vendor/`, `node_modules/`, `laravel/public/build/`, `local.properties`, `*.apk`, or unrequested binary files. Push to `origin/main` after every verified commit.
+- **Never commit:** `.env`, credentials, `vendor/`, `node_modules/`, `laravel/public/build/`, `local.properties`, `*.apk`, or unrequested binary files. Push to `origin/main` (or the active `fix/qa-*` branch during `/fix-audit-all`) after every verified commit.

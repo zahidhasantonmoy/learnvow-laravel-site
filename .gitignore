@@ -26,6 +26,11 @@ public/hot
 .DS_Store
 Thumbs.db
 
-# QA Audit Secrets & Temporary Upload Fixtures
+# QA Audit Secrets, Snapshots, Locks & Temporary Upload Fixtures
 qa-reports/**/test-accounts-credentials.txt
 qa-reports/**/fixtures/
+qa-reports/**/db-snapshot*
+qa-reports/**/progress.lock
+qa-reports/**/fix-progress.lock
+qa-reports/**/*.tmp
+qa-reports/**/*.bak

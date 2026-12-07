@@ -1,28 +1,31 @@
 # QA রিপোর্ট — <Role Name> (<YYYY-MM-DD>)
 
 - **Target URL:** `<http://127.0.0.1:8000 or https://vynixcore.top (--prod)>`
-- **Run Status:** `COMPLETE` | `PARTIAL` | `SKIPPED`
+- **Run Status:** `COMPLETE` | `PARTIAL` | `SKIPPED` | `BLOCKED-BY-UPSTREAM`
 - **Audited Commit:** `<short-hash>`
 - **Role / Test Account:** `<role>` (`<email/id — NEVER write passwords>`)
+- **Findings JSON:** `findings/<file_no>-<role>-findings.json`
+- **Capabilities Verified / Fallback:** `<capabilities set or fixture-fallback note>`
 - **Duration & Slow Routes:** `<duration_seconds>s` | Slow routes (`> 3000ms`): `<none or /path (ms)>`
 - **DB Checks & Log Errors Matched:** DB passed `<N>` / failed `<M>` | `laravel.log` matched errors: `<K>`
 - **Viewports & Locales:** `1280×800` (Desktop) & `375×812` (Mobile), `EN` & `BN`
 - **Prototype Reference:** `docs/12-prototype-v3.21.html` & `docs/03-roles-and-permissions.md`
 - **Severity Scale:** `P0` = Login/500/Data-loss/Security-bypass · `P1` = Core flow broken/bfcache/Overflow/Console error · `P2` = UI/Cosmetic/Minor localization/N+1/Prototype gap
+- **Finding ID Prefixes:** `GUEST`, `READ`, `AUTH`, `ADM`, `SADM`, `SUP`, `PRINT` (e.g., `AUTH-003`)
 
 ---
 
 ## ১. সারসংক্ষেপ (Executive Summary)
-- **মোট সমস্যা:** `N` টি (**P0:** `0`, **P1:** `0`, **P2:** `0`) | **OPEN:** `N` | **FIXED-PENDING-RETEST:** `0` | **FIXED-VERIFIED:** `0`
+- **মোট সমস্যা:** `N` টি (**P0:** `0`, **P1:** `0`, **P2:** `0`) | **OPEN:** `N` | **FIXED-PENDING-RETEST:** `0` | **VERIFIED-FIXED:** `0` | **REOPENED:** `0` | **BLOCKED-BY-UPSTREAM Steps:** `0`
 - **Production-Readiness মন্তব্য:** *(মানুষের মতো বাস্তব অভিজ্ঞতা ও রোল-স্ট্যাবিলিটির সংক্ষিপ্ত মূল্যায়ন)*
 
 ---
 
 ## ২. সমস্যার তালিকা (Detailed Findings)
 
-| ID | Severity | Status | Area | Page/Route | কী হচ্ছে | কী হওয়া উচিত | Repro ধাপ (click-by-click) | Evidence & Laravel Log Trace | Code location | Root cause |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **<Role>-01** | **P1** | `OPEN` | UI / Security / Func / DB | `/...` | ... | ... | 1. ...<br>2. ...<br>3. ... | [screenshot](screenshots/03-author-05-upload-epub.png)<br>`Log:` `None` বা `Exception @ File.php:42` | `laravel/...:line` | ... |
+| ID | Severity | Status | Route | Symptom (কী হচ্ছে vs কী হওয়া উচিত) | Repro ধাপ (click-by-click) | Screenshot | Laravel Log Trace (Exception + file:line) | DB Row & `audit_logs` | Suspected Files & Root Cause |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **AUTH-001** | **P1** | `OPEN` | `/author/books/create` | ... | 1. ...<br>2. ... | [03-author-05-upload-epub.png](screenshots/03-author-05-upload-epub.png) | `None` বা `Exception @ File.php:42` | `OK` বা `Mismatch` | `laravel/...:line` — ... |
 
 ---
 

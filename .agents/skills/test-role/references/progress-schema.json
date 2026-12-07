@@ -1,57 +1,154 @@
 {
-  "$comment": "Unified checkpoint & metrics schemas shared by /audit-all, /test-role, /consolidate, /audit-cleanup (progress.json, metrics.json) and /fix-audit-all (fix-progress.json).",
+  "$comment": "Single source of truth for QA campaign JSON contracts shared by /audit-all, /test-role, /consolidate, /retest, /fix-audit-all, and /audit-cleanup.",
+  "status_vocabulary": {
+    "role_status": ["pending", "running", "done", "partial", "skipped", "blocked-by-upstream"],
+    "finding_status": [
+      "OPEN",
+      "REOPENED",
+      "FIXED-PENDING-RETEST",
+      "VERIFIED-FIXED",
+      "BLOCKED",
+      "NEEDS-OWNER-DECISION",
+      "NOT-REPRODUCIBLE",
+      "WONT-FIX"
+    ],
+    "step_status": ["PASS", "FAIL", "SKIPPED", "SKIPPED-NO-FIXTURE", "UI-ONLY-PROD", "BLOCKED-BY-UPSTREAM"],
+    "finding_id_prefixes": {
+      "guest": "GUEST",
+      "reader": "READ",
+      "author": "AUTH",
+      "admin": "ADM",
+      "super-admin": "SADM",
+      "support": "SUP",
+      "print-partner": "PRINT"
+    },
+    "symptom_classes": [
+      "http-500",
+      "auth",
+      "rbac-idor",
+      "money-math",
+      "data-mismatch",
+      "bfcache",
+      "overflow",
+      "redirect",
+      "untranslated",
+      "console-error",
+      "upload",
+      "validation",
+      "perf-n1",
+      "wording",
+      "prototype-gap"
+    ]
+  },
   "audit_progress_example": {
     "date": "2026-12-07",
+    "run_id": "2026-12-07T14-55-00Z",
     "target_url": "http://127.0.0.1:8000",
     "mode": "staging",
-    "commit": "164d331",
+    "commit": "ddc1b02",
+    "retest_of": null,
     "laravel_log_baseline_bytes": 1048576,
+    "snapshot": { "status": "taken", "path": "qa-reports/2026-12-07/db-snapshot.sql.gz" },
     "total_duration_seconds": 640,
     "eta_next_run_seconds": 640,
+    "capabilities": {
+      "book_submitted": true,
+      "book_published": true,
+      "payment_submitted": true,
+      "print_order_placed": true,
+      "ticket_opened": true,
+      "print_order_assigned": true
+    },
     "roles": {
       "guest": {
+        "order": 1,
+        "file_no": "01",
         "status": "done",
         "report": "01-guest-report.md",
+        "findings_file": "findings/01-guest-findings.json",
         "started_at": "2026-12-07T14:58:00+06:00",
         "finished_at": "2026-12-07T15:00:00+06:00",
         "duration_seconds": 120,
+        "retries": 0,
         "slow_routes": [],
         "db_checks": { "passed": 2, "failed": 0 },
         "log_errors_matched": 0,
-        "counts": { "P0": 0, "P1": 0, "P2": 1 },
+        "counts": { "P0": 0, "P1": 0, "P2": 1, "blocked_by_upstream": 0 },
         "created_qa_records": [],
         "updated_at": "2026-12-07T15:00:00+06:00"
       },
       "author": {
+        "order": 2,
+        "file_no": "03",
         "status": "partial",
         "report": "03-author-report.md",
+        "findings_file": "findings/03-author-findings.json",
         "error": "Timeout on R2 upload after 2 retries",
         "started_at": "2026-12-07T15:00:05+06:00",
         "finished_at": "2026-12-07T15:05:15+06:00",
         "duration_seconds": 310,
+        "retries": 2,
         "slow_routes": [{ "route": "/author/books/12/edit", "load_ms": 3650 }],
         "db_checks": { "passed": 3, "failed": 1 },
         "log_errors_matched": 1,
-        "counts": { "P0": 0, "P1": 1, "P2": 2 },
-        "created_qa_records": [{ "model": "Book", "id": 12, "label": "[QA-TEST] Sample" }],
+        "counts": { "P0": 0, "P1": 1, "P2": 2, "blocked_by_upstream": 0 },
+        "created_qa_records": [{ "type": "Book", "id": 12, "label": "[QA-TEST] Sample", "source": "ui" }],
         "updated_at": "2026-12-07T15:05:15+06:00"
       },
       "print-partner": {
+        "order": 6,
+        "file_no": "07",
         "status": "skipped",
         "reason": "missing credentials",
         "report": null,
+        "findings_file": null,
         "started_at": null,
         "finished_at": null,
         "duration_seconds": 0,
+        "retries": 0,
         "slow_routes": [],
         "db_checks": { "passed": 0, "failed": 0 },
         "log_errors_matched": 0,
-        "counts": { "P0": 0, "P1": 0, "P2": 0 },
+        "counts": { "P0": 0, "P1": 0, "P2": 0, "blocked_by_upstream": 0 },
         "created_qa_records": [],
         "updated_at": "2026-12-07T15:12:00+06:00"
       }
     },
     "cleanup_completed_at": null
+  },
+  "findings_file_example": {
+    "$file": "qa-reports/YYYY-MM-DD/findings/<file_no>-<role>-findings.json",
+    "role": "author",
+    "file_no": "03",
+    "run_date": "2026-12-07",
+    "target_url": "http://127.0.0.1:8000",
+    "commit": "ddc1b02",
+    "findings": [
+      {
+        "id": "AUTH-003",
+        "fingerprint": "a1b2c3d4e5f6",
+        "severity": "P1",
+        "status": "OPEN",
+        "confidence": "confirmed",
+        "category": "defect",
+        "symptom_class": "overflow",
+        "phase": "main",
+        "route": "/author/books/create",
+        "title": "Header dropdown overflows 375px mobile viewport",
+        "repro": ["Login as author", "Resize viewport to 375x812", "Open header user menu"],
+        "expected": "scrollWidth <= innerWidth",
+        "actual": "scrollWidth 412 > innerWidth 375",
+        "screenshot": "screenshots/03-author-05-upload-epub.png",
+        "log_trace": "",
+        "db_mismatch": "",
+        "load_ms": 840,
+        "suspected_files": ["laravel/resources/views/layouts/app.blade.php"],
+        "also_seen_in": ["READ-002"],
+        "first_seen": "2026-12-07",
+        "last_seen": "2026-12-07"
+      }
+    ],
+    "blocked_by_upstream": [{ "step": "Purchase QA book", "needs": "book_published" }]
   },
   "metrics_history_example": {
     "$file": "qa-reports/metrics.json",
@@ -60,35 +157,52 @@
         "date": "2026-12-07",
         "target_url": "http://127.0.0.1:8000",
         "mode": "staging",
-        "commit": "164d331",
+        "commit": "ddc1b02",
         "total_duration_seconds": 640,
-        "counts": { "P0": 0, "P1": 2, "P2": 4 },
+        "counts": { "P0": 0, "P1": 2, "P2": 4, "blocked_by_upstream": 0 },
         "roles": {
           "guest": { "status": "done", "duration_seconds": 120, "P0": 0, "P1": 0, "P2": 1 },
           "author": { "status": "partial", "duration_seconds": 310, "P0": 0, "P1": 1, "P2": 2 }
         },
-        "open_issues": [
-          { "fingerprint": "author:/author/books/create:upload-timeout", "id": "Author-01", "severity": "P1", "role": "author", "route": "/author/books/create" }
-        ]
+        "open_issues": ["a1b2c3d4e5f6"]
       }
     ]
   },
   "fix_progress_example": {
+    "$file": "qa-reports/YYYY-MM-DD/fix-progress.json",
     "date": "2026-12-07",
+    "audit_date": "2026-12-07",
+    "run_id": "2026-12-07T16-00-00Z",
+    "branch": "fix/qa-2026-12-07",
+    "base_commit": "ddc1b02",
+    "order": "severity",
     "severity_filter": ["P0", "P1", "P2"],
-    "fixed_shared_files": ["laravel/resources/views/layouts/app.blade.php"],
-    "roles": {
-      "guest": {
+    "root_cause_groups": [
+      { "group_id": "RC-01", "files": ["laravel/resources/views/layouts/app.blade.php"], "primary": "ADM-004", "dependents": ["READ-002"] }
+    ],
+    "fixed_shared_files": {
+      "laravel/resources/views/layouts/app.blade.php": { "commit": "abc1234", "finding_ids": ["ADM-004", "READ-002"] }
+    },
+    "passes": {
+      "P0": {
         "status": "done",
-        "fixed_ids": ["Guest-01", "Guest-02"],
-        "deduped_ids": [],
-        "blocked_ids": [],
-        "needs_decision_ids": [],
-        "commits": ["abc1234"],
-        "updated_at": "2026-12-07T16:00:00+06:00"
+        "roles": {
+          "guest": {
+            "status": "done",
+            "commit": "abc1234",
+            "files": ["laravel/resources/views/layouts/app.blade.php"],
+            "fixed": ["GUEST-001"],
+            "deduped": [],
+            "blocked": [],
+            "needs_owner_decision": [],
+            "not_reproducible": [],
+            "pest": "161 passed"
+          }
+        }
       }
     },
-    "vite_rebuild_needed": false,
-    "full_pest_passed": true
+    "regression_checks": [{ "after": "pass:P0", "result": "passed", "assertions": 2111 }],
+    "vite_build": "not-needed",
+    "merge": { "status": "ready", "commit": "" }
   }
 }

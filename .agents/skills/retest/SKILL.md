@@ -2,15 +2,16 @@
 name: retest
 description: >-
   Re-verify all FIXED-PENDING-RETEST issues from qa-reports/YYYY-MM-DD/ live on production or
-  staging (1280x800 & 375x812, EN & BN, bfcache, RBAC, console), marking each FIXED-VERIFIED or REOPENED.
+  staging (1280x800 & 375x812, EN & BN, bfcache, RBAC, console), marking each VERIFIED-FIXED or REOPENED.
 ---
 
 # `/retest` — Live Re-Verification of Fixed QA Issues
 
-Invoke as `/retest` (verifies all `FIXED-PENDING-RETEST` issues in the latest `qa-reports/YYYY-MM-DD/` folder) or `/retest <Issue-ID...>` (e.g. `/retest Author-01 Support-01`).
+Invoke as `/retest` (verifies all `FIXED-PENDING-RETEST` issues in the latest `qa-reports/YYYY-MM-DD/` folder) or `/retest <Issue-ID...>` (e.g. `/retest AUTH-001 SUP-001`).
+*(For staging retests with full upstream capability handling & `00-RETEST-SUMMARY.md`, you can also use **`/audit-all --retest-only`**.)*
 
 ## Step 1 — Load Targets & Confirm Deploy State
-1. Scan the latest `qa-reports/YYYY-MM-DD/` folder (`00-FINAL-SUMMARY.md` and `01-*.md` … `07-*.md`) for every item marked **`FIXED-PENDING-RETEST`** (or the explicitly requested IDs).
+1. Scan the latest `qa-reports/YYYY-MM-DD/` folder — reading `findings/<file_no>-<role>-findings.json` first (falling back to `00-FINAL-SUMMARY.md` and `01-*.md` … `07-*.md`) for every item marked **`FIXED-PENDING-RETEST`** (or the explicitly requested IDs).
 2. Check if the fix commit has already been deployed to `https://vynixcore.top/` (if not yet deployed, stop and recommend running `/cpanel-deploy` first so you don't retest stale production code!).
 
 ## Step 2 — Re-Execute Exact Repro Steps Live
@@ -24,12 +25,12 @@ Group issues by role and use an **isolated browser context per role** (plus `cur
 - Capture fresh proof screenshot(s) in `qa-reports/YYYY-MM-DD/screenshots/retest-<id>.png` for any visual fix or reopened bug.
 
 ## Step 3 — Mark Statuses & Refresh Summary
-1. Update each retested issue row in its role report AND in `00-FINAL-SUMMARY.md`:
-   - Confirmed fixed → **`FIXED-VERIFIED ✅ (YYYY-MM-DD)`** + brief verification note.
-   - Still reproducing → **`REOPENED ❌ (YYYY-MM-DD)`** + exact new observation, screenshot path, and suspected cause.
-2. Recalculate the scorecard counts in `00-FINAL-SUMMARY.md` (`OPEN`, `FIXED-PENDING-RETEST`, `FIXED-VERIFIED`, `REOPENED`).
+1. Update each retested issue in its `findings/<file_no>-<role>-findings.json`, role report, AND `00-FINAL-SUMMARY.md`:
+   - Confirmed fixed → **`VERIFIED-FIXED`** (`✅ YYYY-MM-DD`) + brief verification note.
+   - Still reproducing → **`REOPENED`** (`❌ YYYY-MM-DD`) + exact new observation, screenshot path, and suspected cause.
+2. Recalculate the scorecard counts in `00-FINAL-SUMMARY.md` (`OPEN`, `FIXED-PENDING-RETEST`, `VERIFIED-FIXED`, `REOPENED`).
 
 ## Step 4 — Concise Bangla Retest Summary
 Report:
-- Total retested, **`FIXED-VERIFIED ✅`** count, **`REOPENED ❌`** count, and remaining `OPEN` P0/P1 count.
-- Clickable links to updated reports and any new `REOPENED` items (suggesting `/fix-phase` if any reopened, or declaring **Release Verified ✓** when 0 P0/P1 remain).
+- Total retested, **`VERIFIED-FIXED ✅`** count, **`REOPENED ❌`** count, and remaining `OPEN` P0/P1 count.
+- Clickable links to updated reports and any new `REOPENED` items (suggesting `/fix-audit-all` or `/fix-phase` if any reopened, or declaring **Release Verified ✓** when 0 P0/P1 remain).

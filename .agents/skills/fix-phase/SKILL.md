@@ -28,8 +28,8 @@ Enforce every LearnVow guardrail while editing:
 
 ## Step 3 — Blade Syntax Gate, Automated Tests & Build Verification
 1. **Blade Compile Gate (2s — catches `@php(...)` & syntax errors across ALL views):**
-   - Windows PowerShell: `Set-Location "e:\My_Projects\LearnVow\Learnvow november 2026\laravel"; php artisan view:clear; php artisan view:cache`
-   - Linux/macOS: `cd laravel && php artisan view:clear && php artisan view:cache`
+   - Windows PowerShell: `Set-Location "$(git rev-parse --show-toplevel)/laravel"; php artisan view:clear; php artisan view:cache`
+   - Linux/macOS: `cd "$(git rev-parse --show-toplevel)/laravel" && php artisan view:clear && php artisan view:cache`
 2. Add or update Pest tests in `laravel/tests/Feature/QaAuditFixesTest.php` (or the role's existing `*Qa*Test.php`) covering every fixed bug.
 3. Run targeted tests first, then the **entire** Pest suite (`php artisan test`). **Zero failures required.**
 4. If ANY file in `laravel/resources/js/` or `laravel/resources/css/` was modified, run `npm run build` locally and remind the owner to upload `laravel/public/build/` to `/home/caovbldc/public_html/build/` during `/cpanel-deploy` (since `npm` is not installed on cPanel).
@@ -41,7 +41,7 @@ Enforce every LearnVow guardrail while editing:
    git commit -m "fix(qa): ..."
    if ($LASTEXITCODE -eq 0) { git push origin main }
    ```
-3. Immediately after each commit, mark those fixed issues **`FIXED-PENDING-RETEST (<short-hash>)`** in their role report(s), `00-FINAL-SUMMARY.md`, and `fix-progress.json` (enabling clean resume if interrupted).
+3. Immediately after each commit, mark those fixed issues **`FIXED-PENDING-RETEST (<short-hash>)`** in their role report(s), `findings/<file_no>-<role>-findings.json` (if present), `00-FINAL-SUMMARY.md`, and `fix-progress.json` (enabling clean resume if interrupted).
 
 ## Step 5 — Report & Next Step
 Deliver the End-of-Task Report in Bangla (files changed with clickable links, Pest test count + Blade cache + Vite status, commit hash(es) pushed, and suggest `/cpanel-deploy` → `/smoke` → `/retest`).
