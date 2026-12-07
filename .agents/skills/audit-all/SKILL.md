@@ -10,11 +10,11 @@ description: >-
 
 Invoke as `/audit-all` (optional target URL, default `https://vynixcore.top`).
 
-## Stage 1 — Discovery & Pre-Flight
+## Stage 1 — Discovery, Brainstorm & Clarification Gate
 1. Create today's dated output directory: `qa-reports/YYYY-MM-DD/screenshots/`.
 2. Check current deployed commit on target URL or local `git log -1 --oneline` so the audit header records the exact audited commit.
-3. Verify test accounts exist for the 6 authenticated roles (`reader`, `author`, `admin`, `super-admin`, `support`, `print-partner`) via `qa-reports/YYYY-MM-DD/test-accounts-credentials.txt` (if missing, ask the owner before starting).
-4. Verify Chrome remote debugging is reachable before starting the 7-role run.
+3. Verify test accounts exist for the 6 authenticated roles (`reader`, `author`, `admin`, `super-admin`, `support`, `print-partner`) via `qa-reports/YYYY-MM-DD/test-accounts-credentials.txt` (if missing or if any scope/destructive-test rule is unclear, **ask the owner BEFORE starting**).
+4. Verify Chrome remote debugging is reachable and pre-generate shared upload fixtures once using `.agents/skills/test-role/scripts/generate-qa-fixtures.ps1` so Author/Admin/Support upload tests run smoothly.
 
 ## Stage 2 — Execution Checklist
 Call `update_steps` with 8 ordered steps:
@@ -27,10 +27,11 @@ Call `update_steps` with 8 ordered steps:
 7. Audit Print Partner (`07-print-partner-report.md`)
 8. Consolidate all 7 reports (`00-FINAL-SUMMARY.md` & `00-FIX-PLAN.md`)
 
-## Stage 3 — Sequential 7-Role Execution
-Run the exact procedure from `.agents/skills/test-role/SKILL.md` for each role in order:
+## Stage 3 — Sequential 7-Role Human-Like Execution + Cross-Role Verification
+Run the full human-like A-to-Z procedure from `.agents/skills/test-role/SKILL.md` for each role in order:
 - `guest` → `reader` → `author` → `admin` → `super-admin` → `support` → `print-partner`.
 - **Session isolation is mandatory:** Never share cookies or browser storage between roles.
+- **Cross-role data-flow chaining:** Because roles run in natural order (`reader` creates `[QA-TEST]` ticket/order → `author` submits `[QA-TEST]` book → `admin` reviews/assigns print order → `super-admin` checks `audit_logs` → `support` replies to `[QA-TEST]` ticket → `print-partner` updates assigned print order), verify live end-to-end data output across roles!
 - **Non-destructive production safety:** Never delete real user accounts or alter real production settings; prefix all test records with `[QA-TEST]` and record their IDs for cleanup.
 - Keep `Super Admin` session untouched if the owner is logged in on their primary browser tab.
 

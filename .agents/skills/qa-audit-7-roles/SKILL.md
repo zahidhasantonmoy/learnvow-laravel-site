@@ -35,7 +35,13 @@ qa-reports/YYYY-MM-DD/
 
 ## Core Audit Matrix (Run for Every Role)
 
-For each role, use an **isolated browser context** and check all 7 dimensions:
+For the complete codebase-verified route table, cross-role data-flow handoff map, Bangla report template, and auto-generated upload fixture script, always use:
+- `.agents/skills/test-role/SKILL.md`
+- `.agents/skills/test-role/references/role-matrix.md`
+- `.agents/skills/test-role/references/report-template.md`
+- `.agents/skills/test-role/scripts/generate-qa-fixtures.ps1`
+
+For each role, brainstorm & clarify ambiguities before starting, use an **isolated browser context**, and check all 7 dimensions:
 
 1. **Auth, Session & `bfcache` Security:**
    - Wrong password shows friendly validation error.
