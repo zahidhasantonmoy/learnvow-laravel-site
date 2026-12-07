@@ -12,8 +12,9 @@ Use this workflow as the shared QA standard across all 7 launch roles, or invoke
 - `/test-role <role>` — Deeply audit one role and write its Bangla report
 - `/audit-all` — Run all 7 roles in domain order (`guest → author → admin → reader → support → print-partner → super-admin`) with `progress.json` resume & `--prod` safety gate
 - `/audit-cleanup` — Safely preview & remove `[QA-TEST]` records and temp fixtures after confirmation
-- `/consolidate` — Build `00-FINAL-SUMMARY.md` & `00-FIX-PLAN.md`
-- `/fix-phase <phase>` — Fix a phase of issues with Pest tests, commit & push
+- `/consolidate` — Build `00-FINAL-SUMMARY.md` & `00-FIX-PLAN.md` (with regression diff vs previous run)
+- `/fix-audit-all` — Automated role-by-role fix campaign across all 7 reports with per-role commits & `fix-progress.json` resume
+- `/fix-phase <phase>` — Fix a specific phase of issues with Pest tests, commit & push
 - `/retest` — Re-verify `FIXED-PENDING-RETEST` issues live (`FIXED-VERIFIED` / `REOPENED`)
 - `/smoke` — Fast 60-second post-deploy health check
 

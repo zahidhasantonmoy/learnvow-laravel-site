@@ -31,7 +31,8 @@ Generate a crisp Bangla executive summary containing:
 2. **Role-wise Scorecard Table:** `Role | P0 | P1 | P2 | OPEN | FIXED-PENDING-RETEST | FIXED-VERIFIED | REOPENED | Report Link` + Grand Total row.
 3. **Production Readiness Verdict:** `READY` (0 P0, 0 P1 open) vs `NEEDS FIXES` (list every open P0/P1 blocker).
 4. **Master Deduplicated Issue Tracker:** Sorted by Severity (`P0` → `P1` → `P2`) with `Fix Group ID | Original Issue IDs | Severity | Status | File(s) | Short Description`.
-5. **Owner Decisions Needed:** Consolidate all "মালিকের জন্য প্রশ্ন" items from the 7 reports into one numbered list.
+5. **Regression Diff vs Previous Audit (when an older `qa-reports/YYYY-MM-DD/00-FINAL-SUMMARY.md` exists):** Automatically compare against the previous audit folder and list **Newly Fixed**, **Still Open**, and **New Regressions**.
+6. **Owner Decisions Needed:** Consolidate all "মালিকের জন্য প্রশ্ন" items from the 7 reports into one numbered list.
 
 ## Step 4 — Write `qa-reports/<date>/00-FIX-PLAN.md`
 Group all `OPEN` / `REOPENED` items into executable phases:

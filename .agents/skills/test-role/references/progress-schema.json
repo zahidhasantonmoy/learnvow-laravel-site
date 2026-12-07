@@ -1,0 +1,53 @@
+{
+  "$comment": "Unified checkpoint schema shared by /audit-all, /test-role, /consolidate, /audit-cleanup (progress.json) and /fix-audit-all (fix-progress.json).",
+  "audit_progress_example": {
+    "date": "2026-12-07",
+    "target_url": "http://127.0.0.1:8000",
+    "mode": "staging",
+    "commit": "164d331",
+    "roles": {
+      "guest": {
+        "status": "done",
+        "report": "01-guest-report.md",
+        "counts": { "P0": 0, "P1": 0, "P2": 1 },
+        "created_qa_records": [],
+        "updated_at": "2026-12-07T15:00:00+06:00"
+      },
+      "author": {
+        "status": "partial",
+        "report": "03-author-report.md",
+        "error": "Timeout on R2 upload after 2 retries",
+        "counts": { "P0": 0, "P1": 1, "P2": 2 },
+        "created_qa_records": [{ "model": "Book", "id": 12, "label": "[QA-TEST] Sample" }],
+        "updated_at": "2026-12-07T15:10:00+06:00"
+      },
+      "print-partner": {
+        "status": "skipped",
+        "reason": "missing credentials",
+        "report": null,
+        "counts": { "P0": 0, "P1": 0, "P2": 0 },
+        "created_qa_records": [],
+        "updated_at": "2026-12-07T15:12:00+06:00"
+      }
+    },
+    "cleanup_completed_at": null
+  },
+  "fix_progress_example": {
+    "date": "2026-12-07",
+    "severity_filter": ["P0", "P1", "P2"],
+    "fixed_shared_files": ["laravel/resources/views/layouts/app.blade.php"],
+    "roles": {
+      "guest": {
+        "status": "done",
+        "fixed_ids": ["Guest-01", "Guest-02"],
+        "deduped_ids": [],
+        "blocked_ids": [],
+        "needs_decision_ids": [],
+        "commits": ["abc1234"],
+        "updated_at": "2026-12-07T16:00:00+06:00"
+      }
+    },
+    "vite_rebuild_needed": false,
+    "full_pest_passed": true
+  }
+}

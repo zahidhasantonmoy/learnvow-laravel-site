@@ -25,3 +25,7 @@ public/hot
 .fleet/
 .DS_Store
 Thumbs.db
+
+# QA Audit Secrets & Temporary Upload Fixtures
+qa-reports/**/test-accounts-credentials.txt
+qa-reports/**/fixtures/

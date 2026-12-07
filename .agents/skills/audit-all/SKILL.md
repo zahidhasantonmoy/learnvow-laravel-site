@@ -13,7 +13,8 @@ description: >-
 - **Default (Safe Staging/Local):** `/audit-all` → targets local/staging URL (`http://127.0.0.1:8000` or user-specified staging URL).
 - **Live Production (`--prod`):** `/audit-all --prod` → targets `https://vynixcore.top`. **Mandatory Double-Confirmation Gate:** Before executing ANY write/submit action on production, confirm the target URL and non-destructive `[QA-TEST]` rules explicitly with the owner (unless `--prod --confirm-prod` was explicitly supplied).
 - **Autonomous Mode (`--auto`):** Never block waiting on missing credentials — test every role with available credentials and mark missing ones `SKIPPED` in `progress.json` and the final summary.
-- **Fresh Run (`--fresh`):** Ignore prior `done` entries in `progress.json` and re-run all 7 roles from scratch.
+- **Role Subset (`--roles=author,admin`):** Run only the specified comma-separated roles instead of all 7.
+- **Fresh Run (`--fresh`):** Ignore prior `done` entries in `progress.json` and re-run all selected roles from scratch.
 
 ---
 
@@ -31,7 +32,10 @@ description: >-
      - Missing `test-role/SKILL.md` → run inline 7-pillar checklist (Auth/`bfcache`, Happy+Sad path, RBAC/IDOR, `1280×800`/`375×812`, EN/BN, Console, Code trace).
      - Missing `consolidate/SKILL.md` → build `00-FINAL-SUMMARY.md` & `00-FIX-PLAN.md` manually from completed reports.
      - Missing `generate-qa-fixtures.php` → create tiny inline temp files via `php -r` or mark upload cases `SKIPPED-NO-FIXTURE`.
-2. **Create/Load Campaign State (`qa-reports/YYYY-MM-DD/progress.json`):**
+2. **Target Health Pre-Check (Before Launching Chrome):**
+   - Probe `<target_url>/api/v1/health` (`curl.exe` on Windows / `curl` on Linux-macOS). If unreachable on local default (`http://127.0.0.1:8000`), offer to start `php artisan serve` or ask for the staging URL immediately instead of wasting browser timeouts.
+3. **Create/Load Campaign State (`qa-reports/YYYY-MM-DD/progress.json`):**
+   - Follow `.agents/skills/test-role/references/progress-schema.json` strictly so `/test-role`, `/consolidate`, and `/audit-cleanup` share identical keys.
    - Create `qa-reports/YYYY-MM-DD/screenshots/` and inspect `progress.json` (if it already exists and `--fresh` is NOT set):
      - Any role already marked `"status": "done"` with a non-empty report file is **automatically skipped (resumed)**!
    - Record target URL, `mode` (`staging` | `prod`), current `git log -1 --oneline`, and per-role status object.
@@ -67,7 +71,8 @@ Execute roles in **producer-before-consumer domain order** so every cross-role f
 1. **`guest`** — Public catalog, SEO/GEO, `robots.txt`, `/api/v1/*` `401` JSON checks.
 2. **`author`** — Creates `[QA-TEST]` book with generated cover/PDF/EPUB, submits `in_review`, updates bKash, creates promotion.
 3. **`admin`** — Approves `[QA-TEST]` book (making it live & purchasable for Reader!), tests coupons/banners/SMS broadcast, verifies Admin limits vs Super Admin.
-4. **`reader`** — Reads/buys/reviews/bookmarks the published `[QA-TEST]` book, submits manual TrxID order, opens `[QA-TEST]` support ticket, places print order (or tests print queue).
+4. **`reader`** — Reads/buys/reviews/bookmarks the published `[QA-TEST]` book, submits manual TrxID order, opens `[QA-TEST]` support ticket, places `[QA-TEST]` print order.
+   - **Admin Mini-Handoff (10s):** Briefly verify/approve the `[QA-TEST]` manual payment & assign the `[QA-TEST]` print order to `QA Print Partner` so Step 6 is guaranteed to have a live assigned print order!
 5. **`support`** — Replies to `[QA-TEST]` support ticket (verified back on Reader `/support`), escalates if needed, verifies NO `Direct Hide / Unhide Book` on `/admin/reports`.
 6. **`print-partner`** — Verifies `/login` auto-redirect to `/print-partner`, updates assigned `[QA-TEST]` print order status + tracking (verified on Admin & Reader), verifies full BN localization.
 7. **`super-admin`** — Verifies complete cross-role audit trail in `/admin/audit-logs`, checks `/admin/settings` (`bKash`/`Nagad`/`max_sample_percent`), `/admin/devices`, `/admin/backups`, `/admin/sms-gateway`, and Single Super Admin invariant.
@@ -89,4 +94,4 @@ Run `.agents/skills/consolidate/SKILL.md` on `qa-reports/YYYY-MM-DD/` (or inline
 ## Stage 5 — `[QA-TEST]` Cleanup Handoff
 1. Collect every `[QA-TEST]` record ID recorded across `progress.json` and the 7 role reports.
 2. Present the cleanup summary to the owner and recommend running **`/audit-cleanup`** (which performs a safe dry-run preview and cleans `[QA-TEST]` data + `fixtures/` only after explicit confirmation).
-3. Present final Bangla summary with clickable links to `00-FINAL-SUMMARY.md`, `00-FIX-PLAN.md`, all role reports, `P0/P1/P2` totals, and suggest `/fix-phase 1` (if blockers found).
+3. Present final Bangla summary with clickable links to `00-FINAL-SUMMARY.md`, `00-FIX-PLAN.md`, all role reports, `P0/P1/P2` totals, and suggest **`/fix-audit-all`** (role-by-role automated fix campaign) or **`/fix-phase 1`** (phase-wise fix).
