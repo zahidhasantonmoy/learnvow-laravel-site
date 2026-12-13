@@ -111,6 +111,7 @@ jobs:
 
           tar -C laravel/public -czf /tmp/learnvow_public.tar.gz \
             --exclude='./index.php' \
+            --exclude='./.htaccess' \
             --exclude='./storage' \
             .
 
