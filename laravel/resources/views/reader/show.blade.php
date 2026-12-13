@@ -90,8 +90,12 @@
                             <button type="button" id="btn-pdf-page-go" class="min-h-8 px-2 rounded-lg bg-brand text-white font-medium cursor-pointer">Go</button>
                         </div>
 
-                        <button type="button" id="btn-pdf-pin" class="min-h-8 min-w-8 px-1.5 rounded-lg border border-border-warm bg-surface text-navy text-xs cursor-pointer" title="Pin toolbar (disable auto-hide)" aria-pressed="false">📌</button>
-                        <button type="button" id="btn-pdf-focus" class="min-h-8 min-w-8 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" title="Fullscreen Focus (F)" aria-label="Toggle fullscreen focus">⛶</button>
+                        <button type="button" id="btn-pdf-pin" class="min-h-8 min-w-8 px-1.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" title="Pin toolbar (disable auto-hide)" aria-label="Pin toolbar" aria-pressed="false">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                        </button>
+                        <button type="button" id="btn-pdf-focus" class="min-h-8 min-w-8 px-1.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" title="Fullscreen Focus (F)" aria-label="Toggle fullscreen focus">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                        </button>
                     </div>
                 @endif
 
@@ -109,16 +113,17 @@
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
                         <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-8 sm:min-h-9 px-2 inline-flex items-center rounded-lg border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧</a>
                     @endif
-                    <button type="button" id="btn-save-bookmark" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}">★</button>
+                    <button type="button" id="btn-save-bookmark" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}" aria-label="{{ __('reader.bookmark') }}">★</button>
+                    @if ($isFixedLayout)
+                        <button type="button" data-toggle-drawer="drawer-bookmarks" class="hidden sm:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="Bookmarked pages">{{ $locale === 'bn' ? 'বুকমার্ক' : 'Saved' }}</button>
+                    @endif
                     @unless ($isFixedLayout)
                         <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
                     @endunless
                     @auth
                         <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="hidden sm:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
                     @endauth
-                    @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-offline" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
-                    @endunless
+                    <button type="button" data-toggle-drawer="drawer-offline" class="hidden md:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
                     <button type="button" data-toggle-drawer="drawer-settings" class="min-h-8 sm:min-h-9 px-2.5 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
                 </div>
             </div>
@@ -130,10 +135,11 @@
                 <p class="text-[11px] text-navy/60 px-3 pt-1 shrink-0">{{ __('reader.copy_disabled_notice') }}</p>
             @endif
 
-            {{-- Floating Focus Exit Pill --}}
+            {{-- Floating Focus Exit Pill & Auto-Hide Page Indicator --}}
             <button type="button" id="btn-pdf-exit-focus" class="hidden fixed top-3 right-3 z-50 min-h-9 px-3 rounded-full bg-navy/85 text-white text-xs font-semibold shadow-lg backdrop-blur cursor-pointer hover:bg-navy">
-                ✕ {{ $locale === 'bn' ? 'সাধারণ ভিউ' : 'Exit Focus' }}
+                ✕ {{ $locale === 'bn' ? 'বার দেখান' : 'Show Controls' }}
             </button>
+            <div id="pdf-floating-pill" class="hidden fixed bottom-3 left-3 z-40 px-3 py-1 rounded-full bg-navy/80 text-white text-[11px] font-semibold shadow-md backdrop-blur pointer-events-none"></div>
 
             {{-- Fixed-Layout PDF.js Container (Zero Nested Borders, Edge-to-Edge on Mobile) --}}
             <div id="pdf-viewer" class="{{ $isFixedLayout ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full overflow-hidden">
@@ -294,7 +300,55 @@
             <label for="setting-brightness" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.brightness') }}</label>
             <input id="setting-brightness" type="range" min="60" max="100" step="5" value="100" class="w-full accent-brand">
         </div>
+
+        @if ($isFixedLayout)
+            <div class="space-y-2.5 pt-2 border-t border-border-warm">
+                <p class="text-xs font-bold uppercase text-navy/70">{{ $locale === 'bn' ? 'স্ক্যানড PDF আরামদায়ক সেটিংস' : 'Scanned PDF Comfort' }}</p>
+                <button type="button" id="btn-pdf-trim" aria-pressed="false" class="w-full min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-left text-xs font-semibold text-navy flex items-center justify-between cursor-pointer">
+                    <span>{{ $locale === 'bn' ? 'সাদা বর্ডার ক্রপ (Trim Margins)' : 'Smart Margin Trim (+18% text)' }}</span>
+                    <span id="pdf-trim-state" class="text-[11px] opacity-75">OFF</span>
+                </button>
+                <button type="button" id="btn-pdf-contrast" aria-pressed="false" class="w-full min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-left text-xs font-semibold text-navy flex items-center justify-between cursor-pointer">
+                    <span>{{ $locale === 'bn' ? 'স্পষ্ট কালি (Crisp Ink Contrast)' : 'Crisp Ink Contrast Boost' }}</span>
+                    <span id="pdf-contrast-state" class="text-[11px] opacity-75">OFF</span>
+                </button>
+                <div class="grid grid-cols-2 gap-2 pt-1 sm:hidden">
+                    <button type="button" data-toggle-drawer="drawer-bookmarks" class="min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer">★ {{ $locale === 'bn' ? 'বুকমার্ক' : 'Saved Pages' }}</button>
+                    <button type="button" data-toggle-drawer="drawer-offline" class="min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
+                </div>
+            </div>
+        @endif
     </aside>
+
+    @if ($isFixedLayout)
+        {{-- Bookmarked Pages Drawer --}}
+        <aside id="drawer-bookmarks" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-serif text-lg font-bold text-brand-deep">★ {{ $locale === 'bn' ? 'বুকমার্ক করা পেজ' : 'Bookmarked Pages' }}</h2>
+                <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
+            </div>
+            <ul id="pdf-bookmarks-list" class="space-y-2 text-xs">
+                @forelse (($notebook['bookmarks'] ?? []) as $bm)
+                    @php
+                        $bmPage = null;
+                        if (is_string($bm['cfi'] ?? null) && preg_match('/^pdf-page-(\d+)$/', $bm['cfi'], $m)) {
+                            $bmPage = (int) $m[1];
+                        }
+                    @endphp
+                    @if ($bmPage)
+                        <li>
+                            <button type="button" data-jump-pdf-page="{{ $bmPage }}" class="w-full text-left min-h-11 px-3.5 py-2.5 rounded-xl border border-border-warm hover:bg-brand-soft/40 flex items-center justify-between gap-2 cursor-pointer">
+                                <span class="font-semibold text-navy">{{ $locale === 'bn' ? 'পেজ ' : 'Page ' }}{{ $bmPage }}</span>
+                                <span class="text-[11px] opacity-70">{{ $bm['created_at'] ?? '' }}</span>
+                            </button>
+                        </li>
+                    @endif
+                @empty
+                    <li class="text-navy/60 py-4 text-center">{{ $locale === 'bn' ? 'এখনো কোনো পেজ বুকমার্ক করা হয়নি। ★ বাটনে চাপুন।' : 'No bookmarked pages yet. Tap ★ to save a page.' }}</li>
+                @endforelse
+            </ul>
+        </aside>
+    @endif
 
     {{-- In-Book Search Drawer --}}
     <aside id="drawer-search" data-reader-drawer class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-surface border-l border-border-warm shadow-xl p-5 overflow-y-auto space-y-4">

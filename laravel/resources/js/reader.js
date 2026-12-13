@@ -174,6 +174,8 @@ class LearnVowReader {
         this.pdfFocusMode = false;
         this.pdfChromePinned = localStorage.getItem('learnvow_pdf_pin') === '1';
         this.pdfChromeAutoHidden = false;
+        this.pdfTrimMargins = localStorage.getItem('learnvow_pdf_trim') === '1';
+        this.pdfContrastBoost = localStorage.getItem('learnvow_pdf_contrast') === '1';
         this.pdfLastRenderedScale = 1.0;
         this.pdfScrollObserver = null;
         this.pdfRenderedScrollPages = new Set();
@@ -196,6 +198,7 @@ class LearnVowReader {
         this.pdfLoadingTextEl = document.getElementById('pdf-loading-text');
         this.pdfLoadingFillEl = document.getElementById('pdf-loading-fill');
         this.pdfExitFocusBtn = document.getElementById('btn-pdf-exit-focus');
+        this.pdfFloatingPillEl = document.getElementById('pdf-floating-pill');
         this.pdfPinBtn = document.getElementById('btn-pdf-pin');
         this.headerEl = document.getElementById('reader-header');
         this.footerEl = document.getElementById('reader-footer');
@@ -230,23 +233,45 @@ class LearnVowReader {
         }
 
         try {
-            const res = await fetch(`/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/pdf`, {
-                headers: { Accept: 'application/json' },
-                credentials: 'same-origin',
-            });
-
-            if (res.status === 403) {
-                if (this.lockedPanelEl) this.lockedPanelEl.classList.remove('hidden');
-                return;
-            }
-            if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
+            let docSource = null;
+            let meta = {};
+            const offlineKey = `/offline-pdf/${encodeURIComponent(this.config.bookSlug)}`;
+            if (!navigator.onLine && 'caches' in window) {
+                const cached = await caches.match(offlineKey);
+                if (cached) {
+                    const buf = await cached.arrayBuffer();
+                    docSource = { data: new Uint8Array(buf), wasmUrl: `${window.location.origin}/build/pdfjs/wasm/` };
+                }
             }
 
-            const json = await res.json();
-            const meta = json?.data || {};
-            if (!meta.pdf_url) {
-                throw new Error('Missing PDF URL');
+            if (!docSource) {
+                const res = await fetch(`/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/pdf`, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+
+                if (res.status === 403) {
+                    if (this.lockedPanelEl) this.lockedPanelEl.classList.remove('hidden');
+                    return;
+                }
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+
+                const json = await res.json();
+                meta = json?.data || {};
+                if (!meta.pdf_url) {
+                    throw new Error('Missing PDF URL');
+                }
+                this.pdfCachedUrl = meta.pdf_url;
+                docSource = {
+                    url: meta.pdf_url,
+                    withCredentials: true,
+                    disableAutoFetch: true,
+                    disableStream: false,
+                    rangeChunkSize: 262144,
+                    wasmUrl: `${window.location.origin}/build/pdfjs/wasm/`,
+                };
             }
 
             this.pdfSampleOnly = Boolean(meta.sample_only || this.config.sampleMode);
@@ -257,14 +282,7 @@ class LearnVowReader {
                 estimated_minutes: 1,
             };
 
-            const loadingTask = pdfjsLib.getDocument({
-                url: meta.pdf_url,
-                withCredentials: true,
-                disableAutoFetch: true,
-                disableStream: false,
-                rangeChunkSize: 262144,
-                wasmUrl: `${window.location.origin}/build/pdfjs/wasm/`,
-            });
+            const loadingTask = pdfjsLib.getDocument(docSource);
 
             let firstPageDone = false;
             loadingTask.onProgress = ({ loaded, total }) => {
@@ -295,6 +313,7 @@ class LearnVowReader {
 
             const startPage = Math.max(1, Math.min(this.pdfTotalPages, this.pdfPage));
             this.syncPdfPinButton();
+            this.syncPdfComfortButtons();
             this.updatePdfToolbarActiveButtons();
             if (this.pdfViewMode === 'scroll') {
                 this.pdfPage = startPage;
@@ -431,6 +450,10 @@ class LearnVowReader {
         if (this.pdfZoomLabelEl) {
             this.pdfZoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
         }
+        if (this.pdfFloatingPillEl) {
+            const pct = Math.round((targetPage / this.pdfTotalPages) * 100);
+            this.pdfFloatingPillEl.textContent = `${targetPage} / ${this.pdfTotalPages} · ${pct}%`;
+        }
         this.updatePdfToolbarActiveButtons();
     }
 
@@ -498,6 +521,46 @@ class LearnVowReader {
         });
         if (this.pdfExitFocusBtn && !this.pdfFocusMode) {
             this.pdfExitFocusBtn.classList.toggle('hidden', !this.pdfChromeAutoHidden);
+        }
+        if (this.pdfFloatingPillEl) {
+            this.pdfFloatingPillEl.classList.toggle('hidden', !(this.pdfChromeAutoHidden || this.pdfFocusMode));
+        }
+    }
+
+    syncPdfComfortButtons() {
+        const trimBtn = document.getElementById('btn-pdf-trim');
+        const trimState = document.getElementById('pdf-trim-state');
+        if (trimBtn && trimState) {
+            trimBtn.setAttribute('aria-pressed', this.pdfTrimMargins ? 'true' : 'false');
+            trimBtn.classList.toggle('border-brand', this.pdfTrimMargins);
+            trimState.textContent = this.pdfTrimMargins ? 'ON' : 'OFF';
+        }
+        const contrastBtn = document.getElementById('btn-pdf-contrast');
+        const contrastState = document.getElementById('pdf-contrast-state');
+        if (contrastBtn && contrastState) {
+            contrastBtn.setAttribute('aria-pressed', this.pdfContrastBoost ? 'true' : 'false');
+            contrastBtn.classList.toggle('border-brand', this.pdfContrastBoost);
+            contrastState.textContent = this.pdfContrastBoost ? 'ON' : 'OFF';
+        }
+    }
+
+    pruneScrollCanvases(centerPage) {
+        if (!this.pdfScrollStageEl) return;
+        const keepMin = centerPage - 6;
+        const keepMax = centerPage + 6;
+        for (const p of Array.from(this.pdfRenderedScrollPages)) {
+            if (p >= keepMin && p <= keepMax) continue;
+            const slot = this.pdfScrollStageEl.querySelector(`[data-pdf-scroll-page="${p}"]`);
+            if (!slot) continue;
+            const c = slot.querySelector('canvas');
+            if (c) {
+                slot.style.minHeight = `${c.offsetHeight || 500}px`;
+                slot.style.width = `${c.offsetWidth || 360}px`;
+                c.width = 0;
+                c.height = 0;
+            }
+            slot.innerHTML = `<span class="text-xs opacity-50">${p} / ${this.pdfTotalPages}</span>`;
+            this.pdfRenderedScrollPages.delete(p);
         }
     }
 
@@ -573,6 +636,7 @@ class LearnVowReader {
                     if (entry.intersectionRatio > 0.25) {
                         this.updatePdfPageUiState(pageNum, scale);
                         this.updatePdfProgressBarAndSync(pageNum);
+                        this.pruneScrollCanvases(pageNum);
                     }
                 }
             }
@@ -607,6 +671,7 @@ class LearnVowReader {
             slot.innerHTML = '';
             slot.style.minHeight = 'auto';
             slot.style.width = 'auto';
+            slot.style.overflow = 'hidden';
             slot.appendChild(canvas);
 
             await page.render({
@@ -638,6 +703,9 @@ class LearnVowReader {
         });
         if (this.pdfExitFocusBtn) {
             this.pdfExitFocusBtn.classList.toggle('hidden', !this.pdfFocusMode);
+        }
+        if (this.pdfFloatingPillEl) {
+            this.pdfFloatingPillEl.classList.toggle('hidden', !(this.pdfFocusMode || this.pdfChromeAutoHidden));
         }
 
         if (this.pdfFocusMode && document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -706,12 +774,18 @@ class LearnVowReader {
 
     applyPdfCanvasTheme(canvas) {
         if (!canvas) return;
+        const contrastVal = this.pdfContrastBoost ? 'contrast(1.22)' : 'contrast(1.05)';
         if (this.settings.theme === 'night') {
-            canvas.style.filter = 'invert(0.9) hue-rotate(180deg) contrast(1.05)';
+            canvas.style.filter = `invert(0.9) hue-rotate(180deg) ${contrastVal}`;
         } else if (this.settings.theme === 'sepia') {
-            canvas.style.filter = 'sepia(0.28) brightness(0.96)';
+            canvas.style.filter = `sepia(0.32) brightness(0.96) ${this.pdfContrastBoost ? 'contrast(1.18)' : ''}`.trim();
         } else {
-            canvas.style.filter = 'none';
+            canvas.style.filter = this.pdfContrastBoost ? 'contrast(1.22)' : 'none';
+        }
+        canvas.style.transform = this.pdfTrimMargins ? 'scale(1.16)' : 'none';
+        canvas.style.transformOrigin = 'center center';
+        if (canvas.parentElement) {
+            canvas.parentElement.style.overflow = this.pdfTrimMargins ? 'hidden' : '';
         }
     }
 
@@ -1267,6 +1341,7 @@ class LearnVowReader {
             let touchStartX = 0;
             let touchStartY = 0;
             let touchMoved = false;
+            let lastTapAt = 0;
             this.pdfWrapEl.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     touchStartX = e.touches[0].clientX;
@@ -1283,6 +1358,25 @@ class LearnVowReader {
             }, { passive: true });
             this.pdfWrapEl.addEventListener('touchend', (e) => {
                 if (!this.config.isFixedLayout || !this.pdfDoc || e.changedTouches.length !== 1) return;
+                const now = Date.now();
+                if (!touchMoved && now - lastTapAt < 300) {
+                    lastTapAt = 0;
+                    if (this.pdfFitMode === 'custom') {
+                        this.pdfFitMode = this.pdfViewMode === 'scroll' ? 'comfortable' : 'page';
+                        this.pdfScale = null;
+                    } else {
+                        this.pdfFitMode = 'custom';
+                        this.pdfScale = Number((this.pdfLastRenderedScale * 1.45).toFixed(2));
+                    }
+                    if (this.pdfViewMode === 'scroll') {
+                        this.initPdfScrollStage();
+                    } else {
+                        this.renderPdfPage(this.pdfPage);
+                    }
+                    return;
+                }
+                lastTapAt = touchMoved ? 0 : now;
+
                 if (this.pdfViewMode === 'scroll') {
                     if (!touchMoved) {
                         this.setPdfChromeHidden(!this.pdfChromeAutoHidden);
@@ -1533,6 +1627,26 @@ class LearnVowReader {
             }
         });
 
+        document.getElementById('btn-pdf-trim')?.addEventListener('click', () => {
+            this.pdfTrimMargins = !this.pdfTrimMargins;
+            localStorage.setItem('learnvow_pdf_trim', this.pdfTrimMargins ? '1' : '0');
+            this.syncPdfComfortButtons();
+            this.applyShellAppearance();
+        });
+        document.getElementById('btn-pdf-contrast')?.addEventListener('click', () => {
+            this.pdfContrastBoost = !this.pdfContrastBoost;
+            localStorage.setItem('learnvow_pdf_contrast', this.pdfContrastBoost ? '1' : '0');
+            this.syncPdfComfortButtons();
+            this.applyShellAppearance();
+        });
+        document.querySelectorAll('[data-jump-pdf-page]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const p = Number(btn.getAttribute('data-jump-pdf-page'));
+                document.getElementById('drawer-bookmarks')?.classList.add('hidden');
+                if (Number.isFinite(p) && this.pdfDoc) this.renderPdfPage(p);
+            });
+        });
+
         // Offline Cache Storage download (respects WiFi-only toggle)
         document.getElementById('btn-download-offline')?.addEventListener('click', async () => {
             if (!('caches' in window) || !this.config.canDownloadOffline) return;
@@ -1545,6 +1659,16 @@ class LearnVowReader {
                 }
             }
             const cache = await caches.open(CHAPTER_CACHE_NAME);
+            if (this.config.isFixedLayout && this.pdfCachedUrl) {
+                if (statusEl) statusEl.textContent = 'Downloading PDF for offline reading…';
+                const pdfRes = await fetch(this.pdfCachedUrl, { credentials: 'same-origin' });
+                if (pdfRes.ok) {
+                    const offlineKey = `/offline-pdf/${encodeURIComponent(this.config.bookSlug)}`;
+                    await cache.put(offlineKey, pdfRes.clone());
+                    if (statusEl) statusEl.textContent = `${this.config.i18n.offlineReady} (PDF cached)`;
+                }
+                return;
+            }
             let saved = 0;
             for (const ch of this.config.chapters) {
                 if (!ch.unlocked) continue;
@@ -1570,6 +1694,7 @@ class LearnVowReader {
         document.getElementById('btn-remove-offline')?.addEventListener('click', async () => {
             if (!('caches' in window)) return;
             const cache = await caches.open(CHAPTER_CACHE_NAME);
+            await cache.delete(`/offline-pdf/${encodeURIComponent(this.config.bookSlug)}`);
             for (const ch of this.config.chapters) {
                 await cache.delete(`/api/v1/books/${encodeURIComponent(this.config.bookSlug)}/chapters/${ch.chapter_number}`);
             }
