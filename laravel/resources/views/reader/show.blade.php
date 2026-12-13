@@ -49,8 +49,8 @@
     <title>{{ $book->title }} — {{ __('reader.title_suffix') }} | {{ __('learnvow.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/reader.js'])
 </head>
-<body class="bg-paper text-navy min-h-screen overflow-x-hidden">
-    <div id="reader-shell" class="min-h-screen flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
+<body class="bg-paper text-navy {{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen overflow-x-hidden' }}">
+    <div id="reader-shell" class="{{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen' }} flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
         {{-- Top Toolbar --}}
         <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-2.5 sm:px-6 py-2 transition-colors duration-200">
             <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
@@ -102,37 +102,53 @@
         </header>
 
         {{-- Main Reading Stage --}}
-        <main id="reader-stage" class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-6 relative {{ $isPaid ? 'select-none' : '' }}">
+        <main id="reader-stage" class="flex-1 {{ $isFixedLayout ? 'min-h-0 flex flex-col max-w-6xl px-1.5 sm:px-4 py-1.5 sm:py-2' : 'max-w-4xl px-3 sm:px-6 py-6' }} w-full mx-auto relative {{ $isPaid ? 'select-none' : '' }}">
             @if ($isPaid)
-                <p class="text-[11px] text-navy/60 mb-3">{{ __('reader.copy_disabled_notice') }}</p>
+                <p class="text-[11px] text-navy/60 mb-1.5 shrink-0">{{ __('reader.copy_disabled_notice') }}</p>
             @endif
 
+            {{-- Floating Focus Exit Pill --}}
+            <button type="button" id="btn-pdf-exit-focus" class="hidden fixed top-3 right-3 z-50 min-h-9 px-3 rounded-full bg-navy/85 text-white text-xs font-semibold shadow-lg backdrop-blur cursor-pointer hover:bg-navy">
+                ✕ {{ $locale === 'bn' ? 'সাধারণ ভিউ' : 'Exit Focus' }}
+            </button>
+
             {{-- Fixed-Layout PDF.js Toolbar & Canvas Container --}}
-            <div id="pdf-viewer" class="{{ $isFixedLayout ? '' : 'hidden' }} w-full rounded-2xl border border-border-warm/60 overflow-hidden">
-                <div id="pdf-toolbar" class="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3 py-2 border-b border-border-warm/60 bg-paper-soft/80 text-xs transition-colors duration-200">
+            <div id="pdf-viewer" class="{{ $isFixedLayout ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full rounded-xl sm:rounded-2xl border border-border-warm/60 overflow-hidden">
+                <div id="pdf-toolbar" class="shrink-0 flex flex-wrap items-center justify-between gap-1.5 px-2 sm:px-3 py-1.5 border-b border-border-warm/60 bg-paper-soft/80 text-xs transition-colors duration-200">
                     <div class="flex items-center gap-1">
-                        <button type="button" id="btn-pdf-zoom-out" class="min-h-[36px] min-w-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom out">−</button>
-                        <button type="button" id="btn-pdf-zoom-fit" class="min-h-[36px] px-2.5 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Fit width"><span id="pdf-zoom-label">Fit</span></button>
-                        <button type="button" id="btn-pdf-fit-page" class="min-h-[36px] px-2.5 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer hidden sm:inline-flex items-center" title="Fit whole page in screen">Fit Page</button>
-                        <button type="button" id="btn-pdf-zoom-in" class="min-h-[36px] min-w-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom in">+</button>
+                        <button type="button" id="btn-pdf-zoom-out" class="min-h-[34px] min-w-[32px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom out">−</button>
+                        <button type="button" id="btn-pdf-fit-page" class="min-h-[34px] px-2 rounded-lg border border-brand bg-brand/10 text-brand-deep hover:bg-white font-semibold cursor-pointer" title="Fit whole page in screen">Fit Page</button>
+                        <button type="button" id="btn-pdf-zoom-fit" class="min-h-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Fit width">Fit Width</button>
+                        <button type="button" id="btn-pdf-zoom-in" class="min-h-[34px] min-w-[32px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom in">+</button>
+                        <span id="pdf-zoom-label" class="hidden sm:inline-block px-1.5 text-[11px] font-semibold opacity-80">Page</span>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="btn-pdf-mode-single" class="min-h-[34px] px-2 rounded-lg border border-brand bg-brand text-white font-semibold cursor-pointer" title="Single page">1P</button>
+                        <button type="button" id="btn-pdf-mode-spread" class="hidden md:inline-flex items-center min-h-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Two-page book spread">2P</button>
+                        <button type="button" id="btn-pdf-mode-scroll" class="min-h-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Continuous vertical scroll">Scroll</button>
+                    </div>
+                    <div class="flex items-center gap-1">
                         <label for="pdf-page-input" class="sr-only">Page</label>
-                        <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-14 sm:w-16 min-h-[36px] px-1.5 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
-                        <span id="pdf-page-total" class="text-xs opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
-                        <button type="button" id="btn-pdf-page-go" class="min-h-[36px] px-2.5 sm:px-3 rounded-lg bg-brand text-white font-medium hover:opacity-90 cursor-pointer">Go</button>
+                        <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-12 sm:w-14 min-h-[34px] px-1 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
+                        <span id="pdf-page-total" class="text-[11px] opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
+                        <button type="button" id="btn-pdf-page-go" class="min-h-[34px] px-2.5 rounded-lg bg-brand text-white font-medium hover:opacity-90 cursor-pointer">Go</button>
+                        <button type="button" id="btn-pdf-focus" class="min-h-[34px] min-w-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" title="Focus / Fullscreen (F)" aria-label="Toggle fullscreen focus">⛶</button>
                     </div>
                 </div>
-                <div id="pdf-canvas-wrap" class="relative w-full overflow-auto p-2 sm:p-4 flex justify-center items-start min-h-[62vh]">
+                <div id="pdf-canvas-wrap" class="flex-1 min-h-0 relative w-full overflow-auto p-1.5 sm:p-3 flex justify-center items-start">
                     <div id="pdf-loading-bar" class="absolute inset-x-4 top-6 z-10 mx-auto max-w-sm rounded-xl border border-border-warm bg-paper/95 p-4 text-center shadow-md space-y-2">
                         <p id="pdf-loading-text" class="text-xs font-semibold text-navy">{{ $locale === 'bn' ? 'বই লোড হচ্ছে…' : 'Loading PDF…' }}</p>
                         <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
                             <div id="pdf-loading-fill" class="h-full bg-brand transition-all duration-200" style="width: 8%"></div>
                         </div>
                     </div>
-                    <canvas id="pdf-canvas" class="shadow-md rounded bg-white transition-[filter] duration-200"></canvas>
+                    <div id="pdf-single-stage" class="flex items-start justify-center gap-3">
+                        <canvas id="pdf-canvas" class="shadow-md rounded bg-white transition-[filter] duration-200"></canvas>
+                        <canvas id="pdf-canvas-right" class="hidden shadow-md rounded bg-white transition-[filter] duration-200"></canvas>
+                    </div>
+                    <div id="pdf-scroll-stage" class="hidden flex-col items-center gap-3 w-full"></div>
                 </div>
-                <div id="pdf-status-msg" class="hidden px-4 py-3 text-center text-xs text-red-700 bg-red-50 border-t border-red-200"></div>
+                <div id="pdf-status-msg" class="hidden shrink-0 px-4 py-2 text-center text-xs text-red-700 bg-red-50 border-t border-red-200"></div>
             </div>
 
             {{-- epub.js Rendition Container --}}
@@ -160,11 +176,18 @@
         </main>
 
         {{-- Bottom Progress & Chapter Bar --}}
-        <footer id="reader-footer" class="sticky bottom-0 z-20 border-t border-border-warm bg-paper/95 backdrop-blur px-2.5 sm:px-6 py-2 sm:py-3 transition-colors duration-200">
-            <div class="max-w-4xl mx-auto space-y-1.5 sm:space-y-2">
-                <div class="w-full h-1.5 sm:h-2 rounded-full bg-surface-muted overflow-hidden">
-                    <div id="reader-progress-bar" class="h-full bg-brand transition-all duration-300" style="width: 5%"></div>
-                </div>
+        <footer id="reader-footer" class="shrink-0 sticky bottom-0 z-20 border-t border-border-warm bg-paper/95 backdrop-blur px-2.5 sm:px-6 py-1.5 sm:py-2.5 transition-colors duration-200">
+            <div class="max-w-4xl mx-auto space-y-1">
+                @if ($isFixedLayout)
+                    <div class="flex items-center gap-2">
+                        <label for="pdf-page-slider" class="sr-only">Page scrubber</label>
+                        <input type="range" id="pdf-page-slider" min="1" max="{{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}" value="{{ $initialPdfPage }}" class="w-full h-2 accent-brand cursor-pointer" />
+                    </div>
+                @else
+                    <div class="w-full h-1.5 sm:h-2 rounded-full bg-surface-muted overflow-hidden">
+                        <div id="reader-progress-bar" class="h-full bg-brand transition-all duration-300" style="width: 5%"></div>
+                    </div>
+                @endif
                 <div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-xs text-navy/80">
                     <button type="button" id="btn-prev-chapter" class="min-h-10 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap">← <span class="hidden sm:inline">{{ __('reader.prev_chapter') }}</span></button>
                     <div class="text-center space-y-0.5 min-w-0">

@@ -169,22 +169,31 @@ class LearnVowReader {
         this.pdfPage = Number(config.initialPdfPage || 1);
         this.pdfTotalPages = Math.max(1, Number(config.totalPages || 1));
         this.pdfScale = null;
-        this.pdfFitMode = 'width';
+        this.pdfFitMode = 'page';
+        this.pdfViewMode = 'single';
+        this.pdfFocusMode = false;
         this.pdfLastRenderedScale = 1.0;
+        this.pdfScrollObserver = null;
+        this.pdfRenderedScrollPages = new Set();
         this.pdfRendering = false;
         this.pdfPendingPage = null;
         this.pdfSampleOnly = Boolean(config.sampleMode);
         this.pdfSamplePercent = 10;
         this.pdfViewerEl = document.getElementById('pdf-viewer');
         this.pdfCanvasEl = document.getElementById('pdf-canvas');
+        this.pdfCanvasRightEl = document.getElementById('pdf-canvas-right');
+        this.pdfSingleStageEl = document.getElementById('pdf-single-stage');
+        this.pdfScrollStageEl = document.getElementById('pdf-scroll-stage');
         this.pdfWrapEl = document.getElementById('pdf-canvas-wrap');
         this.pdfPageInputEl = document.getElementById('pdf-page-input');
+        this.pdfPageSliderEl = document.getElementById('pdf-page-slider');
         this.pdfPageTotalEl = document.getElementById('pdf-page-total');
         this.pdfZoomLabelEl = document.getElementById('pdf-zoom-label');
         this.pdfStatusMsgEl = document.getElementById('pdf-status-msg');
         this.pdfLoadingBarEl = document.getElementById('pdf-loading-bar');
         this.pdfLoadingTextEl = document.getElementById('pdf-loading-text');
         this.pdfLoadingFillEl = document.getElementById('pdf-loading-fill');
+        this.pdfExitFocusBtn = document.getElementById('btn-pdf-exit-focus');
         this.headerEl = document.getElementById('reader-header');
         this.footerEl = document.getElementById('reader-footer');
         this.pdfToolbarEl = document.getElementById('pdf-toolbar');
@@ -277,6 +286,9 @@ class LearnVowReader {
             if (this.pdfPageInputEl) {
                 this.pdfPageInputEl.max = String(this.pdfTotalPages);
             }
+            if (this.pdfPageSliderEl) {
+                this.pdfPageSliderEl.max = String(this.pdfTotalPages);
+            }
 
             const startPage = Math.max(1, Math.min(this.pdfTotalPages, this.pdfPage));
             await this.renderPdfPage(startPage);
@@ -306,6 +318,11 @@ class LearnVowReader {
             }
         }
 
+        if (this.pdfViewMode === 'scroll') {
+            this.scrollToPdfPage(targetPage);
+            return;
+        }
+
         if (this.pdfRendering) {
             this.pdfPendingPage = targetPage;
             return;
@@ -314,18 +331,21 @@ class LearnVowReader {
         this.pdfRendering = true;
         const previousPage = this.pdfPage;
         try {
+            if (this.pdfSingleStageEl) this.pdfSingleStageEl.classList.remove('hidden');
+            if (this.pdfScrollStageEl) this.pdfScrollStageEl.classList.add('hidden');
+
             const page = await this.pdfDoc.getPage(targetPage);
             const unscaled = page.getViewport({ scale: 1 });
-            const wrapWidth = this.pdfWrapEl ? Math.max(260, this.pdfWrapEl.clientWidth - 24) : 720;
+            const wrapWidth = this.pdfWrapEl ? Math.max(240, this.pdfWrapEl.clientWidth - 20) : 720;
+            const wrapHeight = this.pdfWrapEl ? Math.max(240, this.pdfWrapEl.clientHeight - 20) : 560;
+            const isSpread = this.pdfViewMode === 'spread';
+            const availW = isSpread ? Math.max(200, (wrapWidth - 16) / 2) : wrapWidth;
+
             let scale = this.pdfScale;
-            if (this.pdfFitMode === 'width' || (this.pdfFitMode !== 'page' && scale === null)) {
-                scale = Math.max(0.5, Math.min(2.5, wrapWidth / unscaled.width));
-            } else if (this.pdfFitMode === 'page') {
-                const headerH = this.headerEl ? this.headerEl.offsetHeight : 64;
-                const footerH = this.footerEl ? this.footerEl.offsetHeight : 72;
-                const toolbarH = this.pdfToolbarEl ? this.pdfToolbarEl.offsetHeight : 48;
-                const availH = Math.max(280, window.innerHeight - headerH - footerH - toolbarH - 36);
-                scale = Math.max(0.35, Math.min(2.5, Math.min(wrapWidth / unscaled.width, availH / unscaled.height)));
+            if (this.pdfFitMode === 'width') {
+                scale = Math.max(0.4, Math.min(2.8, availW / unscaled.width));
+            } else if (this.pdfFitMode === 'page' || scale === null) {
+                scale = Math.max(0.35, Math.min(2.8, Math.min(availW / unscaled.width, wrapHeight / unscaled.height)));
             }
             this.pdfLastRenderedScale = scale;
 
@@ -345,57 +365,44 @@ class LearnVowReader {
                 transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
             }).promise;
 
-            this.pdfPage = targetPage;
-            this.currentCfi = `pdf-page-${targetPage}`;
-            if (this.pdfPageInputEl) {
-                this.pdfPageInputEl.value = String(targetPage);
-            }
-            if (this.pdfZoomLabelEl) {
-                if (this.pdfFitMode === 'width') {
-                    this.pdfZoomLabelEl.textContent = 'Fit';
-                } else if (this.pdfFitMode === 'page') {
-                    this.pdfZoomLabelEl.textContent = 'Page';
+            // Render second page in 2P Book Spread mode
+            if (this.pdfCanvasRightEl) {
+                const maxAllowed = this.pdfSampleOnly
+                    ? Math.max(1, Math.ceil(this.pdfTotalPages * (this.pdfSamplePercent / 100)))
+                    : this.pdfTotalPages;
+                if (isSpread && targetPage + 1 <= maxAllowed) {
+                    const rightPage = await this.pdfDoc.getPage(targetPage + 1);
+                    const rightViewport = rightPage.getViewport({ scale });
+                    const rCanvas = this.pdfCanvasRightEl;
+                    rCanvas.width = Math.floor(rightViewport.width * dpr);
+                    rCanvas.height = Math.floor(rightViewport.height * dpr);
+                    rCanvas.style.width = `${Math.floor(rightViewport.width)}px`;
+                    rCanvas.style.height = `${Math.floor(rightViewport.height)}px`;
+                    rCanvas.classList.remove('hidden');
+                    await rightPage.render({
+                        canvasContext: rCanvas.getContext('2d'),
+                        viewport: rightViewport,
+                        transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
+                    }).promise;
                 } else {
-                    this.pdfZoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
+                    this.pdfCanvasRightEl.classList.add('hidden');
                 }
             }
 
-            if (targetPage !== previousPage) {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                if (this.pdfWrapEl) {
-                    this.pdfWrapEl.scrollTop = 0;
-                    this.pdfWrapEl.scrollLeft = 0;
-                }
+            this.updatePdfPageUiState(targetPage, scale);
+
+            if (targetPage !== previousPage && this.pdfWrapEl) {
+                this.pdfWrapEl.scrollTop = 0;
+                this.pdfWrapEl.scrollLeft = 0;
             }
 
             // Prefetch next page in background for faster page turns
-            if (targetPage < this.pdfTotalPages) {
-                this.pdfDoc.getPage(targetPage + 1).catch(() => {});
+            const prefetchTarget = isSpread ? targetPage + 2 : targetPage + 1;
+            if (prefetchTarget <= this.pdfTotalPages) {
+                this.pdfDoc.getPage(prefetchTarget).catch(() => {});
             }
 
-            const percent = Math.round((targetPage / this.pdfTotalPages) * 100);
-            this.lastComputedPercent = percent;
-            this.lastComputedPage = targetPage;
-            this.lastComputedTotalPages = this.pdfTotalPages;
-
-            if (this.progressBarEl) {
-                this.progressBarEl.style.width = `${percent}%`;
-            }
-            if (this.progressTextEl) {
-                const template = this.config.i18n.pageProgress || 'Page :page of :total';
-                this.progressTextEl.textContent = `${template.replace(':page', String(targetPage)).replace(':total', String(this.pdfTotalPages))} (${percent}%)`;
-            }
-            if (this.timeLeftEl) {
-                const remainingPages = Math.max(0, this.pdfTotalPages - targetPage);
-                const minsLeft = Math.max(1, Math.ceil(remainingPages * 1.5));
-                const tpl = this.config.i18n.timeLeft || ':minutes min left in chapter';
-                this.timeLeftEl.textContent = tpl.replace(':minutes', String(minsLeft));
-            }
-            if (this.chapterTitleEl) {
-                this.chapterTitleEl.textContent = `${this.config.bookTitle || 'PDF'} · ${targetPage}/${this.pdfTotalPages}`;
-            }
-
-            this.syncProgress(false);
+            this.updatePdfProgressBarAndSync(targetPage);
         } finally {
             this.pdfRendering = false;
             if (this.pdfPendingPage !== null) {
@@ -404,6 +411,204 @@ class LearnVowReader {
                 this.renderPdfPage(next);
             }
         }
+    }
+
+    updatePdfPageUiState(targetPage, scale) {
+        this.pdfPage = targetPage;
+        this.currentCfi = `pdf-page-${targetPage}`;
+        if (this.pdfPageInputEl) this.pdfPageInputEl.value = String(targetPage);
+        if (this.pdfPageSliderEl) this.pdfPageSliderEl.value = String(targetPage);
+        if (this.pdfZoomLabelEl) {
+            this.pdfZoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
+        }
+        this.updatePdfToolbarActiveButtons();
+    }
+
+    updatePdfProgressBarAndSync(targetPage) {
+        const percent = Math.round((targetPage / this.pdfTotalPages) * 100);
+        this.lastComputedPercent = percent;
+        this.lastComputedPage = targetPage;
+        this.lastComputedTotalPages = this.pdfTotalPages;
+
+        if (this.progressBarEl) {
+            this.progressBarEl.style.width = `${percent}%`;
+        }
+        if (this.progressTextEl) {
+            const template = this.config.i18n.pageProgress || 'Page :page of :total';
+            this.progressTextEl.textContent = `${template.replace(':page', String(targetPage)).replace(':total', String(this.pdfTotalPages))} (${percent}%)`;
+        }
+        if (this.timeLeftEl) {
+            const remainingPages = Math.max(0, this.pdfTotalPages - targetPage);
+            const minsLeft = Math.max(1, Math.ceil(remainingPages * 1.5));
+            const tpl = this.config.i18n.timeLeft || ':minutes min left in chapter';
+            this.timeLeftEl.textContent = tpl.replace(':minutes', String(minsLeft));
+        }
+        if (this.chapterTitleEl) {
+            this.chapterTitleEl.textContent = `${this.config.bookTitle || 'PDF'} · ${targetPage}/${this.pdfTotalPages}`;
+        }
+
+        this.syncProgress(false);
+    }
+
+    updatePdfToolbarActiveButtons() {
+        const toggleActive = (id, active) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle('bg-brand', active);
+            el.classList.toggle('text-white', active);
+            el.classList.toggle('border-brand', active);
+        };
+        toggleActive('btn-pdf-fit-page', this.pdfFitMode === 'page');
+        toggleActive('btn-pdf-zoom-fit', this.pdfFitMode === 'width');
+        toggleActive('btn-pdf-mode-single', this.pdfViewMode === 'single');
+        toggleActive('btn-pdf-mode-spread', this.pdfViewMode === 'spread');
+        toggleActive('btn-pdf-mode-scroll', this.pdfViewMode === 'scroll');
+    }
+
+    async setPdfViewMode(mode) {
+        if (!this.pdfDoc || this.pdfViewMode === mode) return;
+        this.pdfViewMode = mode;
+        this.updatePdfToolbarActiveButtons();
+
+        if (mode === 'scroll') {
+            await this.initPdfScrollStage();
+        } else {
+            if (this.pdfScrollObserver) {
+                this.pdfScrollObserver.disconnect();
+                this.pdfScrollObserver = null;
+            }
+            this.pdfRenderedScrollPages.clear();
+            if (this.pdfScrollStageEl) {
+                this.pdfScrollStageEl.innerHTML = '';
+                this.pdfScrollStageEl.classList.add('hidden');
+            }
+            if (this.pdfSingleStageEl) this.pdfSingleStageEl.classList.remove('hidden');
+            await this.renderPdfPage(this.pdfPage);
+        }
+    }
+
+    async initPdfScrollStage() {
+        if (!this.pdfDoc || !this.pdfScrollStageEl || !this.pdfWrapEl) return;
+        if (this.pdfSingleStageEl) this.pdfSingleStageEl.classList.add('hidden');
+        this.pdfScrollStageEl.classList.remove('hidden');
+        this.pdfScrollStageEl.classList.add('flex');
+        this.pdfScrollStageEl.innerHTML = '';
+        this.pdfRenderedScrollPages.clear();
+
+        const firstPage = await this.pdfDoc.getPage(1);
+        const unscaled = firstPage.getViewport({ scale: 1 });
+        const wrapWidth = Math.max(260, this.pdfWrapEl.clientWidth - 24);
+        const scale = this.pdfFitMode === 'custom' && this.pdfScale
+            ? this.pdfScale
+            : Math.max(0.5, Math.min(2.2, wrapWidth / unscaled.width));
+        this.pdfLastRenderedScale = scale;
+        const estVp = firstPage.getViewport({ scale });
+
+        const maxAllowed = this.pdfSampleOnly
+            ? Math.max(1, Math.ceil(this.pdfTotalPages * (this.pdfSamplePercent / 100)))
+            : this.pdfTotalPages;
+
+        const frag = document.createDocumentFragment();
+        for (let p = 1; p <= maxAllowed; p++) {
+            const slot = document.createElement('div');
+            slot.dataset.pdfScrollPage = String(p);
+            slot.className = 'flex justify-center items-center rounded shadow-sm bg-white/60';
+            slot.style.minHeight = `${Math.floor(estVp.height)}px`;
+            slot.style.width = `${Math.floor(estVp.width)}px`;
+            slot.style.maxWidth = '100%';
+            slot.innerHTML = `<span class="text-xs opacity-50">${p} / ${this.pdfTotalPages}</span>`;
+            frag.appendChild(slot);
+        }
+        this.pdfScrollStageEl.appendChild(frag);
+
+        if (this.pdfScrollObserver) this.pdfScrollObserver.disconnect();
+        this.pdfScrollObserver = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                const pageNum = Number(entry.target.getAttribute('data-pdf-scroll-page'));
+                if (!pageNum) continue;
+                if (entry.isIntersecting) {
+                    this.renderScrollSlot(entry.target, pageNum, scale);
+                    if (entry.intersectionRatio > 0.25) {
+                        this.updatePdfPageUiState(pageNum, scale);
+                        this.updatePdfProgressBarAndSync(pageNum);
+                    }
+                }
+            }
+        }, {
+            root: this.pdfWrapEl,
+            rootMargin: '350px 0px',
+            threshold: [0.05, 0.3],
+        });
+
+        this.pdfScrollStageEl.querySelectorAll('[data-pdf-scroll-page]').forEach((el) => {
+            this.pdfScrollObserver.observe(el);
+        });
+
+        this.scrollToPdfPage(this.pdfPage);
+    }
+
+    async renderScrollSlot(slot, pageNum, scale) {
+        if (this.pdfRenderedScrollPages.has(pageNum) || !this.pdfDoc) return;
+        this.pdfRenderedScrollPages.add(pageNum);
+        try {
+            const page = await this.pdfDoc.getPage(pageNum);
+            const vp = page.getViewport({ scale });
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const canvas = document.createElement('canvas');
+            canvas.className = 'shadow-md rounded bg-white transition-[filter] duration-200';
+            canvas.width = Math.floor(vp.width * dpr);
+            canvas.height = Math.floor(vp.height * dpr);
+            canvas.style.width = `${Math.floor(vp.width)}px`;
+            canvas.style.height = `${Math.floor(vp.height)}px`;
+            this.applyPdfCanvasTheme(canvas);
+
+            slot.innerHTML = '';
+            slot.style.minHeight = 'auto';
+            slot.style.width = 'auto';
+            slot.appendChild(canvas);
+
+            await page.render({
+                canvasContext: canvas.getContext('2d'),
+                viewport: vp,
+                transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
+            }).promise;
+        } catch {
+            this.pdfRenderedScrollPages.delete(pageNum);
+        }
+    }
+
+    scrollToPdfPage(pageNum) {
+        if (!this.pdfScrollStageEl) return;
+        const slot = this.pdfScrollStageEl.querySelector(`[data-pdf-scroll-page="${pageNum}"]`);
+        if (slot) {
+            slot.scrollIntoView({ behavior: 'auto', block: 'start' });
+            this.updatePdfPageUiState(pageNum, this.pdfLastRenderedScale);
+            this.updatePdfProgressBarAndSync(pageNum);
+        }
+    }
+
+    togglePdfFocus(forceState = null) {
+        if (!this.config.isFixedLayout) return;
+        this.pdfFocusMode = forceState === null ? !this.pdfFocusMode : Boolean(forceState);
+
+        [this.headerEl, this.footerEl, this.pdfToolbarEl].forEach((el) => {
+            if (el) el.classList.toggle('hidden', this.pdfFocusMode);
+        });
+        if (this.pdfExitFocusBtn) {
+            this.pdfExitFocusBtn.classList.toggle('hidden', !this.pdfFocusMode);
+        }
+
+        if (this.pdfFocusMode && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else if (!this.pdfFocusMode && document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        }
+
+        requestAnimationFrame(() => {
+            if (this.pdfDoc && this.pdfViewMode !== 'scroll') {
+                this.renderPdfPage(this.pdfPage);
+            }
+        });
     }
 
     registerServiceWorker() {
@@ -441,14 +646,10 @@ class LearnVowReader {
         if (this.pdfWrapEl) {
             this.pdfWrapEl.style.backgroundColor = theme.bg;
         }
-        if (this.pdfCanvasEl) {
-            if (this.settings.theme === 'night') {
-                this.pdfCanvasEl.style.filter = 'invert(0.9) hue-rotate(180deg) contrast(1.05)';
-            } else if (this.settings.theme === 'sepia') {
-                this.pdfCanvasEl.style.filter = 'sepia(0.28) brightness(0.96)';
-            } else {
-                this.pdfCanvasEl.style.filter = 'none';
-            }
+        this.applyPdfCanvasTheme(this.pdfCanvasEl);
+        this.applyPdfCanvasTheme(this.pdfCanvasRightEl);
+        if (this.pdfScrollStageEl) {
+            this.pdfScrollStageEl.querySelectorAll('canvas').forEach((c) => this.applyPdfCanvasTheme(c));
         }
         if (this.fallbackEl) {
             this.fallbackEl.style.fontFamily = FONT_STACKS[this.settings.fontFamily];
@@ -459,6 +660,17 @@ class LearnVowReader {
         }
         this.applyRenditionTheme();
         this.syncSettingsInputs();
+    }
+
+    applyPdfCanvasTheme(canvas) {
+        if (!canvas) return;
+        if (this.settings.theme === 'night') {
+            canvas.style.filter = 'invert(0.9) hue-rotate(180deg) contrast(1.05)';
+        } else if (this.settings.theme === 'sepia') {
+            canvas.style.filter = 'sepia(0.28) brightness(0.96)';
+        } else {
+            canvas.style.filter = 'none';
+        }
     }
 
     applyRenditionTheme() {
@@ -883,8 +1095,9 @@ class LearnVowReader {
         // Prev / Next navigation
         document.getElementById('btn-prev-chapter')?.addEventListener('click', () => {
             if (this.config.isFixedLayout && this.pdfDoc) {
+                const step = this.pdfViewMode === 'spread' ? 2 : 1;
                 if (this.pdfPage > 1) {
-                    this.renderPdfPage(this.pdfPage - 1);
+                    this.renderPdfPage(Math.max(1, this.pdfPage - step));
                 }
                 return;
             }
@@ -897,8 +1110,9 @@ class LearnVowReader {
         });
         document.getElementById('btn-next-chapter')?.addEventListener('click', () => {
             if (this.config.isFixedLayout && this.pdfDoc) {
+                const step = this.pdfViewMode === 'spread' ? 2 : 1;
                 if (this.pdfPage < this.pdfTotalPages) {
-                    this.renderPdfPage(this.pdfPage + 1);
+                    this.renderPdfPage(Math.min(this.pdfTotalPages, this.pdfPage + step));
                 }
                 return;
             }
@@ -907,56 +1121,124 @@ class LearnVowReader {
             }
         });
 
-        // PDF-specific controls (zoom, fit-width/fit-page, page jump, keyboard arrows, swipe)
+        // PDF-specific controls (zoom, fit-width/fit-page, 1P/2P/Scroll, focus, scrubber, tap-edge, swipe)
         document.getElementById('btn-pdf-zoom-in')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
             const base = this.pdfFitMode === 'custom' && this.pdfScale ? this.pdfScale : this.pdfLastRenderedScale;
             this.pdfFitMode = 'custom';
             this.pdfScale = Math.min(3.5, Number((base + 0.25).toFixed(2)));
-            this.renderPdfPage(this.pdfPage);
+            if (this.pdfViewMode === 'scroll') {
+                this.initPdfScrollStage();
+            } else {
+                this.renderPdfPage(this.pdfPage);
+            }
         });
         document.getElementById('btn-pdf-zoom-out')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
             const base = this.pdfFitMode === 'custom' && this.pdfScale ? this.pdfScale : this.pdfLastRenderedScale;
             this.pdfFitMode = 'custom';
             this.pdfScale = Math.max(0.4, Number((base - 0.25).toFixed(2)));
-            this.renderPdfPage(this.pdfPage);
+            if (this.pdfViewMode === 'scroll') {
+                this.initPdfScrollStage();
+            } else {
+                this.renderPdfPage(this.pdfPage);
+            }
         });
         document.getElementById('btn-pdf-zoom-fit')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
             this.pdfFitMode = 'width';
             this.pdfScale = null;
-            this.renderPdfPage(this.pdfPage);
+            if (this.pdfViewMode === 'scroll') {
+                this.initPdfScrollStage();
+            } else {
+                this.renderPdfPage(this.pdfPage);
+            }
         });
         document.getElementById('btn-pdf-fit-page')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
             this.pdfFitMode = 'page';
             this.pdfScale = null;
-            this.renderPdfPage(this.pdfPage);
+            if (this.pdfViewMode === 'scroll') {
+                this.setPdfViewMode('single');
+            } else {
+                this.renderPdfPage(this.pdfPage);
+            }
         });
+        document.getElementById('btn-pdf-mode-single')?.addEventListener('click', () => this.setPdfViewMode('single'));
+        document.getElementById('btn-pdf-mode-spread')?.addEventListener('click', () => this.setPdfViewMode('spread'));
+        document.getElementById('btn-pdf-mode-scroll')?.addEventListener('click', () => this.setPdfViewMode('scroll'));
+        document.getElementById('btn-pdf-focus')?.addEventListener('click', () => this.togglePdfFocus());
+        this.pdfExitFocusBtn?.addEventListener('click', () => this.togglePdfFocus(false));
+
+        if (this.pdfPageSliderEl) {
+            this.pdfPageSliderEl.addEventListener('input', () => {
+                if (this.pdfPageInputEl) this.pdfPageInputEl.value = this.pdfPageSliderEl.value;
+            });
+            this.pdfPageSliderEl.addEventListener('change', () => {
+                const p = Number(this.pdfPageSliderEl.value);
+                if (Number.isFinite(p) && this.pdfDoc) this.renderPdfPage(p);
+            });
+        }
+
         if (this.pdfWrapEl) {
             let touchStartX = 0;
             let touchStartY = 0;
+            let touchMoved = false;
             this.pdfWrapEl.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     touchStartX = e.touches[0].clientX;
                     touchStartY = e.touches[0].clientY;
+                    touchMoved = false;
+                }
+            }, { passive: true });
+            this.pdfWrapEl.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1) {
+                    const dx = Math.abs(e.touches[0].clientX - touchStartX);
+                    const dy = Math.abs(e.touches[0].clientY - touchStartY);
+                    if (dx > 12 || dy > 12) touchMoved = true;
                 }
             }, { passive: true });
             this.pdfWrapEl.addEventListener('touchend', (e) => {
                 if (!this.config.isFixedLayout || !this.pdfDoc || e.changedTouches.length !== 1) return;
-                if (this.pdfWrapEl.scrollWidth > this.pdfWrapEl.clientWidth + 8) return; // allow panning when zoomed
+                if (this.pdfViewMode === 'scroll') return;
                 const dx = e.changedTouches[0].clientX - touchStartX;
                 const dy = e.changedTouches[0].clientY - touchStartY;
-                if (Math.abs(dx) > 65 && Math.abs(dy) < 50) {
+                const zoomedWide = this.pdfWrapEl.scrollWidth > this.pdfWrapEl.clientWidth + 8;
+
+                // Horizontal swipe
+                if (!zoomedWide && Math.abs(dx) > 65 && Math.abs(dy) < 50) {
+                    const step = this.pdfViewMode === 'spread' ? 2 : 1;
                     if (dx < 0 && this.pdfPage < this.pdfTotalPages) {
-                        this.renderPdfPage(this.pdfPage + 1);
+                        this.renderPdfPage(Math.min(this.pdfTotalPages, this.pdfPage + step));
                     } else if (dx > 0 && this.pdfPage > 1) {
-                        this.renderPdfPage(this.pdfPage - 1);
+                        this.renderPdfPage(Math.max(1, this.pdfPage - step));
+                    }
+                    return;
+                }
+
+                // Tap-edge / center-focus
+                if (!touchMoved && !zoomedWide && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+                    const rect = this.pdfWrapEl.getBoundingClientRect();
+                    const relX = (e.changedTouches[0].clientX - rect.left) / Math.max(1, rect.width);
+                    const step = this.pdfViewMode === 'spread' ? 2 : 1;
+                    if (relX < 0.2 && this.pdfPage > 1) {
+                        this.renderPdfPage(Math.max(1, this.pdfPage - step));
+                    } else if (relX > 0.8 && this.pdfPage < this.pdfTotalPages) {
+                        this.renderPdfPage(Math.min(this.pdfTotalPages, this.pdfPage + step));
+                    } else if (relX >= 0.2 && relX <= 0.8) {
+                        this.togglePdfFocus();
                     }
                 }
             }, { passive: true });
         }
+
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            if (!this.config.isFixedLayout || !this.pdfDoc || this.pdfViewMode === 'scroll') return;
+            if (this.pdfFitMode === 'custom') return;
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => this.renderPdfPage(this.pdfPage), 160);
+        });
         const jumpToPdfPage = () => {
             if (!this.pdfDoc || !this.pdfPageInputEl) return;
             const p = Number(this.pdfPageInputEl.value);
@@ -975,12 +1257,18 @@ class LearnVowReader {
             if (!this.config.isFixedLayout || !this.pdfDoc) return;
             const tag = (e.target?.tagName || '').toLowerCase();
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            const step = this.pdfViewMode === 'spread' ? 2 : 1;
             if (e.key === 'ArrowRight') {
                 e.preventDefault();
-                if (this.pdfPage < this.pdfTotalPages) this.renderPdfPage(this.pdfPage + 1);
+                if (this.pdfPage < this.pdfTotalPages) this.renderPdfPage(Math.min(this.pdfTotalPages, this.pdfPage + step));
             } else if (e.key === 'ArrowLeft') {
                 e.preventDefault();
-                if (this.pdfPage > 1) this.renderPdfPage(this.pdfPage - 1);
+                if (this.pdfPage > 1) this.renderPdfPage(Math.max(1, this.pdfPage - step));
+            } else if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                this.togglePdfFocus();
+            } else if (e.key === 'Escape' && this.pdfFocusMode) {
+                this.togglePdfFocus(false);
             }
         });
 
