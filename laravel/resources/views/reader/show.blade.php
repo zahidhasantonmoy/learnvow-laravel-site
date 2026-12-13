@@ -52,59 +52,82 @@
 <body class="bg-paper text-navy {{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen overflow-x-hidden' }}">
     <div id="reader-shell" class="{{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen' }} flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
         {{-- Top Toolbar --}}
-        <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-2.5 sm:px-6 py-2 transition-colors duration-200">
-            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-                <div class="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[55%]">
-                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs sm:text-sm font-semibold text-navy hover:bg-surface-muted shrink-0">
-                        ← <span class="hidden sm:inline ml-1">{{ __('reader.back_to_book') }}</span>
+        <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-2 sm:px-5 py-1.5 transition-all duration-200">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-[46%] sm:max-w-[32%]">
+                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-8 sm:min-h-9 px-2 sm:px-2.5 inline-flex items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-surface-muted shrink-0" title="{{ __('reader.back_to_book') }}">
+                        ← <span class="hidden lg:inline ml-1">{{ __('reader.back_to_book') }}</span>
                     </a>
                     <div class="min-w-0">
-                        <h1 class="font-serif font-bold text-xs sm:text-base text-brand-deep truncate">{{ $book->title }}</h1>
-                        <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-navy/70">
+                        <h1 class="font-serif font-bold text-xs sm:text-sm text-brand-deep truncate">{{ $book->title }}</h1>
+                        <div class="flex items-center gap-1 text-[10px] text-navy/70">
                             <span id="reader-chapter-title" class="truncate"></span>
                             @if ($sampleMode)
                                 <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold shrink-0">{{ __('reader.sample_mode_badge') }}</span>
-                            @endif
-                            @if ($tocData['is_fixed_layout'])
-                                <span class="hidden sm:inline px-2 py-0.5 rounded-full bg-surface-muted text-navy font-semibold shrink-0">{{ __('reader.fixed_layout_badge') }}</span>
                             @endif
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                @if ($isFixedLayout)
+                    {{-- Unified Slim PDF Controls --}}
+                    <div id="pdf-toolbar" class="flex flex-wrap items-center gap-1 text-xs">
+                        <button type="button" id="btn-pdf-zoom-out" class="min-h-8 min-w-7 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" aria-label="Zoom out">−</button>
+                        <span id="pdf-zoom-label" class="px-1 text-[11px] font-semibold opacity-80 min-w-[38px] text-center">100%</span>
+                        <button type="button" id="btn-pdf-zoom-in" class="min-h-8 min-w-7 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" aria-label="Zoom in">+</button>
+
+                        <button type="button" id="btn-pdf-mode-scroll" class="min-h-8 px-2 rounded-lg border border-brand bg-brand text-white font-semibold cursor-pointer" title="Continuous scroll">Scroll</button>
+                        <button type="button" id="btn-pdf-mode-single" class="min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Single page (Fit Page)">1P</button>
+                        <button type="button" id="btn-pdf-mode-spread" class="hidden md:inline-flex items-center min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Two-page book spread">2P</button>
+
+                        <button type="button" id="btn-pdf-fit-page" class="hidden sm:inline-flex items-center min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Fit whole page">Fit</button>
+                        <button type="button" id="btn-pdf-zoom-fit" class="hidden lg:inline-flex items-center min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Fit width">Width</button>
+
+                        <div class="hidden sm:flex items-center gap-1 ml-0.5">
+                            <label for="pdf-page-input" class="sr-only">Page</label>
+                            <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-12 min-h-8 px-1 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
+                            <span id="pdf-page-total" class="text-[11px] opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
+                            <button type="button" id="btn-pdf-page-go" class="min-h-8 px-2 rounded-lg bg-brand text-white font-medium cursor-pointer">Go</button>
+                        </div>
+
+                        <button type="button" id="btn-pdf-pin" class="min-h-8 min-w-8 px-1.5 rounded-lg border border-border-warm bg-surface text-navy text-xs cursor-pointer" title="Pin toolbar (disable auto-hide)" aria-pressed="false">📌</button>
+                        <button type="button" id="btn-pdf-focus" class="min-h-8 min-w-8 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" title="Fullscreen Focus (F)" aria-label="Toggle fullscreen focus">⛶</button>
+                    </div>
+                @endif
+
+                <div class="flex items-center gap-1">
                     @if (! $isFixedLayout || count($tocData['chapters']) > 1)
-                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
                     @endif
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
-                        <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
                     @endunless
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ! $isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
                     @endif
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
-                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧 <span class="hidden sm:inline ml-1">{{ __('engagement.audiobook.title') }}</span></a>
+                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-8 sm:min-h-9 px-2 inline-flex items-center rounded-lg border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧</a>
                     @endif
-                    <button type="button" id="btn-save-bookmark" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">★ <span class="hidden sm:inline">{{ __('reader.bookmark') }}</span></button>
+                    <button type="button" id="btn-save-bookmark" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}">★</button>
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
                     @endunless
                     @auth
-                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
+                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="hidden sm:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
                     @endauth
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-offline" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-offline" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
                     @endunless
-                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-9 sm:min-h-11 px-3 sm:px-3.5 rounded-xl bg-brand text-white text-xs font-bold cursor-pointer">Aa <span class="hidden sm:inline">{{ __('reader.settings') }}</span></button>
+                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-8 sm:min-h-9 px-2.5 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
                 </div>
             </div>
         </header>
 
         {{-- Main Reading Stage --}}
-        <main id="reader-stage" class="flex-1 {{ $isFixedLayout ? 'min-h-0 flex flex-col max-w-6xl px-1.5 sm:px-4 py-1.5 sm:py-2' : 'max-w-4xl px-3 sm:px-6 py-6' }} w-full mx-auto relative {{ $isPaid ? 'select-none' : '' }}">
+        <main id="reader-stage" class="flex-1 {{ $isFixedLayout ? 'min-h-0 flex flex-col w-full max-w-none px-0 py-0' : 'max-w-4xl px-3 sm:px-6 py-6' }} mx-auto relative {{ $isPaid ? 'select-none' : '' }}">
             @if ($isPaid)
-                <p class="text-[11px] text-navy/60 mb-1.5 shrink-0">{{ __('reader.copy_disabled_notice') }}</p>
+                <p class="text-[11px] text-navy/60 px-3 pt-1 shrink-0">{{ __('reader.copy_disabled_notice') }}</p>
             @endif
 
             {{-- Floating Focus Exit Pill --}}
@@ -112,41 +135,20 @@
                 ✕ {{ $locale === 'bn' ? 'সাধারণ ভিউ' : 'Exit Focus' }}
             </button>
 
-            {{-- Fixed-Layout PDF.js Toolbar & Canvas Container --}}
-            <div id="pdf-viewer" class="{{ $isFixedLayout ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full rounded-xl sm:rounded-2xl border border-border-warm/60 overflow-hidden">
-                <div id="pdf-toolbar" class="shrink-0 flex flex-wrap items-center justify-between gap-1.5 px-2 sm:px-3 py-1.5 border-b border-border-warm/60 bg-paper-soft/80 text-xs transition-colors duration-200">
-                    <div class="flex items-center gap-1">
-                        <button type="button" id="btn-pdf-zoom-out" class="min-h-[34px] min-w-[32px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom out">−</button>
-                        <button type="button" id="btn-pdf-fit-page" class="min-h-[34px] px-2 rounded-lg border border-brand bg-brand/10 text-brand-deep hover:bg-white font-semibold cursor-pointer" title="Fit whole page in screen">Fit Page</button>
-                        <button type="button" id="btn-pdf-zoom-fit" class="min-h-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Fit width">Fit Width</button>
-                        <button type="button" id="btn-pdf-zoom-in" class="min-h-[34px] min-w-[32px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom in">+</button>
-                        <span id="pdf-zoom-label" class="hidden sm:inline-block px-1.5 text-[11px] font-semibold opacity-80">Page</span>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <button type="button" id="btn-pdf-mode-single" class="min-h-[34px] px-2 rounded-lg border border-brand bg-brand text-white font-semibold cursor-pointer" title="Single page">1P</button>
-                        <button type="button" id="btn-pdf-mode-spread" class="hidden md:inline-flex items-center min-h-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Two-page book spread">2P</button>
-                        <button type="button" id="btn-pdf-mode-scroll" class="min-h-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Continuous vertical scroll">Scroll</button>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <label for="pdf-page-input" class="sr-only">Page</label>
-                        <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-12 sm:w-14 min-h-[34px] px-1 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
-                        <span id="pdf-page-total" class="text-[11px] opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
-                        <button type="button" id="btn-pdf-page-go" class="min-h-[34px] px-2.5 rounded-lg bg-brand text-white font-medium hover:opacity-90 cursor-pointer">Go</button>
-                        <button type="button" id="btn-pdf-focus" class="min-h-[34px] min-w-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" title="Focus / Fullscreen (F)" aria-label="Toggle fullscreen focus">⛶</button>
-                    </div>
-                </div>
-                <div id="pdf-canvas-wrap" class="flex-1 min-h-0 relative w-full overflow-auto p-1.5 sm:p-3 flex justify-center items-start">
+            {{-- Fixed-Layout PDF.js Container (Zero Nested Borders, Edge-to-Edge on Mobile) --}}
+            <div id="pdf-viewer" class="{{ $isFixedLayout ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full overflow-hidden">
+                <div id="pdf-canvas-wrap" class="flex-1 min-h-0 relative w-full overflow-auto px-0 py-1 sm:px-6 sm:py-4 flex justify-center items-start bg-[#F2EDE2]">
                     <div id="pdf-loading-bar" class="absolute inset-x-4 top-6 z-10 mx-auto max-w-sm rounded-xl border border-border-warm bg-paper/95 p-4 text-center shadow-md space-y-2">
                         <p id="pdf-loading-text" class="text-xs font-semibold text-navy">{{ $locale === 'bn' ? 'বই লোড হচ্ছে…' : 'Loading PDF…' }}</p>
                         <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
                             <div id="pdf-loading-fill" class="h-full bg-brand transition-all duration-200" style="width: 8%"></div>
                         </div>
                     </div>
-                    <div id="pdf-single-stage" class="flex items-start justify-center gap-3">
-                        <canvas id="pdf-canvas" class="shadow-md rounded bg-white transition-[filter] duration-200"></canvas>
-                        <canvas id="pdf-canvas-right" class="hidden shadow-md rounded bg-white transition-[filter] duration-200"></canvas>
+                    <div id="pdf-single-stage" class="hidden items-start justify-center gap-4">
+                        <canvas id="pdf-canvas" class="shadow-md sm:rounded bg-white transition-[filter] duration-200"></canvas>
+                        <canvas id="pdf-canvas-right" class="hidden shadow-md sm:rounded bg-white transition-[filter] duration-200"></canvas>
                     </div>
-                    <div id="pdf-scroll-stage" class="hidden flex-col items-center gap-3 w-full"></div>
+                    <div id="pdf-scroll-stage" class="flex flex-col items-center gap-2 sm:gap-4 w-full"></div>
                 </div>
                 <div id="pdf-status-msg" class="hidden shrink-0 px-4 py-2 text-center text-xs text-red-700 bg-red-50 border-t border-red-200"></div>
             </div>
