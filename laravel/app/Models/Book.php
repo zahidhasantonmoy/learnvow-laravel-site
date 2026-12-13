@@ -140,8 +140,17 @@ class Book extends Model implements HasMedia
         }
 
         if (! empty($this->cover_public_path)) {
-            $baseUrl = rtrim((string) (config('filesystems.disks.r2_public.url') ?: env('R2_PUBLIC_URL', '')), '/');
             $prefix = trim((string) $this->cover_public_path, '/');
+
+            if (str_starts_with($prefix, 'covers/')) {
+                return [
+                    'thumb' => url("{$prefix}/thumb.webp"),
+                    'card' => url("{$prefix}/card.webp"),
+                    'detail' => url("{$prefix}/detail.webp"),
+                ];
+            }
+
+            $baseUrl = rtrim((string) (config('filesystems.disks.r2_public.url') ?: env('R2_PUBLIC_URL', '')), '/');
 
             if ($baseUrl !== '' && $prefix !== '') {
                 return [
