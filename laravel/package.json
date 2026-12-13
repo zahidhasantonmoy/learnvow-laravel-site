@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && node -e \"const fs=require('fs'),p=require('path');const src='node_modules/pdfjs-dist/wasm',dst='public/build/pdfjs/wasm';fs.mkdirSync(dst,{recursive:true});for(const f of fs.readdirSync(src))if(/\\.(wasm|js)$/.test(f))fs.copyFileSync(p.join(src,f),p.join(dst,f));\"",
         "dev": "vite"
     },
     "devDependencies": {

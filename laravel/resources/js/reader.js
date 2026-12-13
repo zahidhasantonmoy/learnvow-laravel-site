@@ -242,6 +242,7 @@ class LearnVowReader {
                 withCredentials: true,
                 disableAutoFetch: true,
                 disableStream: false,
+                wasmUrl: `${window.location.origin}/build/pdfjs/wasm/`,
             });
             this.pdfDoc = await loadingTask.promise;
             this.pdfTotalPages = Math.max(1, Number(this.pdfDoc.numPages || meta.page_count || 1));
