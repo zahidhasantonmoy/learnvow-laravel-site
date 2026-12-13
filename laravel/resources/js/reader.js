@@ -169,6 +169,8 @@ class LearnVowReader {
         this.pdfPage = Number(config.initialPdfPage || 1);
         this.pdfTotalPages = Math.max(1, Number(config.totalPages || 1));
         this.pdfScale = null;
+        this.pdfFitMode = 'width';
+        this.pdfLastRenderedScale = 1.0;
         this.pdfRendering = false;
         this.pdfPendingPage = null;
         this.pdfSampleOnly = Boolean(config.sampleMode);
@@ -180,6 +182,12 @@ class LearnVowReader {
         this.pdfPageTotalEl = document.getElementById('pdf-page-total');
         this.pdfZoomLabelEl = document.getElementById('pdf-zoom-label');
         this.pdfStatusMsgEl = document.getElementById('pdf-status-msg');
+        this.pdfLoadingBarEl = document.getElementById('pdf-loading-bar');
+        this.pdfLoadingTextEl = document.getElementById('pdf-loading-text');
+        this.pdfLoadingFillEl = document.getElementById('pdf-loading-fill');
+        this.headerEl = document.getElementById('reader-header');
+        this.footerEl = document.getElementById('reader-footer');
+        this.pdfToolbarEl = document.getElementById('pdf-toolbar');
 
         this.init();
     }
@@ -242,8 +250,22 @@ class LearnVowReader {
                 withCredentials: true,
                 disableAutoFetch: true,
                 disableStream: false,
+                rangeChunkSize: 262144,
                 wasmUrl: `${window.location.origin}/build/pdfjs/wasm/`,
             });
+
+            loadingTask.onProgress = ({ loaded, total }) => {
+                if (this.pdfLoadingBarEl) this.pdfLoadingBarEl.classList.remove('hidden');
+                if (total > 0) {
+                    const pct = Math.min(99, Math.round((loaded / total) * 100));
+                    if (this.pdfLoadingFillEl) this.pdfLoadingFillEl.style.width = `${Math.max(8, pct)}%`;
+                    if (this.pdfLoadingTextEl) this.pdfLoadingTextEl.textContent = `Loading PDF… ${pct}%`;
+                } else if (loaded > 0 && this.pdfLoadingTextEl) {
+                    const mb = (loaded / (1024 * 1024)).toFixed(1);
+                    this.pdfLoadingTextEl.textContent = `Loading PDF… ${mb} MB`;
+                }
+            };
+
             this.pdfDoc = await loadingTask.promise;
             this.pdfTotalPages = Math.max(1, Number(this.pdfDoc.numPages || meta.page_count || 1));
 
@@ -256,7 +278,9 @@ class LearnVowReader {
 
             const startPage = Math.max(1, Math.min(this.pdfTotalPages, this.pdfPage));
             await this.renderPdfPage(startPage);
+            if (this.pdfLoadingBarEl) this.pdfLoadingBarEl.classList.add('hidden');
         } catch (err) {
+            if (this.pdfLoadingBarEl) this.pdfLoadingBarEl.classList.add('hidden');
             if (this.pdfStatusMsgEl) {
                 this.pdfStatusMsgEl.textContent = 'Unable to load PDF document. Please refresh or try again.';
                 this.pdfStatusMsgEl.classList.remove('hidden');
@@ -285,14 +309,22 @@ class LearnVowReader {
         }
 
         this.pdfRendering = true;
+        const previousPage = this.pdfPage;
         try {
             const page = await this.pdfDoc.getPage(targetPage);
             const unscaled = page.getViewport({ scale: 1 });
+            const wrapWidth = this.pdfWrapEl ? Math.max(260, this.pdfWrapEl.clientWidth - 24) : 720;
             let scale = this.pdfScale;
-            if (scale === null) {
-                const wrapWidth = this.pdfWrapEl ? Math.max(280, this.pdfWrapEl.clientWidth - 32) : 720;
-                scale = Math.max(0.5, Math.min(2.2, wrapWidth / unscaled.width));
+            if (this.pdfFitMode === 'width' || (this.pdfFitMode !== 'page' && scale === null)) {
+                scale = Math.max(0.5, Math.min(2.5, wrapWidth / unscaled.width));
+            } else if (this.pdfFitMode === 'page') {
+                const headerH = this.headerEl ? this.headerEl.offsetHeight : 64;
+                const footerH = this.footerEl ? this.footerEl.offsetHeight : 72;
+                const toolbarH = this.pdfToolbarEl ? this.pdfToolbarEl.offsetHeight : 48;
+                const availH = Math.max(280, window.innerHeight - headerH - footerH - toolbarH - 36);
+                scale = Math.max(0.35, Math.min(2.5, Math.min(wrapWidth / unscaled.width, availH / unscaled.height)));
             }
+            this.pdfLastRenderedScale = scale;
 
             const viewport = page.getViewport({ scale });
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -316,7 +348,26 @@ class LearnVowReader {
                 this.pdfPageInputEl.value = String(targetPage);
             }
             if (this.pdfZoomLabelEl) {
-                this.pdfZoomLabelEl.textContent = this.pdfScale === null ? 'Fit' : `${Math.round(this.pdfScale * 100)}%`;
+                if (this.pdfFitMode === 'width') {
+                    this.pdfZoomLabelEl.textContent = 'Fit';
+                } else if (this.pdfFitMode === 'page') {
+                    this.pdfZoomLabelEl.textContent = 'Page';
+                } else {
+                    this.pdfZoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
+                }
+            }
+
+            if (targetPage !== previousPage) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (this.pdfWrapEl) {
+                    this.pdfWrapEl.scrollTop = 0;
+                    this.pdfWrapEl.scrollLeft = 0;
+                }
+            }
+
+            // Prefetch next page in background for faster page turns
+            if (targetPage < this.pdfTotalPages) {
+                this.pdfDoc.getPage(targetPage + 1).catch(() => {});
             }
 
             const percent = Math.round((targetPage / this.pdfTotalPages) * 100);
@@ -377,6 +428,24 @@ class LearnVowReader {
             this.shellEl.style.backgroundColor = theme.bg;
             this.shellEl.style.color = theme.fg;
             this.shellEl.style.filter = `brightness(${this.settings.brightness}%)`;
+        }
+        [this.headerEl, this.footerEl, this.pdfToolbarEl].forEach((el) => {
+            if (!el) return;
+            el.style.backgroundColor = theme.panel;
+            el.style.color = theme.fg;
+            el.style.borderColor = theme.border;
+        });
+        if (this.pdfWrapEl) {
+            this.pdfWrapEl.style.backgroundColor = theme.bg;
+        }
+        if (this.pdfCanvasEl) {
+            if (this.settings.theme === 'night') {
+                this.pdfCanvasEl.style.filter = 'invert(0.9) hue-rotate(180deg) contrast(1.05)';
+            } else if (this.settings.theme === 'sepia') {
+                this.pdfCanvasEl.style.filter = 'sepia(0.28) brightness(0.96)';
+            } else {
+                this.pdfCanvasEl.style.filter = 'none';
+            }
         }
         if (this.fallbackEl) {
             this.fallbackEl.style.fontFamily = FONT_STACKS[this.settings.fontFamily];
@@ -835,24 +904,56 @@ class LearnVowReader {
             }
         });
 
-        // PDF-specific controls (zoom, page jump, keyboard arrows)
+        // PDF-specific controls (zoom, fit-width/fit-page, page jump, keyboard arrows, swipe)
         document.getElementById('btn-pdf-zoom-in')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
-            const base = this.pdfScale === null ? 1.0 : this.pdfScale;
-            this.pdfScale = Math.min(2.5, Number((base + 0.2).toFixed(2)));
+            const base = this.pdfFitMode === 'custom' && this.pdfScale ? this.pdfScale : this.pdfLastRenderedScale;
+            this.pdfFitMode = 'custom';
+            this.pdfScale = Math.min(3.5, Number((base + 0.25).toFixed(2)));
             this.renderPdfPage(this.pdfPage);
         });
         document.getElementById('btn-pdf-zoom-out')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
-            const base = this.pdfScale === null ? 1.0 : this.pdfScale;
-            this.pdfScale = Math.max(0.5, Number((base - 0.2).toFixed(2)));
+            const base = this.pdfFitMode === 'custom' && this.pdfScale ? this.pdfScale : this.pdfLastRenderedScale;
+            this.pdfFitMode = 'custom';
+            this.pdfScale = Math.max(0.4, Number((base - 0.25).toFixed(2)));
             this.renderPdfPage(this.pdfPage);
         });
         document.getElementById('btn-pdf-zoom-fit')?.addEventListener('click', () => {
             if (!this.pdfDoc) return;
+            this.pdfFitMode = 'width';
             this.pdfScale = null;
             this.renderPdfPage(this.pdfPage);
         });
+        document.getElementById('btn-pdf-fit-page')?.addEventListener('click', () => {
+            if (!this.pdfDoc) return;
+            this.pdfFitMode = 'page';
+            this.pdfScale = null;
+            this.renderPdfPage(this.pdfPage);
+        });
+        if (this.pdfWrapEl) {
+            let touchStartX = 0;
+            let touchStartY = 0;
+            this.pdfWrapEl.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            this.pdfWrapEl.addEventListener('touchend', (e) => {
+                if (!this.config.isFixedLayout || !this.pdfDoc || e.changedTouches.length !== 1) return;
+                if (this.pdfWrapEl.scrollWidth > this.pdfWrapEl.clientWidth + 8) return; // allow panning when zoomed
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) > 65 && Math.abs(dy) < 50) {
+                    if (dx < 0 && this.pdfPage < this.pdfTotalPages) {
+                        this.renderPdfPage(this.pdfPage + 1);
+                    } else if (dx > 0 && this.pdfPage > 1) {
+                        this.renderPdfPage(this.pdfPage - 1);
+                    }
+                }
+            }, { passive: true });
+        }
         const jumpToPdfPage = () => {
             if (!this.pdfDoc || !this.pdfPageInputEl) return;
             const p = Number(this.pdfPageInputEl.value);

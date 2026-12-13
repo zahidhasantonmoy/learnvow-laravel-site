@@ -270,6 +270,29 @@ HTML;
             $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
             $headers['Content-Length'] = (string) $length;
 
+            // For S3/R2 disks, forward the byte Range directly to GetObject so we never stream from byte 0.
+            if (config("filesystems.disks.{$diskName}.driver") === 's3' && method_exists($disk, 'getClient')) {
+                $bucket = (string) config("filesystems.disks.{$diskName}.bucket");
+                $prefix = trim((string) config("filesystems.disks.{$diskName}.root", ''), '/');
+                $key = $prefix !== '' ? $prefix . '/' . ltrim($pdfFile->storage_path, '/') : ltrim($pdfFile->storage_path, '/');
+
+                return response()->stream(function () use ($disk, $bucket, $key, $start, $end): void {
+                    $result = $disk->getClient()->getObject([
+                        'Bucket' => $bucket,
+                        'Key' => $key,
+                        'Range' => "bytes={$start}-{$end}",
+                    ]);
+                    $body = $result['Body'];
+                    while (! $body->eof()) {
+                        echo $body->read(65536);
+                        if (ob_get_level() > 0) {
+                            ob_flush();
+                        }
+                        flush();
+                    }
+                }, 206, $headers);
+            }
+
             return response()->stream(function () use ($disk, $pdfFile, $start, $length): void {
                 $stream = $disk->readStream($pdfFile->storage_path);
                 if (! is_resource($stream)) {

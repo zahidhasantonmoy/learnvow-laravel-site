@@ -52,43 +52,51 @@
 <body class="bg-paper text-navy min-h-screen overflow-x-hidden">
     <div id="reader-shell" class="min-h-screen flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
         {{-- Top Toolbar --}}
-        <header class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-3 sm:px-6 py-2.5">
-            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs sm:text-sm font-semibold text-navy hover:bg-surface-muted">
-                        ← {{ __('reader.back_to_book') }}
+        <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-2.5 sm:px-6 py-2 transition-colors duration-200">
+            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                <div class="flex items-center gap-2 min-w-0 max-w-full sm:max-w-[55%]">
+                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs sm:text-sm font-semibold text-navy hover:bg-surface-muted shrink-0">
+                        ← <span class="hidden sm:inline ml-1">{{ __('reader.back_to_book') }}</span>
                     </a>
                     <div class="min-w-0">
-                        <h1 class="font-serif font-bold text-sm sm:text-base text-brand-deep truncate">{{ $book->title }}</h1>
-                        <div class="flex items-center gap-2 text-[11px] text-navy/70">
+                        <h1 class="font-serif font-bold text-xs sm:text-base text-brand-deep truncate">{{ $book->title }}</h1>
+                        <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-navy/70">
                             <span id="reader-chapter-title" class="truncate"></span>
                             @if ($sampleMode)
-                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">{{ __('reader.sample_mode_badge') }}</span>
+                                <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold shrink-0">{{ __('reader.sample_mode_badge') }}</span>
                             @endif
                             @if ($tocData['is_fixed_layout'])
-                                <span class="px-2 py-0.5 rounded-full bg-surface-muted text-navy font-semibold">{{ __('reader.fixed_layout_badge') }}</span>
+                                <span class="hidden sm:inline px-2 py-0.5 rounded-full bg-surface-muted text-navy font-semibold shrink-0">{{ __('reader.fixed_layout_badge') }}</span>
                             @endif
                         </div>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" data-toggle-drawer="drawer-toc" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
-                    <button type="button" data-toggle-drawer="drawer-search" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
-                    <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
-                    @if (\App\Support\FeatureFlag::enabled('tts_audiobook'))
-                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
-                        @if ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true))
-                            <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧 {{ __('engagement.audiobook.title') }}</a>
-                        @endif
+                <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                    @if (! $isFixedLayout || count($tocData['chapters']) > 1)
+                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
                     @endif
-                    <button type="button" id="btn-save-bookmark" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">★ {{ __('reader.bookmark') }}</button>
-                    <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
+                    @unless ($isFixedLayout)
+                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                    @endunless
+                    @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ! $isFixedLayout)
+                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
+                    @endif
+                    @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
+                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧 <span class="hidden sm:inline ml-1">{{ __('engagement.audiobook.title') }}</span></a>
+                    @endif
+                    <button type="button" id="btn-save-bookmark" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">★ <span class="hidden sm:inline">{{ __('reader.bookmark') }}</span></button>
+                    @unless ($isFixedLayout)
+                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
+                    @endunless
                     @auth
-                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
+                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
                     @endauth
-                    <button type="button" data-toggle-drawer="drawer-offline" class="min-h-11 px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
-                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-11 px-3.5 rounded-xl bg-brand text-white text-xs font-bold cursor-pointer">Aa {{ __('reader.settings') }}</button>
+                    @unless ($isFixedLayout)
+                        <button type="button" data-toggle-drawer="drawer-offline" class="min-h-9 sm:min-h-11 px-2.5 sm:px-3 rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
+                    @endunless
+                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-9 sm:min-h-11 px-3 sm:px-3.5 rounded-xl bg-brand text-white text-xs font-bold cursor-pointer">Aa <span class="hidden sm:inline">{{ __('reader.settings') }}</span></button>
                 </div>
             </div>
         </header>
@@ -100,23 +108,29 @@
             @endif
 
             {{-- Fixed-Layout PDF.js Toolbar & Canvas Container --}}
-            <div id="pdf-viewer" class="{{ $isFixedLayout ? '' : 'hidden' }} w-full rounded-2xl border border-border-warm/60 bg-white/80 dark:bg-slate-900/60 overflow-hidden">
-                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-border-warm/60 bg-paper-soft/80 text-xs">
-                    <div class="flex items-center gap-1.5">
-                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-navy/10 text-navy font-medium">PDF</span>
-                        <button type="button" id="btn-pdf-zoom-out" class="min-h-[36px] min-w-[36px] px-2.5 rounded-lg border border-border-warm hover:bg-white font-semibold" aria-label="Zoom out">−</button>
-                        <button type="button" id="btn-pdf-zoom-fit" class="min-h-[36px] px-2.5 rounded-lg border border-border-warm hover:bg-white font-medium"><span id="pdf-zoom-label">Fit</span></button>
-                        <button type="button" id="btn-pdf-zoom-in" class="min-h-[36px] min-w-[36px] px-2.5 rounded-lg border border-border-warm hover:bg-white font-semibold" aria-label="Zoom in">+</button>
+            <div id="pdf-viewer" class="{{ $isFixedLayout ? '' : 'hidden' }} w-full rounded-2xl border border-border-warm/60 overflow-hidden">
+                <div id="pdf-toolbar" class="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-3 py-2 border-b border-border-warm/60 bg-paper-soft/80 text-xs transition-colors duration-200">
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="btn-pdf-zoom-out" class="min-h-[36px] min-w-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom out">−</button>
+                        <button type="button" id="btn-pdf-zoom-fit" class="min-h-[36px] px-2.5 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer" title="Fit width"><span id="pdf-zoom-label">Fit</span></button>
+                        <button type="button" id="btn-pdf-fit-page" class="min-h-[36px] px-2.5 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-medium cursor-pointer hidden sm:inline-flex items-center" title="Fit whole page in screen">Fit Page</button>
+                        <button type="button" id="btn-pdf-zoom-in" class="min-h-[36px] min-w-[34px] px-2 rounded-lg border border-border-warm bg-white/90 text-navy hover:bg-white font-semibold cursor-pointer" aria-label="Zoom in">+</button>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <label for="pdf-page-input" class="sr-only">Page</label>
-                        <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-16 min-h-[36px] px-2 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
+                        <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-14 sm:w-16 min-h-[36px] px-1.5 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
                         <span id="pdf-page-total" class="text-xs opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
-                        <button type="button" id="btn-pdf-page-go" class="min-h-[36px] px-3 rounded-lg bg-brand text-white font-medium hover:opacity-90">Go</button>
+                        <button type="button" id="btn-pdf-page-go" class="min-h-[36px] px-2.5 sm:px-3 rounded-lg bg-brand text-white font-medium hover:opacity-90 cursor-pointer">Go</button>
                     </div>
                 </div>
-                <div id="pdf-canvas-wrap" class="w-full overflow-auto p-3 sm:p-5 flex justify-center items-start min-h-[60vh] bg-neutral-100/80">
-                    <canvas id="pdf-canvas" class="shadow-md rounded bg-white max-w-full"></canvas>
+                <div id="pdf-canvas-wrap" class="relative w-full overflow-auto p-2 sm:p-4 flex justify-center items-start min-h-[62vh]">
+                    <div id="pdf-loading-bar" class="absolute inset-x-4 top-6 z-10 mx-auto max-w-sm rounded-xl border border-border-warm bg-paper/95 p-4 text-center shadow-md space-y-2">
+                        <p id="pdf-loading-text" class="text-xs font-semibold text-navy">{{ $locale === 'bn' ? 'বই লোড হচ্ছে…' : 'Loading PDF…' }}</p>
+                        <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
+                            <div id="pdf-loading-fill" class="h-full bg-brand transition-all duration-200" style="width: 8%"></div>
+                        </div>
+                    </div>
+                    <canvas id="pdf-canvas" class="shadow-md rounded bg-white transition-[filter] duration-200"></canvas>
                 </div>
                 <div id="pdf-status-msg" class="hidden px-4 py-3 text-center text-xs text-red-700 bg-red-50 border-t border-red-200"></div>
             </div>
@@ -146,22 +160,22 @@
         </main>
 
         {{-- Bottom Progress & Chapter Bar --}}
-        <footer class="sticky bottom-0 z-20 border-t border-border-warm bg-paper/95 backdrop-blur px-3 sm:px-6 py-3">
-            <div class="max-w-4xl mx-auto space-y-2">
-                <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
+        <footer id="reader-footer" class="sticky bottom-0 z-20 border-t border-border-warm bg-paper/95 backdrop-blur px-2.5 sm:px-6 py-2 sm:py-3 transition-colors duration-200">
+            <div class="max-w-4xl mx-auto space-y-1.5 sm:space-y-2">
+                <div class="w-full h-1.5 sm:h-2 rounded-full bg-surface-muted overflow-hidden">
                     <div id="reader-progress-bar" class="h-full bg-brand transition-all duration-300" style="width: 5%"></div>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-navy/80">
-                    <button type="button" id="btn-prev-chapter" class="min-h-11 px-4 rounded-xl border border-border-warm bg-surface font-semibold cursor-pointer">← {{ __('reader.prev_chapter') }}</button>
-                    <div class="text-center space-y-0.5">
-                        <p id="reader-progress-text" class="font-semibold text-navy"></p>
-                        <p class="text-[11px] text-navy/70">
+                <div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-xs text-navy/80">
+                    <button type="button" id="btn-prev-chapter" class="min-h-10 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap">← <span class="hidden sm:inline">{{ __('reader.prev_chapter') }}</span></button>
+                    <div class="text-center space-y-0.5 min-w-0">
+                        <p id="reader-progress-text" class="font-semibold text-navy truncate"></p>
+                        <p class="text-[10px] sm:text-[11px] opacity-75 truncate">
                             <span id="reader-time-left"></span>
                             <span aria-hidden="true"> · </span>
                             <span id="reader-sync-badge">{{ auth()->check() ? __('reader.synced') : __('reader.guest_sync_note') }}</span>
                         </p>
                     </div>
-                    <button type="button" id="btn-next-chapter" class="min-h-11 px-4 rounded-xl border border-border-warm bg-surface font-semibold cursor-pointer">{{ __('reader.next_chapter') }} →</button>
+                    <button type="button" id="btn-next-chapter" class="min-h-10 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap"><span class="hidden sm:inline">{{ __('reader.next_chapter') }} </span>→</button>
                 </div>
             </div>
         </footer>
@@ -194,13 +208,15 @@
             <button type="button" data-close-drawers class="min-h-11 px-3 rounded-lg border border-border-warm text-sm cursor-pointer">✕</button>
         </div>
 
-        <div class="space-y-2">
-            <p class="text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.layout_mode') }}</p>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-mode-btn="paginated" class="min-h-12 rounded-xl border border-border-warm text-sm font-semibold cursor-pointer">{{ __('reader.settings_panel.paginated') }}</button>
-                <button type="button" data-mode-btn="scroll" class="min-h-12 rounded-xl border border-border-warm text-sm font-semibold cursor-pointer">{{ __('reader.settings_panel.scroll') }}</button>
+        @unless ($isFixedLayout)
+            <div class="space-y-2">
+                <p class="text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.layout_mode') }}</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-mode-btn="paginated" class="min-h-12 rounded-xl border border-border-warm text-sm font-semibold cursor-pointer">{{ __('reader.settings_panel.paginated') }}</button>
+                    <button type="button" data-mode-btn="scroll" class="min-h-12 rounded-xl border border-border-warm text-sm font-semibold cursor-pointer">{{ __('reader.settings_panel.scroll') }}</button>
+                </div>
             </div>
-        </div>
+        @endunless
 
         <div class="space-y-2">
             <p class="text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.theme') }}</p>
@@ -212,40 +228,42 @@
             </div>
         </div>
 
-        <div class="space-y-1.5">
-            <label for="setting-font-family" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.font_family') }}</label>
-            <select id="setting-font-family" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                <option value="Noto Serif Bengali">Noto Serif Bengali (বাংলা সেরিফ)</option>
-                <option value="Hind Siliguri">Hind Siliguri (বাংলা স্যান্স)</option>
-                <option value="Noto Sans Bengali">Noto Sans Bengali (নোটো বাংলা)</option>
-                <option value="Literata">Literata (English Serif)</option>
-            </select>
-        </div>
-
-        <div class="space-y-1.5">
-            <label for="setting-size-step" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.font_size') }}</label>
-            <input id="setting-size-step" type="range" min="1" max="5" step="1" value="3" class="w-full accent-brand">
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-            <div>
-                <label for="setting-line-height" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.line_height') }}</label>
-                <select id="setting-line-height" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                    <option value="1.5">1.5</option>
-                    <option value="1.8">1.8</option>
-                    <option value="2.0">2.0</option>
-                    <option value="2.2">2.2</option>
+        @unless ($isFixedLayout)
+            <div class="space-y-1.5">
+                <label for="setting-font-family" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.font_family') }}</label>
+                <select id="setting-font-family" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                    <option value="Noto Serif Bengali">Noto Serif Bengali (বাংলা সেরিফ)</option>
+                    <option value="Hind Siliguri">Hind Siliguri (বাংলা স্যান্স)</option>
+                    <option value="Noto Sans Bengali">Noto Sans Bengali (নোটো বাংলা)</option>
+                    <option value="Literata">Literata (English Serif)</option>
                 </select>
             </div>
-            <div>
-                <label for="setting-margin" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.margins') }}</label>
-                <select id="setting-margin" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                    <option value="compact">{{ __('reader.settings_panel.margin_compact') }}</option>
-                    <option value="comfortable">{{ __('reader.settings_panel.margin_comfortable') }}</option>
-                    <option value="wide">{{ __('reader.settings_panel.margin_wide') }}</option>
-                </select>
+
+            <div class="space-y-1.5">
+                <label for="setting-size-step" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.font_size') }}</label>
+                <input id="setting-size-step" type="range" min="1" max="5" step="1" value="3" class="w-full accent-brand">
             </div>
-        </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="setting-line-height" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.line_height') }}</label>
+                    <select id="setting-line-height" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                        <option value="1.5">1.5</option>
+                        <option value="1.8">1.8</option>
+                        <option value="2.0">2.0</option>
+                        <option value="2.2">2.2</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="setting-margin" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.margins') }}</label>
+                    <select id="setting-margin" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                        <option value="compact">{{ __('reader.settings_panel.margin_compact') }}</option>
+                        <option value="comfortable">{{ __('reader.settings_panel.margin_comfortable') }}</option>
+                        <option value="wide">{{ __('reader.settings_panel.margin_wide') }}</option>
+                    </select>
+                </div>
+            </div>
+        @endunless
 
         <div class="space-y-1.5">
             <label for="setting-brightness" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.brightness') }}</label>
