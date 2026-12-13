@@ -254,7 +254,9 @@ class LearnVowReader {
                 wasmUrl: `${window.location.origin}/build/pdfjs/wasm/`,
             });
 
+            let firstPageDone = false;
             loadingTask.onProgress = ({ loaded, total }) => {
+                if (firstPageDone) return;
                 if (this.pdfLoadingBarEl) this.pdfLoadingBarEl.classList.remove('hidden');
                 if (total > 0) {
                     const pct = Math.min(99, Math.round((loaded / total) * 100));
@@ -278,6 +280,7 @@ class LearnVowReader {
 
             const startPage = Math.max(1, Math.min(this.pdfTotalPages, this.pdfPage));
             await this.renderPdfPage(startPage);
+            firstPageDone = true;
             if (this.pdfLoadingBarEl) this.pdfLoadingBarEl.classList.add('hidden');
         } catch (err) {
             if (this.pdfLoadingBarEl) this.pdfLoadingBarEl.classList.add('hidden');
