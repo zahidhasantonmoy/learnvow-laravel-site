@@ -2,6 +2,11 @@
     $locale = app()->getLocale();
     $localePrefix = '/' . $locale;
     $isPaid = ! $book->is_free;
+    $isFixedLayout = $book->files()->where('type', 'pdf')->exists();
+    $initialPdfPage = 1;
+    if (is_string($initialCfi ?? null) && preg_match('/^pdf-page-(\d+)$/', $initialCfi, $m)) {
+        $initialPdfPage = max(1, (int) $m[1]);
+    }
     $readerConfig = [
         'bookSlug' => $book->slug,
         'bookTitle' => $book->title,
@@ -12,6 +17,8 @@
         'canSaveVocabulary' => auth()->check() && \App\Support\FeatureFlag::enabled('reading_insights'),
         'ttsEnabled' => \App\Support\FeatureFlag::enabled('tts_audiobook'),
         'canDownloadOffline' => $tocData['can_download_offline'],
+        'isFixedLayout' => $isFixedLayout,
+        'initialPdfPage' => $initialPdfPage,
         'totalPages' => $estimatedTotalPages ?? ($book->page_count ?: max(1, count($tocData['chapters']))),
         'initialChapterNumber' => $initialChapterNumber,
         'initialCfi' => $initialCfi,
@@ -92,8 +99,30 @@
                 <p class="text-[11px] text-navy/60 mb-3">{{ __('reader.copy_disabled_notice') }}</p>
             @endif
 
+            {{-- Fixed-Layout PDF.js Toolbar & Canvas Container --}}
+            <div id="pdf-viewer" class="{{ $isFixedLayout ? '' : 'hidden' }} w-full rounded-2xl border border-border-warm/60 bg-white/80 dark:bg-slate-900/60 overflow-hidden">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-border-warm/60 bg-paper-soft/80 text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-navy/10 text-navy font-medium">PDF</span>
+                        <button type="button" id="btn-pdf-zoom-out" class="min-h-[36px] min-w-[36px] px-2.5 rounded-lg border border-border-warm hover:bg-white font-semibold" aria-label="Zoom out">−</button>
+                        <button type="button" id="btn-pdf-zoom-fit" class="min-h-[36px] px-2.5 rounded-lg border border-border-warm hover:bg-white font-medium"><span id="pdf-zoom-label">Fit</span></button>
+                        <button type="button" id="btn-pdf-zoom-in" class="min-h-[36px] min-w-[36px] px-2.5 rounded-lg border border-border-warm hover:bg-white font-semibold" aria-label="Zoom in">+</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <label for="pdf-page-input" class="sr-only">Page</label>
+                        <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-16 min-h-[36px] px-2 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
+                        <span id="pdf-page-total" class="text-xs opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
+                        <button type="button" id="btn-pdf-page-go" class="min-h-[36px] px-3 rounded-lg bg-brand text-white font-medium hover:opacity-90">Go</button>
+                    </div>
+                </div>
+                <div id="pdf-canvas-wrap" class="w-full overflow-auto p-3 sm:p-5 flex justify-center items-start min-h-[60vh] bg-neutral-100/80">
+                    <canvas id="pdf-canvas" class="shadow-md rounded bg-white max-w-full"></canvas>
+                </div>
+                <div id="pdf-status-msg" class="hidden px-4 py-3 text-center text-xs text-red-700 bg-red-50 border-t border-red-200"></div>
+            </div>
+
             {{-- epub.js Rendition Container --}}
-            <div id="epub-viewer" class="w-full min-h-[60vh] rounded-2xl border border-border-warm/60 overflow-hidden">
+            <div id="epub-viewer" class="{{ $isFixedLayout ? 'hidden ' : '' }}w-full min-h-[60vh] rounded-2xl border border-border-warm/60 overflow-hidden">
                 <div id="reader-loading-skeleton" class="p-8 space-y-4 animate-pulse" aria-live="polite">
                     <div class="h-6 w-2/5 rounded bg-border-warm/60"></div>
                     <div class="h-4 w-full rounded bg-border-warm/40"></div>

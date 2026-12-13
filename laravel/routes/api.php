@@ -65,6 +65,14 @@ Route::prefix('v1')->group(function (): void {
         ->middleware(['signed', 'throttle:chapters', 'reader.headers'])
         ->name('api.v1.chapters.stream');
 
+    Route::get('/books/{slug}/pdf', [ReaderChapterController::class, 'pdfMeta'])
+        ->middleware(['throttle:chapters', 'reader.headers'])
+        ->name('api.v1.books.pdf.meta');
+
+    Route::get('/books/{slug}/pdf/stream', [ReaderChapterController::class, 'streamPdf'])
+        ->middleware(['signed', 'throttle:chapters', 'reader.headers'])
+        ->name('api.v1.books.pdf.stream');
+
     Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])
         ->middleware('throttle:downloads')
         ->name('api.v1.books.download_free');

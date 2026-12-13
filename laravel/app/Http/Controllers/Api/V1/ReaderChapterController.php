@@ -159,6 +159,168 @@ HTML;
         ]);
     }
 
+    /**
+     * Return a short-lived signed URL for streaming a fixed-layout PDF book.
+     */
+    public function pdfMeta(Request $request, string $slug): \Illuminate\Http\JsonResponse
+    {
+        $book = \App\Models\Book::query()
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $access = app(\App\Services\EntitlementService::class)->resolve($request->user(), $book);
+        if ($access === \App\Services\EntitlementService::ACCESS_NONE) {
+            return response()->json([
+                'message' => 'Access denied.',
+            ], 403);
+        }
+
+        $pdfFile = \App\Models\BookFile::query()
+            ->where('book_id', $book->id)
+            ->where('type', 'pdf')
+            ->latest('id')
+            ->first();
+
+        if (! $pdfFile) {
+            return response()->json([
+                'message' => 'PDF file not found for this book.',
+            ], 404);
+        }
+
+        $signedUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'api.v1.books.pdf.stream',
+            now()->addMinutes(15),
+            [
+                'slug' => $book->slug,
+                'uid' => (int) ($request->user()?->id ?? 0),
+            ]
+        );
+
+        return response()->json([
+            'data' => [
+                'pdf_url' => $signedUrl,
+                'page_count' => (int) ($book->page_count ?: 1),
+                'is_fixed_layout' => true,
+                'sample_only' => $access === \App\Services\EntitlementService::ACCESS_SAMPLE,
+                'sample_percent' => (int) ($book->sample_percent ?: 10),
+            ],
+        ]);
+    }
+
+    /**
+     * Stream a fixed-layout PDF file from private storage via a signed URL with HTTP Range support.
+     */
+    public function streamPdf(Request $request, string $slug): \Symfony\Component\HttpFoundation\StreamedResponse|\Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+    {
+        $expectedUid = (int) $request->query('uid', 0);
+        $actualUid = (int) ($request->user()?->id ?? 0);
+        if ($expectedUid !== 0 && $expectedUid !== $actualUid) {
+            return response()->json(['message' => 'Signed URL user mismatch.'], 403);
+        }
+
+        $book = \App\Models\Book::query()
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        $access = app(\App\Services\EntitlementService::class)->resolve($request->user(), $book);
+        if ($access === \App\Services\EntitlementService::ACCESS_NONE) {
+            return response()->json(['message' => 'Access denied.'], 403);
+        }
+
+        $pdfFile = \App\Models\BookFile::query()
+            ->where('book_id', $book->id)
+            ->where('type', 'pdf')
+            ->latest('id')
+            ->firstOrFail();
+
+        $diskName = $pdfFile->disk ?: config('filesystems.default', 'local');
+        $disk = \Illuminate\Support\Facades\Storage::disk($diskName);
+        if (! $disk->exists($pdfFile->storage_path)) {
+            return response()->json(['message' => 'PDF file missing from storage.'], 404);
+        }
+
+        $size = (int) $disk->size($pdfFile->storage_path);
+        $isPaid = ! $book->is_free;
+        $headers = [
+            'Content-Type' => 'application/pdf',
+            'Accept-Ranges' => 'bytes',
+            'Content-Disposition' => 'inline; filename="' . $book->slug . '.pdf"',
+            'Cache-Control' => $isPaid ? 'private, no-store' : 'private, max-age=900',
+            'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ];
+
+        $rangeHeader = $request->header('Range');
+        if ($rangeHeader && preg_match('/bytes=(\d*)-(\d*)/i', $rangeHeader, $matches)) {
+            $start = $matches[1] !== '' ? (int) $matches[1] : 0;
+            $end = $matches[2] !== '' ? (int) $matches[2] : ($size - 1);
+
+            if ($matches[1] === '' && $matches[2] !== '') {
+                $suffix = (int) $matches[2];
+                $start = max(0, $size - $suffix);
+                $end = $size - 1;
+            }
+
+            if ($start < 0 || $end >= $size || $start > $end) {
+                return response('', 416, [
+                    'Content-Range' => "bytes */{$size}",
+                ]);
+            }
+
+            $length = $end - $start + 1;
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+            $headers['Content-Length'] = (string) $length;
+
+            return response()->stream(function () use ($disk, $pdfFile, $start, $length): void {
+                $stream = $disk->readStream($pdfFile->storage_path);
+                if (! is_resource($stream)) {
+                    return;
+                }
+                try {
+                    if ($start > 0 && @fseek($stream, $start) !== 0) {
+                        $remainingSkip = $start;
+                        while ($remainingSkip > 0 && ! feof($stream)) {
+                            $chunk = fread($stream, min(65536, $remainingSkip));
+                            if ($chunk === false || $chunk === '') {
+                                break;
+                            }
+                            $remainingSkip -= strlen($chunk);
+                        }
+                    }
+
+                    $remaining = $length;
+                    while ($remaining > 0 && ! feof($stream)) {
+                        $chunk = fread($stream, min(65536, $remaining));
+                        if ($chunk === false || $chunk === '') {
+                            break;
+                        }
+                        echo $chunk;
+                        $remaining -= strlen($chunk);
+                        if (ob_get_level() > 0) {
+                            ob_flush();
+                        }
+                        flush();
+                    }
+                } finally {
+                    fclose($stream);
+                }
+            }, 206, $headers);
+        }
+
+        $headers['Content-Length'] = (string) $size;
+
+        return response()->stream(function () use ($disk, $pdfFile): void {
+            $stream = $disk->readStream($pdfFile->storage_path);
+            if (! is_resource($stream)) {
+                return;
+            }
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, $headers);
+    }
+
     public function search(Request $request, string $slug): JsonResponse
     {
         $user = $request->user('sanctum') ?? $request->user();
