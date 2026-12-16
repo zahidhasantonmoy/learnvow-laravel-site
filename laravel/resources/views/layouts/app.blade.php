@@ -44,7 +44,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#1B5E3B">
+    <meta name="theme-color" content="#0F5C73">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
@@ -75,18 +75,44 @@
     @stack('jsonld')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        /* Quiet Daylight (Direction 2 — DESIGN.md) live token overrides */
+        :root {
+            --color-paper: #F6F8FA;
+            --color-paper-alt: #EDF2F6;
+            --color-surface: #FFFFFF;
+            --color-surface-muted: #EDF2F6;
+            --color-border-warm: #DCE4EC;
+            --color-brand: #0F5C73;
+            --color-brand-deep: #0B4759;
+            --color-brand-soft: #E6F3F7;
+            --color-navy: #111827;
+            --color-cta: #0F5C73;
+            --color-cta-light: #5B6AD0;
+            --color-cta-hover: #0B4759;
+            --lv-secondary: #5B6AD0;
+            --lv-secondary-soft: #EEF0FC;
+            --lv-on-secondary-soft: #2A347A;
+        }
+    </style>
     @livewireStyles
 </head>
 <body class="bg-paper text-navy min-h-screen flex flex-col" x-data="{ mobileMenu: false }">
     {{-- Header --}}
-    <header class="sticky top-0 z-40 border-b border-border-warm bg-paper/95 backdrop-blur">
+    <header class="sticky top-0 z-40 border-b border-border-warm bg-surface/95 backdrop-blur">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between gap-3 py-3">
                 {{-- Brand --}}
                 <a href="{{ url($localePrefix) }}" class="flex items-center gap-2.5 shrink-0 min-h-12">
-                    <span class="w-9 h-9 rounded-xl bg-brand-deep text-paper font-serif font-bold text-lg flex items-center justify-center shadow-sm" aria-hidden="true">L</span>
+                    <span class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3.5 6.25L11.25 4.25V18.75L3.5 20.5V6.25Z" fill="currentColor" fill-opacity="0.92"/>
+                            <path d="M20.5 6.25L12.75 4.25V18.75L20.5 20.5V6.25Z" fill="currentColor" fill-opacity="0.62"/>
+                            <path d="M12 4.25V19.25" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </span>
                     <span class="flex flex-col leading-tight">
-                        <span class="font-bold text-lg text-brand-deep tracking-tight">{{ __('learnvow.brand') }}</span>
+                        <span class="font-bold text-lg text-navy tracking-tight">{{ __('learnvow.brand') }}</span>
                         <span class="text-[11px] font-medium text-brand">{{ __('learnvow.tagline_bn') }}</span>
                     </span>
                 </a>

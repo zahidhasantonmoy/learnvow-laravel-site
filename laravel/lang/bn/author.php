@@ -18,6 +18,14 @@ return [
         'print_copies' => 'প্রিন্ট কপি',
         'settings' => 'সেটিংস',
         'tax_kyc' => 'ট্যাক্স ও কেওয়াইসি',
+        'back_to_reader' => 'পাঠক মোডে ফিরুন',
+    ],
+    'statuses' => [
+        'published' => 'প্রকাশিত',
+        'in_review' => 'পর্যালোচনায়',
+        'draft' => 'খসড়া',
+        'rejected' => 'প্রত্যাখ্যাত',
+        'taken_down' => 'সরিয়ে নেওয়া হয়েছে',
     ],
 
     'dashboard' => [

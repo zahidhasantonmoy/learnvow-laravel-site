@@ -18,6 +18,14 @@ return [
         'print_copies' => 'Print Copies',
         'settings' => 'Settings',
         'tax_kyc' => 'Tax & KYC',
+        'back_to_reader' => 'Switch to Reader',
+    ],
+    'statuses' => [
+        'published' => 'Published',
+        'in_review' => 'In Review',
+        'draft' => 'Draft',
+        'rejected' => 'Rejected',
+        'taken_down' => 'Taken Down',
     ],
 
     'dashboard' => [

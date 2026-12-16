@@ -7,19 +7,19 @@
 @source '../**/*.js';
 
 @theme {
-    --color-paper: #FDF8EE;
-    --color-paper-alt: #FAF5EA;
+    --color-paper: #F6F8FA;
+    --color-paper-alt: #EDF2F6;
     --color-surface: #FFFFFF;
-    --color-surface-muted: #F3ECE0;
-    --color-border-warm: #E5DEC9;
-    --color-brand: #1B5E3B;
-    --color-brand-deep: #0D3A26;
-    --color-brand-soft: #E8F3EC;
-    --color-navy: #14304A;
-    --color-cta: #D97706;
-    --color-cta-light: #E9A13B;
-    --color-cta-hover: #B45309;
+    --color-surface-muted: #EDF2F6;
+    --color-border-warm: #DCE4EC;
+    --color-brand: #0F5C73;
+    --color-brand-deep: #0B4759;
+    --color-brand-soft: #E6F3F7;
+    --color-navy: #111827;
+    --color-cta: #0F5C73;
+    --color-cta-light: #5B6AD0;
+    --color-cta-hover: #0B4759;
 
-    --font-sans: 'Hind Siliguri', 'Noto Sans Bengali', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', ui-sans-serif, system-ui, -apple-system, sans-serif;
     --font-serif: 'Noto Serif Bengali', 'Literata', Georgia, Cambria, serif;
 }

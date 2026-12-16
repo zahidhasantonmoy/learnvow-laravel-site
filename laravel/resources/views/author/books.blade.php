@@ -33,7 +33,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <h2 class="font-serif text-lg font-bold text-navy">{{ $book->title }}</h2>
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase {{ match($book->status) { 'published' => 'bg-brand-soft text-brand-deep', 'in_review' => 'bg-amber-100 text-amber-900', 'rejected', 'taken_down' => 'bg-red-100 text-red-800', default => 'bg-surface-muted text-navy' } }}">
-                                    {{ $book->status }}
+                                    {{ __('author.statuses.'.$book->status) }}
                                 </span>
                                 <span class="px-2.5 py-0.5 rounded-full bg-paper-alt border border-border-warm text-xs font-semibold text-navy">
                                     {{ strtoupper($book->book_type ?: 'ebook') }}
