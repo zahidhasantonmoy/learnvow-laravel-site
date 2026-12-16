@@ -6,6 +6,7 @@ use App\Filament\Resources\FaqResource\Pages\CreateFaq;
 use App\Filament\Resources\FaqResource\Pages\EditFaq;
 use App\Filament\Resources\FaqResource\Pages\ListFaqs;
 use App\Models\Faq;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -28,11 +29,27 @@ class FaqResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-question-mark-circle';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Support & Moderation';
-
-    protected static ?string $navigationLabel = 'FAQs';
-
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('support.nav.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('support.nav.faqs');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('support.faqs.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('support.faqs.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -83,11 +100,14 @@ class FaqResource extends Resource
         return $table
             ->defaultSort('sort_order', 'asc')
             ->columns([
-                TextColumn::make('sort_order')->label('#')->sortable(),
-                TextColumn::make('category')->badge(),
-                TextColumn::make('question_en')->label('Question (EN)')->searchable()->limit(55),
-                TextColumn::make('question_bn')->label('Question (BN)')->searchable()->limit(55),
-                IconColumn::make('is_published')->boolean()->label('Published'),
+                TextColumn::make('sort_order')
+                    ->label(__('support.faqs.sort_order'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state))
+                    ->sortable(),
+                TextColumn::make('category')->label(__('support.faqs.category'))->badge(),
+                TextColumn::make('question_en')->label(__('support.faqs.question_en'))->searchable()->limit(55),
+                TextColumn::make('question_bn')->label(__('support.faqs.question_bn'))->searchable()->limit(55),
+                IconColumn::make('is_published')->boolean()->label(__('support.faqs.published')),
                 TextColumn::make('updated_at')->dateTime()->sortable(),
             ])
             ->recordActions([

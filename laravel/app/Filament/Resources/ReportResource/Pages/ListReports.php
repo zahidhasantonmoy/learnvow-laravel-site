@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ReportResource\Pages;
 
 use App\Filament\Resources\ReportResource;
+use App\Filament\Widgets\ReportSlaStatsWidget;
 use App\Models\Book;
 use App\Services\AdminOperationsService;
 use Filament\Actions\Action;
@@ -14,6 +15,16 @@ use Filament\Resources\Pages\ListRecords;
 class ListReports extends ListRecords
 {
     protected static string $resource = ReportResource::class;
+
+    /**
+     * @return array<class-string>
+     */
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            ReportSlaStatsWidget::class,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

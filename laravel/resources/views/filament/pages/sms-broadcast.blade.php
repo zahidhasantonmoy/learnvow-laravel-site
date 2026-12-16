@@ -3,56 +3,52 @@
         .lv-bc-wrap { display: flex; flex-direction: column; gap: 20px; }
         .lv-bc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
         @media (max-width: 1024px) { .lv-bc-grid-2 { grid-template-columns: 1fr; } }
-        .lv-bc-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
-        .dark .lv-bc-card { background: #18181b; border-color: #27272a; }
-        .lv-bc-h2 { font-size: 16px; font-weight: 700; margin: 0 0 4px; color: #111827; }
-        .dark .lv-bc-h2 { color: #f9fafb; }
-        .lv-bc-sub { font-size: 12px; color: #6b7280; margin: 0; }
+        .lv-bc-card { background: var(--lv-surface); border: 1px solid var(--lv-border); border-radius: 14px; padding: 20px; box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
+        .lv-bc-h2 { font-size: 16px; font-weight: 700; margin: 0 0 4px; color: var(--lv-ink); }
+        .lv-bc-sub { font-size: 12px; color: var(--lv-ink-muted); margin: 0; }
         .lv-bc-field { margin-top: 12px; }
-        .lv-bc-label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px; }
-        .dark .lv-bc-label { color: #d1d5db; }
-        .lv-bc-input, .lv-bc-select, .lv-bc-textarea { width: 100%; border: 1px solid #d1d5db; border-radius: 9px; padding: 9px 12px; font-size: 13px; background: #fff; color: #111827; }
-        .dark .lv-bc-input, .dark .lv-bc-select, .dark .lv-bc-textarea { background: #27272a; border-color: #3f3f46; color: #f9fafb; }
+        .lv-bc-label { display: block; font-size: 12px; font-weight: 600; color: var(--lv-ink); margin-bottom: 5px; }
+        .lv-bc-input, .lv-bc-select, .lv-bc-textarea { width: 100%; min-height: 42px; border: 1px solid var(--lv-border); border-radius: 10px; padding: 9px 12px; font-size: 13px; background: var(--lv-surface-mist); color: var(--lv-ink); box-sizing: border-box; }
+        .lv-bc-input:focus, .lv-bc-select:focus, .lv-bc-textarea:focus { outline: none; border-color: var(--lv-primary); background: var(--lv-surface); }
         .lv-bc-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         @media (max-width: 640px) { .lv-bc-row { grid-template-columns: 1fr; } }
-        .lv-bc-banner { padding: 12px 16px; border-radius: 11px; font-size: 12.5px; line-height: 1.5; border: 1px solid; margin-top: 12px; }
-        .lv-bc-banner-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-        .lv-bc-banner-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-        .lv-bc-banner-info { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
-        .lv-bc-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: #4b5563; margin-top: 6px; }
-        .lv-bc-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #f3f4f6; color: #1f2937; border: 1px solid #e5e7eb; cursor: pointer; }
-        .lv-bc-chip:hover { background: #e5e7eb; }
-        .lv-bc-picker { border: 1px solid #e5e7eb; border-radius: 9px; margin-top: 6px; overflow: hidden; }
-        .lv-bc-picker-btn { display: flex; justify-content: space-between; width: 100%; padding: 8px 12px; text-align: left; font-size: 12.5px; background: #f9fafb; border: none; border-bottom: 1px solid #e5e7eb; cursor: pointer; }
-        .lv-bc-picker-btn:hover { background: #ecfdf5; }
-        .lv-bc-preview-box { background: #faf5ea; border: 1px dashed #d6c7a9; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12px; color: #14304a; }
+        .lv-bc-banner { padding: 12px 16px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; border: 1px solid; margin-top: 12px; }
+        .lv-bc-banner-warn { background: var(--lv-warn-bg); border-color: var(--lv-warn-border); color: var(--lv-warn-text); }
+        .lv-bc-banner-danger { background: var(--lv-danger-bg); border-color: var(--lv-danger-border); color: var(--lv-danger-text); }
+        .lv-bc-banner-info { background: var(--lv-primary-soft); border-color: var(--lv-primary); color: var(--lv-on-primary-soft); }
+        .lv-bc-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--lv-ink-muted); margin-top: 6px; }
+        .lv-bc-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--lv-surface-mist); color: var(--lv-ink); border: 1px solid var(--lv-border); cursor: pointer; }
+        .lv-bc-chip:hover { border-color: var(--lv-primary); color: var(--lv-primary); }
+        .lv-bc-picker { border: 1px solid var(--lv-border); border-radius: 10px; margin-top: 6px; overflow: hidden; }
+        .lv-bc-picker-btn { display: flex; justify-content: space-between; width: 100%; padding: 8px 12px; text-align: left; font-size: 12.5px; background: var(--lv-surface); color: var(--lv-ink); border: none; border-bottom: 1px solid var(--lv-border); cursor: pointer; }
+        .lv-bc-picker-btn:hover { background: var(--lv-primary-soft); }
+        .lv-bc-preview-box { background: var(--lv-primary-soft); border: 1px dashed var(--lv-primary); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12px; color: var(--lv-on-primary-soft); }
         .lv-bc-table-wrap { overflow-x: auto; margin-top: 12px; }
         .lv-bc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-        .lv-bc-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6b7280; padding: 10px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
-        .lv-bc-table td { padding: 10px 10px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-        .dark .lv-bc-table th, .dark .lv-bc-table td { border-color: #27272a; }
+        .lv-bc-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--lv-ink-muted); padding: 10px 10px; border-bottom: 1px solid var(--lv-border); white-space: nowrap; }
+        .lv-bc-table td { padding: 10px 10px; border-bottom: 1px solid var(--lv-border); vertical-align: middle; color: var(--lv-ink); }
         .lv-bc-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-        .lv-bc-pill-completed { background: #dcfce7; color: #166534; }
-        .lv-bc-pill-sending, .lv-bc-pill-queued { background: #dbeafe; color: #1e40af; }
-        .lv-bc-pill-paused { background: #fef3c7; color: #92400e; }
-        .lv-bc-pill-cancelled { background: #fee2e2; color: #991b1b; }
+        .lv-bc-pill-completed { background: var(--lv-primary-soft); color: var(--lv-on-primary-soft); }
+        .lv-bc-pill-sending, .lv-bc-pill-queued { background: var(--lv-secondary-soft); color: var(--lv-on-secondary-soft); }
+        .lv-bc-pill-paused { background: var(--lv-warn-bg); color: var(--lv-warn-text); }
+        .lv-bc-pill-cancelled { background: var(--lv-danger-bg); color: var(--lv-danger-text); }
         .lv-bc-btn-sm { padding: 4px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 700; border: 1px solid; cursor: pointer; margin-right: 4px; }
     </style>
 
     <div class="lv-bc-wrap">
         {{-- Live Gateway Status Strip --}}
         <div class="lv-bc-banner {{ $heartbeat['is_online'] ? 'lv-bc-banner-info' : 'lv-bc-banner-warn' }}" style="margin-top: 0;">
-            <strong>Android SMS Gateway:</strong>
-            {{ $heartbeat['is_online'] ? '● ONLINE' : '● OFFLINE' }} ({{ $heartbeat['device_name'] }}) ·
-            <strong>Available SIM Balance:</strong> {{ number_format($availableSimBalance) }} SMS ·
-            <strong>Priority Protection:</strong> Login/Payment OTPs always jump ahead of bulk broadcasts!
+            <strong>{{ __('support.broadcast.gateway_label') }}</strong>
+            {{ $heartbeat['is_online'] ? '● '.__('support.broadcast.online') : '● '.__('support.broadcast.offline') }} ({{ $heartbeat['device_name'] }}) ·
+            <strong>{{ __('support.broadcast.sim_balance') }}</strong> {{ \App\Support\BnNumeral::convert(number_format($availableSimBalance)) }} SMS ·
+            {{ __('support.broadcast.priority_note') }}
         </div>
 
         <div class="lv-bc-grid-2">
             {{-- 1. Send Individual SMS / Email --}}
             <form wire:submit="sendIndividual" class="lv-bc-card">
-                <h2 class="lv-bc-h2">1. Send Individual Notification</h2>
-                <p class="lv-bc-sub">Search any user or enter a phone/email directly. Sends at high priority (ahead of bulk broadcasts).</p>
+                <h2 class="lv-bc-h2">{{ __('support.broadcast.individual_heading') }}</h2>
+                <p class="lv-bc-sub">{{ __('support.broadcast.individual_desc') }}</p>
 
                 <div class="lv-bc-field">
                     <label class="lv-bc-label">Quick User Search (Optional)</label>

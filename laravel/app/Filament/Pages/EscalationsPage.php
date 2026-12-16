@@ -13,15 +13,24 @@ class EscalationsPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-exclamation-triangle';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Support & Moderation';
-
-    protected static ?string $navigationLabel = 'Escalations';
-
-    protected static ?string $title = 'Escalated Support Tickets';
-
     protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.pages.escalations';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('support.nav.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('support.nav.escalations');
+    }
+
+    public function getTitle(): string
+    {
+        return __('support.escalations.title');
+    }
 
     public static function canAccess(): bool
     {
@@ -47,6 +56,7 @@ class EscalationsPage extends Page
 
         return [
             'tickets' => $tickets,
+            'resolvedCount' => SupportTicket::query()->where('status', 'resolved')->count(),
         ];
     }
 }

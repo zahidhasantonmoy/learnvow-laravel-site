@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ReviewResource\Pages\ListReviews;
 use App\Models\Review;
 use App\Services\AdminOperationsService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -20,11 +21,27 @@ class ReviewResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Support & Moderation';
-
-    protected static ?string $navigationLabel = 'Review Moderation';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('support.nav.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('support.nav.reviews');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('support.reviews.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('support.reviews.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -36,20 +53,24 @@ class ReviewResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('book.title')->label('Book')->searchable(),
-                TextColumn::make('user.name')->label('Reviewer')->searchable(),
-                TextColumn::make('rating')->label('Rating')->formatStateUsing(fn (int $state): string => "{$state} / 5"),
-                TextColumn::make('title')->limit(40)->placeholder('—'),
-                TextColumn::make('body')->limit(60)->wrap(),
+                TextColumn::make('book.title')->label(__('support.reviews.book'))->searchable(),
+                TextColumn::make('user.name')->label(__('support.reviews.reviewer'))->searchable(),
+                TextColumn::make('rating')
+                    ->label(__('support.reviews.rating'))
+                    ->formatStateUsing(fn (int $state): string => '★ '.BnNumeral::convert($state).' / '.BnNumeral::convert(5)),
+                TextColumn::make('title')->label(__('support.reviews.title'))->limit(40)->placeholder('—'),
+                TextColumn::make('body')->label(__('support.reviews.body'))->limit(60)->wrap(),
                 TextColumn::make('status')
+                    ->label(__('support.reviews.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('support.reviews.statuses.'.$state))
                     ->color(fn (string $state): string => match ($state) {
                         'published' => 'success',
                         'pending', 'hidden' => 'warning',
                         'removed' => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('created_at')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label(__('support.reviews.created_at'))->dateTime()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')

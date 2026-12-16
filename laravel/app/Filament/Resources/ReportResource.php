@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\Report;
 use App\Models\Review;
 use App\Services\AdminOperationsService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -24,11 +25,27 @@ class ReportResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-shield-exclamation';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Support & Moderation';
-
-    protected static ?string $navigationLabel = 'Reports & 48h Takedown';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('support.nav.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('support.nav.reports');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('support.reports.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('support.reports.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -39,7 +56,7 @@ class ReportResource extends Resource
     {
         $open = Report::query()->whereIn('status', ['open', 'in_review'])->count();
 
-        return $open > 0 ? (string) $open : null;
+        return $open > 0 ? BnNumeral::convert($open) : null;
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -60,7 +77,7 @@ class ReportResource extends Resource
             ->columns([
                 TextColumn::make('id')->label('#')->sortable(),
                 TextColumn::make('reportable_type')
-                    ->label('Target')
+                    ->label(__('support.reports.target'))
                     ->formatStateUsing(function (string $state, Report $record): string {
                         $short = class_basename($state);
                         if ($record->reportable instanceof Book) {
@@ -72,25 +89,25 @@ class ReportResource extends Resource
 
                         return "{$short} #{$record->reportable_id}";
                     }),
-                TextColumn::make('reason')->badge()->color('danger'),
-                TextColumn::make('details')->limit(60)->wrap(),
+                TextColumn::make('reason')->label(__('support.reports.reason'))->badge()->color('danger'),
+                TextColumn::make('details')->label(__('support.reports.details'))->limit(60)->wrap(),
                 TextColumn::make('sla_due_at')
-                    ->label('48h SLA Status')
+                    ->label(__('support.reports.sla_status'))
                     ->badge()
                     ->formatStateUsing(function ($state, Report $record): string {
                         if ($record->reviewed_at !== null) {
                             return $record->reviewed_at->lte($record->sla_due_at)
-                                ? 'Met 48h SLA'
-                                : 'Breached SLA';
+                                ? __('support.reports.met_sla')
+                                : __('support.reports.breached_sla');
                         }
 
                         if ($record->sla_due_at->isPast()) {
-                            return 'OVERDUE ('.$record->sla_due_at->diffForHumans().')';
+                            return __('support.reports.overdue').' ('.$record->sla_due_at->diffForHumans().')';
                         }
 
                         $hoursLeft = max(0, (int) now()->diffInHours($record->sla_due_at, false));
 
-                        return "{$hoursLeft}h remaining";
+                        return __('support.reports.hours_left', ['hours' => BnNumeral::convert($hoursLeft)]);
                     })
                     ->color(function (Report $record): string {
                         if ($record->reviewed_at !== null) {
@@ -104,7 +121,9 @@ class ReportResource extends Resource
                         return now()->diffInHours($record->sla_due_at, false) <= 12 ? 'warning' : 'info';
                     }),
                 TextColumn::make('status')
+                    ->label(__('support.reports.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('support.reports.statuses.'.$state))
                     ->color(fn (string $state): string => match ($state) {
                         'open', 'in_review' => 'warning',
                         'action_taken' => 'danger',
@@ -112,7 +131,7 @@ class ReportResource extends Resource
                         'dismissed' => 'gray',
                         default => 'gray',
                     }),
-                TextColumn::make('reviewer.name')->label('Reviewed By')->placeholder('—'),
+                TextColumn::make('reviewer.name')->label(__('support.reports.reviewed_by'))->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('status')

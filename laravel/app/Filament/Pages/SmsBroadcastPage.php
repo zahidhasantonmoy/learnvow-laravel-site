@@ -19,15 +19,24 @@ class SmsBroadcastPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-megaphone';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Operations';
-
-    protected static ?string $navigationLabel = 'SMS & Email Broadcast';
-
-    protected static ?string $title = 'SMS & Email Notifications (Individual & Broadcast)';
-
     protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.pages.sms-broadcast';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('support.nav.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('support.nav.broadcast');
+    }
+
+    public function getTitle(): string
+    {
+        return __('support.broadcast.title');
+    }
 
     // Individual Notification state
     public string $user_search = '';

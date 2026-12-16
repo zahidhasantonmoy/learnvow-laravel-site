@@ -8,6 +8,7 @@ use App\Filament\Resources\SupportTicketResource\Pages\ViewSupportTicket;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\AdminOperationsService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -27,11 +28,27 @@ class SupportTicketResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-lifebuoy';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Support & Moderation';
-
-    protected static ?string $navigationLabel = 'Support Conversations';
-
     protected static ?int $navigationSort = 3;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('support.nav.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('support.nav.tickets');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('support.tickets.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('support.tickets.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -42,7 +59,7 @@ class SupportTicketResource extends Resource
     {
         $open = SupportTicket::query()->whereIn('status', ['open', 'escalated'])->count();
 
-        return $open > 0 ? (string) $open : null;
+        return $open > 0 ? BnNumeral::convert($open) : null;
     }
 
     public static function form(Schema $schema): Schema
@@ -86,15 +103,20 @@ class SupportTicketResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->columns([
-                TextColumn::make('ticket_number')->label('Ticket #')->searchable()->sortable(),
-                TextColumn::make('subject')->searchable()->limit(50),
+                TextColumn::make('ticket_number')->label(__('support.tickets.ticket_number'))->fontFamily('mono')->searchable()->sortable(),
+                TextColumn::make('subject')->label(__('support.tickets.subject'))->searchable()->limit(50),
                 TextColumn::make('user.name')
-                    ->label('Requester')
+                    ->label(__('support.tickets.requester'))
                     ->default(fn (SupportTicket $record): string => (string) ($record->requester_name ?: 'Guest'))
                     ->searchable(),
-                TextColumn::make('messages_count')->counts('messages')->label('Messages'),
+                TextColumn::make('messages_count')
+                    ->counts('messages')
+                    ->label(__('support.tickets.messages'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state)),
                 TextColumn::make('status')
+                    ->label(__('support.tickets.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __('support.tickets.statuses.'.$state))
                     ->color(fn (string $state): string => match ($state) {
                         'open' => 'warning',
                         'in_progress' => 'primary',
@@ -104,27 +126,28 @@ class SupportTicketResource extends Resource
                         'closed' => 'gray',
                         default => 'gray',
                     }),
-                TextColumn::make('assignee.name')->label('Assigned To')->placeholder('—'),
-                TextColumn::make('lastReplier.name')->label('Last Replied By')->placeholder('—'),
-                TextColumn::make('last_replied_at')->dateTime()->placeholder('—'),
+                TextColumn::make('assignee.name')->label(__('support.tickets.assigned_to'))->placeholder('—'),
+                TextColumn::make('lastReplier.name')->label(__('support.tickets.last_replied_by'))->placeholder('—'),
+                TextColumn::make('last_replied_at')->label(__('support.tickets.last_replied_at'))->dateTime()->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('support.tickets.status'))
                     ->options([
-                        'open' => 'Open',
-                        'in_progress' => 'In Progress',
-                        'replied' => 'Replied',
-                        'escalated' => 'Escalated',
-                        'resolved' => 'Resolved',
-                        'closed' => 'Closed',
+                        'open' => __('support.tickets.statuses.open'),
+                        'in_progress' => __('support.tickets.statuses.in_progress'),
+                        'replied' => __('support.tickets.statuses.replied'),
+                        'escalated' => __('support.tickets.statuses.escalated'),
+                        'resolved' => __('support.tickets.statuses.resolved'),
+                        'closed' => __('support.tickets.statuses.closed'),
                     ]),
             ])
             ->recordActions([
                 Action::make('thread')
-                    ->label('View Thread')
+                    ->label(__('support.tickets.view_thread'))
                     ->icon('heroicon-o-chat-bubble-bottom-center-text')
                     ->color('info')
-                    ->modalHeading(fn (SupportTicket $record): string => 'Conversation: '.$record->ticket_number)
+                    ->modalHeading(fn (SupportTicket $record): string => __('support.thread.ticket_label').': '.$record->ticket_number)
                     ->modalSubmitAction(false)
                     ->modalContent(function (SupportTicket $record): View {
                         $record->loadMissing(['user', 'messages.sender']);
@@ -135,24 +158,24 @@ class SupportTicketResource extends Resource
                         ]);
                     }),
                 Action::make('reply')
-                    ->label('Reply')
+                    ->label(__('support.tickets.reply'))
                     ->icon('heroicon-o-paper-airplane')
                     ->color('primary')
                     ->authorize(fn (SupportTicket $record): bool => auth()->user()?->can('reply', $record) ?? false)
                     ->form([
                         Textarea::make('body')
-                            ->label('Reply Message')
+                            ->label(__('support.tickets.reply_message'))
                             ->required()
                             ->rows(4)
                             ->maxLength(3000),
                         Select::make('status')
-                            ->label('Next Status')
+                            ->label(__('support.tickets.next_status'))
                             ->required()
                             ->options([
-                                'in_progress' => 'In Progress',
-                                'replied' => 'Replied',
-                                'resolved' => 'Resolved',
-                                'closed' => 'Closed',
+                                'in_progress' => __('support.tickets.statuses.in_progress'),
+                                'replied' => __('support.tickets.statuses.replied'),
+                                'resolved' => __('support.tickets.statuses.resolved'),
+                                'closed' => __('support.tickets.statuses.closed'),
                             ])
                             ->default('replied'),
                     ])
