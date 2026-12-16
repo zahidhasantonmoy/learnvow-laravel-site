@@ -22,15 +22,24 @@ class MaintenanceModePage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Super Admin';
-
-    protected static ?string $navigationLabel = 'Maintenance Mode';
-
-    protected static ?string $title = 'Maintenance Mode (Safe Toggle with Bypass)';
-
     protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.pages.maintenance-mode';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.maintenance_mode');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.maintenance.title');
+    }
 
     public string $bypass_secret = '';
 

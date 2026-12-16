@@ -16,15 +16,24 @@ class AiFeaturesPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-sparkles';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Super Admin';
-
-    protected static ?string $navigationLabel = 'AI & Crawler Policy';
-
-    protected static ?string $title = 'AI Features, GEO & Crawler Policy';
-
     protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.ai-features';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.ai_features');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.ai_geo.title');
+    }
 
     public bool $author_ai_optout_enabled = false;
 

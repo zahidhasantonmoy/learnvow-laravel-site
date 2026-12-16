@@ -17,15 +17,24 @@ class ContentProtectionPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-lock-closed';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Super Admin';
-
-    protected static ?string $navigationLabel = 'Content Protection & DRM';
-
-    protected static ?string $title = 'Content Protection, Watermarking & Device Limits';
-
     protected static ?int $navigationSort = 4;
 
     protected string $view = 'filament.pages.content-protection';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.content_protection');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.protection.title');
+    }
 
     public int $max_active_devices = 3;
 
