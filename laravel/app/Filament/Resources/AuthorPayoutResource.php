@@ -6,6 +6,7 @@ use App\Filament\Resources\AuthorPayoutResource\Pages\ListAuthorPayouts;
 use App\Models\AuthorPayout;
 use App\Models\User;
 use App\Services\AuthorEarningService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -25,11 +26,27 @@ class AuthorPayoutResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-currency-bangladeshi';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Finance';
-
-    protected static ?string $navigationLabel = 'Author Payouts';
-
     protected static ?int $navigationSort = 3;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.finance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.author_payouts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.payouts.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.payouts.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -42,7 +59,7 @@ class AuthorPayoutResource extends Resource
     {
         $requested = AuthorPayout::query()->where('status', 'requested')->count();
 
-        return $requested > 0 ? (string) $requested : null;
+        return $requested > 0 ? BnNumeral::convert($requested) : null;
     }
 
     public static function table(Table $table): Table
@@ -51,19 +68,21 @@ class AuthorPayoutResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('author.pen_name')
-                    ->label('Author')
+                    ->label(__('admin.payouts.author'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('period_month')
-                    ->label('Month')
+                    ->label(__('admin.payouts.period'))
                     ->sortable(),
                 TextColumn::make('amount_poisha')
-                    ->label('Amount')
-                    ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2)),
+                    ->label(__('admin.payouts.amount'))
+                    ->formatStateUsing(fn (int $state): string => BnNumeral::formatMoney($state)),
                 TextColumn::make('method')
+                    ->label(__('admin.payouts.method'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => strtoupper($state)),
                 TextColumn::make('status')
+                    ->label(__('admin.payouts.status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'paid' => 'success',
@@ -73,11 +92,11 @@ class AuthorPayoutResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('trx_reference')
-                    ->label('bKash Trx Ref')
+                    ->label(__('admin.payouts.reference'))
                     ->placeholder('—'),
                 TextColumn::make('approver.name')
-                    ->label('Approved By')
-                    ->placeholder('Pending Super Admin'),
+                    ->label(__('admin.payouts.approve'))
+                    ->placeholder('—'),
                 TextColumn::make('paid_at')
                     ->dateTime()
                     ->placeholder('—'),

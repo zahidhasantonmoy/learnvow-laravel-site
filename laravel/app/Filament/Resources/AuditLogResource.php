@@ -23,11 +23,27 @@ class AuditLogResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Access Control';
-
-    protected static ?string $navigationLabel = 'Audit Logs';
-
     protected static ?int $navigationSort = 4;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.audit_logs');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.audit.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.audit.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -55,14 +71,15 @@ class AuditLogResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('id')->label('#')->sortable(),
-                TextColumn::make('created_at')->label('When')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label(__('admin.audit.timestamp'))->dateTime()->sortable(),
                 TextColumn::make('actor.name')
-                    ->label('Actor')
+                    ->label(__('admin.audit.actor'))
                     ->description(fn (AuditLog $record): ?string => $record->actor?->email
                         ?: ($record->actor_id ? "User #{$record->actor_id}" : null))
                     ->searchable(['actor.name', 'actor.email'])
                     ->placeholder('System'),
                 TextColumn::make('action')
+                    ->label(__('admin.audit.action'))
                     ->badge()
                     ->color(fn (string $state): string => match (true) {
                         str_contains($state, 'approved'), str_contains($state, 'activated'), str_contains($state, 'paid') => 'success',
@@ -72,23 +89,23 @@ class AuditLogResource extends Resource
                     })
                     ->searchable(),
                 TextColumn::make('subject_type')
-                    ->label('Target')
+                    ->label(__('admin.audit.target'))
                     ->formatStateUsing(fn (?string $state, AuditLog $record): string => $state
                         ? class_basename($state).' #'.$record->subject_id
                         : '—'),
                 TextColumn::make('after')
-                    ->label('Changes (Before → After)')
+                    ->label(__('admin.audit.before').' → '.__('admin.audit.after'))
                     ->getStateUsing(fn (AuditLog $record): string => static::formatDiffSummary($record))
                     ->wrap(),
-                TextColumn::make('ip_address')->label('IP')->placeholder('—'),
+                TextColumn::make('ip_address')->label(__('admin.audit.ip_address'))->placeholder('—'),
             ])
             ->recordActions([
                 Action::make('inspect')
-                    ->label('Details')
+                    ->label(__('admin.audit.view_diff'))
                     ->icon('heroicon-o-eye')
                     ->modalHeading(fn (AuditLog $record): string => "Audit Log #{$record->id} — {$record->action}")
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Close')
+                    ->modalCancelActionLabel(__('admin.common.cancel'))
                     ->modalContent(fn (AuditLog $record): HtmlString => static::renderDetailHtml($record)),
             ])
             ->filters([
@@ -167,14 +184,21 @@ class AuditLogResource extends Resource
         $ip = e((string) ($record->ip_address ?: '—'));
         $ua = e((string) ($record->user_agent ?: '—'));
 
+        $beforeLabel = e(__('admin.audit.before'));
+        $afterLabel = e(__('admin.audit.after'));
+        $actorHeading = e(__('admin.audit.actor'));
+        $ipHeading = e(__('admin.audit.ip_address'));
+
         return new HtmlString(
             '<div class="space-y-4 text-sm">'
-            .'<div><strong>Actor:</strong> '.$actorLabel.'</div>'
-            .'<div><strong>Summary:</strong> <code>'.$diff.'</code></div>'
-            .'<div><strong>IP / User Agent:</strong> '.$ip.' · <span class="text-xs opacity-75">'.$ua.'</span></div>'
+            .'<div class="rounded-xl border border-[#DCE4EC] bg-[#F6F8FA] p-3.5 dark:border-[#22303D] dark:bg-[#1A2633]">'
+            .'<div><strong>'.$actorHeading.':</strong> '.$actorLabel.'</div>'
+            .'<div class="mt-1"><strong>'.$beforeLabel.' → '.$afterLabel.':</strong> <code class="lv-mono text-xs">'.$diff.'</code></div>'
+            .'<div class="mt-1"><strong>'.$ipHeading.':</strong> <span class="lv-mono text-xs">'.$ip.'</span> · <span class="text-xs opacity-75">'.$ua.'</span></div>'
+            .'</div>'
             .'<div class="grid grid-cols-1 gap-3 md:grid-cols-2">'
-            .'<div><p class="font-semibold mb-1">Before</p><pre class="overflow-auto rounded-lg bg-gray-100 p-3 text-xs dark:bg-gray-800">'.$beforeJson.'</pre></div>'
-            .'<div><p class="font-semibold mb-1">After</p><pre class="overflow-auto rounded-lg bg-gray-100 p-3 text-xs dark:bg-gray-800">'.$afterJson.'</pre></div>'
+            .'<div class="rounded-xl border border-[#DCE4EC] bg-white p-3 dark:border-[#22303D] dark:bg-[#121B24]"><p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#526071] dark:text-[#93A6B8]">'.$beforeLabel.'</p><pre class="lv-mono overflow-auto rounded-lg bg-[#EDF2F6] p-3 text-xs text-[#111827] dark:bg-[#0B1117] dark:text-[#ECF2F8]">'.$beforeJson.'</pre></div>'
+            .'<div class="rounded-xl border border-[#DCE4EC] bg-white p-3 dark:border-[#22303D] dark:bg-[#121B24]"><p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#0F5C73] dark:text-[#56C2DE]">'.$afterLabel.'</p><pre class="lv-mono overflow-auto rounded-lg bg-[#EDF2F6] p-3 text-xs text-[#111827] dark:bg-[#0B1117] dark:text-[#ECF2F8]">'.$afterJson.'</pre></div>'
             .'</div></div>'
         );
     }

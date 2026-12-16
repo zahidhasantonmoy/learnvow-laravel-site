@@ -106,7 +106,7 @@ return [
     // LV-082: Roles & Permissions
     'roles' => [
         'title' => 'Roles & Permissions',
-        'singular' => 'Role',
+        'singular' => 'role',
         'plural' => 'Roles & Permissions',
         'role_name' => 'Role Name',
         'core_lock' => 'Core Launch Role',

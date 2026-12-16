@@ -1,119 +1,223 @@
+@php
+    use App\Support\BnNumeral;
+
+    $isPlaceholderMerchant = str_contains($bkash_number, '01700-000000') || str_contains($nagad_number, '01700-000000');
+    $premiumPreview = BnNumeral::formatMoney(max(0, (int) $premium_monthly_poisha));
+    $minPayoutPreview = BnNumeral::formatMoney(max(0, (int) $min_payout_poisha));
+    $feePctPreview = BnNumeral::convert(number_format(max(0, (int) $manual_fee_bps) / 100, 2));
+@endphp
 <x-filament-panels::page>
-    <div class="space-y-6">
-        @if (str_contains($bkash_number, '01700-000000') || str_contains($nagad_number, '01700-000000'))
-            <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-                <strong>Pre-launch checklist:</strong> bKash/Nagad Send Money numbers are still set to placeholder test values (<code>01700-000000</code>). Replace them with your real merchant numbers below before accepting live customer payments.
+    <div class="mx-auto max-w-[960px] space-y-6">
+        <div class="rounded-[14px] border border-[#DCE4EC] bg-white p-5 dark:border-[#22303D] dark:bg-[#121B24]">
+            <p class="text-sm text-[#526071] dark:text-[#93A6B8]">
+                {{ __('admin.settings.subtitle') }}
+            </p>
+            <p class="mt-1 text-xs text-[#526071] dark:text-[#93A6B8]">
+                {{ __('admin.common.poisha_note') }} {{ __('admin.common.audit_notice') }}
+            </p>
+        </div>
+
+        @if ($isPlaceholderMerchant)
+            <div class="rounded-[14px] border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200">
+                <strong>{{ __('admin.settings.prelaunch_title') }}</strong>
+                {{ __('admin.settings.prelaunch_body') }}
             </div>
         @endif
 
-        <form wire:submit="save" class="space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            <div>
-                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Pricing, Author Share & Payment Settings (Super Admin Only)</h2>
-                <p class="mt-1 text-sm text-gray-500">All money amounts are stored in integer poisha (100 poisha = ৳1). Every save writes a before/after entry to audit_logs.</p>
-            </div>
+        <form wire:submit="save" class="space-y-6">
+            {{-- Card 1: Manual Payment Accounts --}}
+            <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+                <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ __('admin.settings.section_accounts') }}
+                </h2>
+                <p class="mt-1 text-sm text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.settings.section_accounts_desc') }}
+                </p>
 
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                    <label for="premium_monthly_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">LearnVow Premium Monthly Price (Poisha)</label>
-                    <input id="premium_monthly_poisha" type="number" min="100" wire:model="premium_monthly_poisha" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 9900 poisha (৳99.00/month)</p>
-                </div>
-
-                <div>
-                    <label for="default_author_share_pct" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Default Author Revenue Share (%)</label>
-                    <input id="default_author_share_pct" type="number" min="1" max="100" wire:model="default_author_share_pct" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 80% of net revenue</p>
-                </div>
-
-                <div>
-                    <label for="manual_fee_bps" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Manual Payment Fee (Basis Points)</label>
-                    <input id="manual_fee_bps" type="number" min="0" max="5000" wire:model="manual_fee_bps" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">100 bps = 1.00%</p>
-                </div>
-
-                <div>
-                    <label for="min_payout_poisha" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Minimum Author Payout (Poisha)</label>
-                    <input id="min_payout_poisha" type="number" min="1000" wire:model="min_payout_poisha" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 50000 poisha (৳500.00)</p>
-                </div>
-
-                <div>
-                    <label for="trial_days" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Premium Free Trial Days</label>
-                    <input id="trial_days" type="number" min="0" max="90" wire:model="trial_days" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                </div>
-
-                <div>
-                    <label for="grace_days" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Subscription Grace Period Days</label>
-                    <input id="grace_days" type="number" min="0" max="30" wire:model="grace_days" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                </div>
-
-                <div>
-                    <label for="refund_window_days" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Refund Policy Window (Days)</label>
-                    <input id="refund_window_days" type="number" min="0" max="90" wire:model="refund_window_days" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Default: 7 days (Admins enforce window; Super Admin may override with audit log)</p>
-                </div>
-
-                <div>
-                    <label for="bkash_number" class="block text-sm font-medium text-gray-700 dark:text-gray-200">bKash Send Money Number</label>
-                    <input id="bkash_number" type="text" wire:model="bkash_number" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                </div>
-
-                <div>
-                    <label for="nagad_number" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Nagad Send Money Number</label>
-                    <input id="nagad_number" type="text" wire:model="nagad_number" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                </div>
-
-                <div>
-                    <label for="max_sample_percent" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Max Author Free Sample % (5–100)</label>
-                    <input id="max_sample_percent" type="number" min="5" max="100" wire:model="max_sample_percent" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800" required>
-                    <p class="mt-1 text-xs text-gray-500">Maximum % of a paid book authors may offer as a free sample.</p>
-                </div>
-            </div>
-
-            <div class="border-t border-gray-200 pt-5 dark:border-gray-800">
-                <h3 class="text-sm font-semibold text-gray-900 dark:text-white">International Payments, Currency & Country Availability</h3>
-                <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div>
-                        <label for="default_currency" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Default Currency</label>
-                        <select id="default_currency" wire:model="default_currency" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800">
+                        <label for="bkash_number" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.bkash_number') }}
+                        </label>
+                        <input id="bkash_number" type="text" wire:model="bkash_number" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                    </div>
+
+                    <div>
+                        <label for="nagad_number" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.nagad_number') }}
+                        </label>
+                        <input id="nagad_number" type="text" wire:model="nagad_number" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Card 2: Pricing, Fees & Policy Windows --}}
+            <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+                <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ __('admin.settings.section_pricing') }}
+                </h2>
+                <p class="mt-1 text-sm text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.settings.section_pricing_desc') }}
+                </p>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                        <label for="premium_monthly_poisha" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.premium_monthly_poisha') }}
+                        </label>
+                        <input id="premium_monthly_poisha" type="number" min="100" wire:model.live="premium_monthly_poisha" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                        <p class="mt-1.5 text-xs text-[#526071] dark:text-[#93A6B8]">
+                            {{ __('admin.settings.premium_monthly_help') }} ·
+                            <span class="font-semibold text-[#0F5C73] dark:text-[#56C2DE]">{{ __('admin.settings.live_preview') }} {{ $premiumPreview }}</span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="manual_fee_bps" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.manual_fee_bps') }}
+                        </label>
+                        <input id="manual_fee_bps" type="number" min="0" max="5000" wire:model.live="manual_fee_bps" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                        <p class="mt-1.5 text-xs text-[#526071] dark:text-[#93A6B8]">
+                            {{ __('admin.settings.manual_fee_help') }} ·
+                            <span class="font-semibold text-[#0F5C73] dark:text-[#56C2DE]">{{ __('admin.settings.live_preview') }} {{ $feePctPreview }}%</span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="trial_days" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.trial_days') }}
+                        </label>
+                        <input id="trial_days" type="number" min="0" max="90" wire:model="trial_days" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                    </div>
+
+                    <div>
+                        <label for="grace_days" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.grace_days') }}
+                        </label>
+                        <input id="grace_days" type="number" min="0" max="30" wire:model="grace_days" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="refund_window_days" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.refund_window_days') }}
+                        </label>
+                        <input id="refund_window_days" type="number" min="0" max="90" wire:model="refund_window_days" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                        <p class="mt-1.5 text-xs text-[#526071] dark:text-[#93A6B8]">
+                            {{ __('admin.settings.refund_window_help') }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Card 3: Author Economics & Sample Limits --}}
+            <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+                <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ __('admin.settings.section_economics') }}
+                </h2>
+                <p class="mt-1 text-sm text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.settings.section_economics_desc') }}
+                </p>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                        <label for="default_author_share_pct" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.default_author_share_pct') }}
+                        </label>
+                        <input id="default_author_share_pct" type="number" min="1" max="100" wire:model="default_author_share_pct" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                        <p class="mt-1.5 text-xs text-[#526071] dark:text-[#93A6B8]">
+                            {{ __('admin.settings.default_author_share_help') }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="min_payout_poisha" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.min_payout_poisha') }}
+                        </label>
+                        <input id="min_payout_poisha" type="number" min="1000" wire:model.live="min_payout_poisha" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                        <p class="mt-1.5 text-xs text-[#526071] dark:text-[#93A6B8]">
+                            {{ __('admin.settings.min_payout_help') }} ·
+                            <span class="font-semibold text-[#0F5C73] dark:text-[#56C2DE]">{{ __('admin.settings.live_preview') }} {{ $minPayoutPreview }}</span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="max_sample_percent" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.max_sample_percent') }}
+                        </label>
+                        <input id="max_sample_percent" type="number" min="5" max="100" wire:model="max_sample_percent" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
+                        <p class="mt-1.5 text-xs text-[#526071] dark:text-[#93A6B8]">
+                            {{ __('admin.settings.max_sample_help') }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Card 4: International Payments & Currency --}}
+            <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+                <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ __('admin.settings.section_international') }}
+                </h2>
+                <p class="mt-1 text-sm text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.settings.section_international_desc') }}
+                </p>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                        <label for="default_currency" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.default_currency') }}
+                        </label>
+                        <select id="default_currency" wire:model="default_currency" class="mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]">
                             <option value="BDT">BDT (৳)</option>
                             <option value="USD">USD ($)</option>
                             <option value="GBP">GBP (£)</option>
                             <option value="EUR">EUR (€)</option>
                         </select>
                     </div>
+
                     <div>
-                        <label for="supported_countries" class="block text-sm font-medium text-gray-700 dark:text-gray-200">Country Availability (ISO codes)</label>
-                        <input id="supported_countries" type="text" wire:model="supported_countries" placeholder="BD,GB,US,CA" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase dark:border-gray-700 dark:bg-gray-800" required>
+                        <label for="supported_countries" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            {{ __('admin.settings.enabled_countries') }}
+                        </label>
+                        <input id="supported_countries" type="text" wire:model="supported_countries" placeholder="BD,GB,US,CA" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm uppercase text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
                     </div>
+
                     <div class="flex items-end pb-2">
-                        <label class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200 cursor-pointer">
-                            <input type="checkbox" wire:model="international_payments_enabled" class="rounded border-gray-300">
-                            <span>Enable International Payments (Phase 2)</span>
+                        <label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                            <input type="checkbox" wire:model="international_payments_enabled" class="h-4 w-4 rounded border-[#DCE4EC] text-[#0F5C73] focus:ring-[#0F5C73]">
+                            <span>{{ __('admin.settings.international_driver') }}</span>
                         </label>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="flex items-center justify-end">
-                <x-filament::button type="submit" color="primary">
-                    Save Platform Settings
+            {{-- Sticky Save Bar --}}
+            <div class="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#DCE4EC] bg-white/95 px-5 py-3.5 shadow-sm backdrop-blur dark:border-[#22303D] dark:bg-[#121B24]/95">
+                <span class="text-xs text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.common.audit_notice') }}
+                </span>
+                <x-filament::button type="submit" color="primary" class="min-h-[44px]">
+                    {{ __('admin.settings.save_btn') }}
                 </x-filament::button>
             </div>
         </form>
 
-        <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Finance Exports (Excel / .xlsx — Super Admin Only)</h2>
-            <p class="mt-1 text-sm text-gray-500">Download full accounting ledgers in Excel format. Every export is logged in audit_logs.</p>
+        {{-- Finance Exports Card --}}
+        <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+            <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                {{ __('admin.analytics.export_orders') }} &amp; {{ __('admin.analytics.export_payouts') }}
+            </h2>
+            <p class="mt-1 text-sm text-[#526071] dark:text-[#93A6B8]">
+                {{ __('admin.common.audit_notice') }}
+            </p>
 
             <div class="mt-4 flex flex-wrap gap-3">
-                <a href="{{ route('admin.exports.orders') }}" class="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">
-                    Export Orders Ledger (.xlsx)
+                <a href="{{ route('admin.exports.orders') }}" class="inline-flex min-h-[44px] items-center rounded-full bg-[#0F5C73] px-5 py-2 text-sm font-medium text-white transition hover:bg-[#0B4759] dark:bg-[#56C2DE] dark:text-[#06242E]">
+                    {{ __('admin.analytics.export_orders') }}
                 </a>
-                <a href="{{ route('admin.exports.payouts') }}" class="inline-flex items-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700">
-                    Export Author Payouts (.xlsx)
+                <a href="{{ route('admin.exports.payouts') }}" class="inline-flex min-h-[44px] items-center rounded-full border border-[#5B6AD0] bg-[#EEF0FC] px-5 py-2 text-sm font-medium text-[#2A347A] transition hover:bg-[#5B6AD0] hover:text-white dark:border-[#9AA6F8] dark:bg-[#222959] dark:text-[#9AA6F8]">
+                    {{ __('admin.analytics.export_payouts') }}
                 </a>
             </div>
-        </div>
+        </section>
     </div>
 </x-filament-panels::page>

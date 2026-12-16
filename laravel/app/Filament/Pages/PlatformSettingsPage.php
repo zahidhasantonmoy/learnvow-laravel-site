@@ -15,15 +15,24 @@ class PlatformSettingsPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Access Control';
-
-    protected static ?string $navigationLabel = 'Platform Settings & Exports';
-
-    protected static ?string $title = 'Platform Settings, Pricing & Finance Exports';
-
     protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.platform-settings';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.platform_settings');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.settings.title');
+    }
 
     public int $premium_monthly_poisha = 9900;
 
@@ -105,7 +114,8 @@ class PlatformSettingsPage extends Page
         );
 
         Notification::make()
-            ->title('Platform settings saved and recorded in audit logs.')
+            ->title(__('admin.settings.saved_toast'))
+            ->body(__('admin.settings.saved_body'))
             ->success()
             ->send();
     }

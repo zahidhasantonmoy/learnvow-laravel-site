@@ -7,6 +7,7 @@ use App\Filament\Resources\RoleResource\Pages\EditRole;
 use App\Filament\Resources\RoleResource\Pages\ListRoles;
 use App\Models\User;
 use App\Services\AdminOperationsService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -26,9 +27,27 @@ class RoleResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Access Control';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.roles');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.roles.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.roles.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -55,10 +74,30 @@ class RoleResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->badge()->sortable()->searchable(),
-                TextColumn::make('guard_name')->label('Guard'),
-                TextColumn::make('permissions_count')->counts('permissions')->label('Permissions'),
-                TextColumn::make('users_count')->counts('users')->label('Users'),
+                TextColumn::make('name')
+                    ->label(__('admin.roles.role_name'))
+                    ->badge()
+                    ->color(fn (string $state): string => $state === 'super-admin' ? 'info' : 'primary')
+                    ->sortable()
+                    ->searchable(),
+                TextColumn::make('core_lock')
+                    ->label(__('admin.common.status'))
+                    ->badge()
+                    ->getStateUsing(fn (Role $record): string => in_array($record->name, config('learnvow.roles', []), true)
+                        ? __('admin.roles.core_lock')
+                        : __('admin.roles.custom_role'))
+                    ->color(fn (Role $record): string => in_array($record->name, config('learnvow.roles', []), true) ? 'info' : 'gray')
+                    ->tooltip(fn (Role $record): ?string => in_array($record->name, config('learnvow.roles', []), true)
+                        ? __('admin.roles.core_lock_tooltip')
+                        : null),
+                TextColumn::make('permissions_count')
+                    ->counts('permissions')
+                    ->label(__('admin.roles.permissions_count'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state)),
+                TextColumn::make('users_count')
+                    ->counts('users')
+                    ->label(__('admin.roles.users_count'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state)),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -27,9 +27,27 @@ class UserResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-users';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Access Control';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.users');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.users.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.users.plural');
+    }
 
     public static function canAccess(): bool
     {
@@ -109,14 +127,15 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('phone')->searchable(),
-                TextColumn::make('email')->searchable(),
+                TextColumn::make('name')->label(__('admin.users.name'))->searchable()->sortable(),
+                TextColumn::make('phone')->label(__('admin.users.phone'))->searchable(),
+                TextColumn::make('email')->label(__('admin.users.email'))->searchable(),
                 TextColumn::make('roles.name')
-                    ->label('Roles')
+                    ->label(__('admin.users.roles'))
                     ->badge(),
-                TextColumn::make('plan')->badge(),
+                TextColumn::make('plan')->label(__('admin.users.plan'))->badge(),
                 TextColumn::make('status')
+                    ->label(__('admin.users.status'))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'active', 'trial' => 'success',
@@ -126,7 +145,7 @@ class UserResource extends Resource
                     }),
                 TextColumn::make('active_devices_count')
                     ->counts('activeDevices')
-                    ->label('Devices'),
+                    ->label(__('admin.nav.devices')),
             ])
             ->filters([
                 SelectFilter::make('status')
