@@ -69,7 +69,7 @@ Business logic lives in Services (`BookService`, `BillingService`, `EntitlementS
 
 ## UI
 
-Replicate the prototype in the built-in browser. Design tokens: warm cream paper `#FDF8EE`/`#FAF5EA`, deep green `#1B5E3B`/`#0D3A26`, navy `#14304A`, amber `#D97706`/`#E9A13B` CTA only; Hind Siliguri / Noto Sans Bengali UI, Noto Serif Bengali / Literata reading. Mobile-first (cheap Android, slow data): 48dp tap targets, text labels beside icons, one primary action per screen, progress in human language ("তুমি ১৮০ পৃষ্ঠার ১২ নম্বর পৃষ্ঠায় আছো"). Verify at 375px and 1280px.
+Follow **Direction 2 — Quiet Daylight** (`stitch-docs/design/web/DESIGN.md`) for web UI: cool ice-mist canvas `#F6F8FA`, crisp white surface `#FFFFFF`, mist `#EDF2F6`, border `#DCE4EC`, deep ocean slate-teal primary `#0F5C73` (hover `#0B4759`, soft `#E6F3F7`), periwinkle secondary `#5B6AD0` (Premium/Super Admin badges), charcoal ink `#111827` / muted `#526071`, plus dark mode (`#0B1117` / `#121B24` / `#56C2DE`) and opt-in reader sepia `#F2EAD7`; Inter / Noto Sans Bengali UI, Noto Serif Bengali / Literata reading, JetBrains Mono for poisha/diffs/logs. Mobile-first (cheap Android, slow data): 48dp tap targets, text labels beside icons, one primary action per screen, formal Bengali pronoun `আপনি`. Verify at 375px and 1280px.
 
 ## GIT WORKFLOW — mandatory after EVERY phase
 
