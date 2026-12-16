@@ -23,11 +23,27 @@ class PrintOrderResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-printer';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Operations';
-
-    protected static ?string $navigationLabel = 'Print Orders Queue';
-
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.print_orders');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.print_order_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.print_order_plural');
+    }
 
     public static function canAccess(): bool
     {

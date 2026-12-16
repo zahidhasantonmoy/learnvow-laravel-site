@@ -21,11 +21,27 @@ class TransactionResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-arrows-right-left';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Finance';
-
-    protected static ?string $navigationLabel = 'Balance Transactions';
-
     protected static ?int $navigationSort = 5;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.finance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.transactions');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.transaction_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.transaction_plural');
+    }
 
     public static function canAccess(): bool
     {

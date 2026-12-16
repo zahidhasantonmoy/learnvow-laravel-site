@@ -25,9 +25,27 @@ class CategoryResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-squares-2x2';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Content & CMS';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.content_cms');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.categories');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.category_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.category_plural');
+    }
 
     public static function canAccess(): bool
     {

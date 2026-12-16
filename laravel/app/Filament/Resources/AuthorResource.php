@@ -28,11 +28,27 @@ class AuthorResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-pencil-square';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Operations';
-
-    protected static ?string $navigationLabel = 'Author Applications';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.authors');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.author_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.author_plural');
+    }
 
     public static function canAccess(): bool
     {

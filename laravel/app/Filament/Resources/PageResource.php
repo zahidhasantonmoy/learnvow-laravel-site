@@ -26,9 +26,27 @@ class PageResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Content & CMS';
-
     protected static ?int $navigationSort = 3;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.content_cms');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.pages');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.page_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.page_plural');
+    }
 
     public static function canAccess(): bool
     {

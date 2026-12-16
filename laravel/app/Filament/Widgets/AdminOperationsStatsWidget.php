@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Report;
 use App\Models\User;
+use App\Support\BnNumeral;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -17,9 +18,15 @@ class AdminOperationsStatsWidget extends StatsOverviewWidget
 
     protected static ?int $sort = 1;
 
-    protected ?string $heading = 'Operations Overview';
+    public function getHeading(): ?string
+    {
+        return __('admin.ops.heading');
+    }
 
-    protected ?string $description = 'Live counts for catalogue books, users, orders, manual payments, and pending review queues.';
+    public function getDescription(): ?string
+    {
+        return __('admin.ops.description');
+    }
 
     public static function canView(): bool
     {
@@ -61,38 +68,36 @@ class AdminOperationsStatsWidget extends StatsOverviewWidget
         $totalPendingQueue = $inReviewBooks + $pendingAuthors + $submittedPayments + $openReports;
 
         return [
-            Stat::make('Books', number_format($totalBooks))
-                ->description(sprintf(
-                    '%s published · %s in review · %s draft',
-                    number_format($publishedBooks),
-                    number_format($inReviewBooks),
-                    number_format($draftBooks),
-                ))
+            Stat::make(__('admin.ops.books'), BnNumeral::convert(number_format($totalBooks)))
+                ->description(__('admin.ops.books_desc', [
+                    'published' => BnNumeral::convert(number_format($publishedBooks)),
+                    'in_review' => BnNumeral::convert(number_format($inReviewBooks)),
+                    'draft' => BnNumeral::convert(number_format($draftBooks)),
+                ]))
                 ->color($inReviewBooks > 0 ? 'warning' : 'success'),
-            Stat::make('Users', number_format($totalUsers))
-                ->description(sprintf(
-                    '%s active · %s pending authors',
-                    number_format($activeUsers),
-                    number_format($pendingAuthors),
-                ))
+            Stat::make(__('admin.ops.users'), BnNumeral::convert(number_format($totalUsers)))
+                ->description(__('admin.ops.users_desc', [
+                    'active' => BnNumeral::convert(number_format($activeUsers)),
+                    'pending_authors' => BnNumeral::convert(number_format($pendingAuthors)),
+                ]))
                 ->color('primary'),
-            Stat::make('Orders', number_format($paidOrders).' paid')
-                ->description(sprintf(
-                    '%s pending · %s refunded',
-                    number_format($pendingOrders),
-                    number_format($refundedOrders),
-                ))
+            Stat::make(__('admin.ops.orders'), __('admin.ops.orders_paid', ['count' => BnNumeral::convert(number_format($paidOrders))]))
+                ->description(__('admin.ops.orders_desc', [
+                    'pending' => BnNumeral::convert(number_format($pendingOrders)),
+                    'refunded' => BnNumeral::convert(number_format($refundedOrders)),
+                ]))
                 ->color('info'),
-            Stat::make('Manual Payments Queue', number_format($submittedPayments))
-                ->description(sprintf('%s verified manual payments', number_format($verifiedPayments)))
+            Stat::make(__('admin.ops.manual_payments'), BnNumeral::convert(number_format($submittedPayments)))
+                ->description(__('admin.ops.manual_payments_desc', [
+                    'verified' => BnNumeral::convert(number_format($verifiedPayments)),
+                ]))
                 ->color($submittedPayments > 0 ? 'warning' : 'success'),
-            Stat::make('Pending Review Queue', number_format($totalPendingQueue))
-                ->description(sprintf(
-                    '%s books · %s authors · %s reports',
-                    number_format($inReviewBooks),
-                    number_format($pendingAuthors),
-                    number_format($openReports),
-                ))
+            Stat::make(__('admin.ops.pending_queue'), BnNumeral::convert(number_format($totalPendingQueue)))
+                ->description(__('admin.ops.pending_queue_desc', [
+                    'books' => BnNumeral::convert(number_format($inReviewBooks)),
+                    'authors' => BnNumeral::convert(number_format($pendingAuthors)),
+                    'reports' => BnNumeral::convert(number_format($openReports)),
+                ]))
                 ->color($totalPendingQueue > 0 ? 'warning' : 'success'),
         ];
     }

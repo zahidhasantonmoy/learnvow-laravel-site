@@ -30,11 +30,27 @@ class CouponResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-ticket';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Operations';
-
-    protected static ?string $navigationLabel = 'Coupons';
-
     protected static ?int $navigationSort = 6;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.coupons');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.coupon_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.coupon_plural');
+    }
 
     public static function canAccess(): bool
     {

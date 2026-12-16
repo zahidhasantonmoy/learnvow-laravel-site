@@ -25,15 +25,27 @@ class ReaderDirectoryResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-identification';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Operations';
-
-    protected static ?string $navigationLabel = 'User Directory (View Only)';
-
-    protected static ?string $modelLabel = 'User';
-
-    protected static ?string $pluralModelLabel = 'User Directory';
-
     protected static ?int $navigationSort = 7;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.operations');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.readers');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.reader_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.reader_plural');
+    }
 
     public static function canAccess(): bool
     {

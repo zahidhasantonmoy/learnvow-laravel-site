@@ -23,11 +23,27 @@ class PaymentResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-banknotes';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Finance';
-
-    protected static ?string $navigationLabel = 'Manual Payment Queue';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.finance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.payments');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.payment_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.payment_plural');
+    }
 
     public static function canAccess(): bool
     {

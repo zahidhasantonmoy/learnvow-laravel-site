@@ -21,11 +21,27 @@ class OrderResource extends Resource
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-shopping-bag';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Finance';
-
-    protected static ?string $navigationLabel = 'Orders & Refunds';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.finance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.orders');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('admin.resources.order_singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('admin.resources.order_plural');
+    }
 
     public static function canAccess(): bool
     {
