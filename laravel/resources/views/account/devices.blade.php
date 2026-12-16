@@ -24,7 +24,9 @@
         @else
             <ul class="space-y-3">
                 @foreach ($devices as $device)
-                    @php($isCurrentDevice = ! empty($currentDeviceId) && $device->device_id === $currentDeviceId)
+                    @php
+                        $isCurrentDevice = ! empty($currentDeviceId) && $device->device_id === $currentDeviceId;
+                    @endphp
                     <li class="rounded-2xl bg-surface border {{ $isCurrentDevice ? 'border-brand ring-1 ring-brand/30' : 'border-border-warm' }} p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">

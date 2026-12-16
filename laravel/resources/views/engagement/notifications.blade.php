@@ -27,7 +27,9 @@
         @else
             <ul class="space-y-3">
                 @foreach ($notifications as $notification)
-                    @php($payload = (array) $notification->data)
+                    @php
+                        $payload = (array) $notification->data;
+                    @endphp
                     <li class="rounded-2xl border p-5 flex flex-wrap items-start justify-between gap-3 {{ $notification->read_at === null ? 'bg-brand-soft/40 border-brand/30' : 'bg-surface border-border-warm' }}">
                         <div class="space-y-1 max-w-xl">
                             <p class="font-semibold text-sm text-brand-deep">{{ $payload['title'] ?? 'LearnVow Update' }}</p>

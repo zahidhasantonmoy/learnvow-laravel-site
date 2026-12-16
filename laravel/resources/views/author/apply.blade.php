@@ -5,14 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ __('auth.ui.become_author_title') }} — {{ __('learnvow.brand') }}</title>
+    <meta name="theme-color" content="#0F5C73">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        /* Direction 2 — Quiet Daylight runtime tokens (ensures standalone pages match even if prebuilt bundle is cached) */
+        :root {
+            --color-brand: #0F5C73;
+            --color-brand-deep: #0B4759;
+            --color-brand-soft: #E6F3F7;
+            --color-amber: #5B6AD0;
+            --color-amber-soft: #EEF0FB;
+            --color-paper: #F6F8FA;
+            --color-paper-alt: #EDF2F6;
+            --color-surface: #FFFFFF;
+            --color-navy: #111827;
+            --color-navy-muted: #526071;
+            --color-border-warm: #DCE4EC;
+        }
+        html, body, .bg-paper {
+            background-color: #F6F8FA !important;
+            color: #111827;
+        }
+        .bg-paper-alt { background-color: #EDF2F6 !important; }
+        .bg-surface { background-color: #FFFFFF !important; }
+        .border-border-warm { border-color: #DCE4EC !important; }
+        .text-brand { color: #0F5C73 !important; }
+        .text-brand-deep { color: #0B4759 !important; }
+        .bg-brand { background-color: #0F5C73 !important; }
+        .bg-brand-deep { background-color: #0B4759 !important; }
+        .bg-brand-soft { background-color: #E6F3F7 !important; }
+    </style>
 </head>
 <body class="bg-paper text-navy min-h-screen flex flex-col justify-between">
-    <header class="border-b border-border-warm bg-paper-alt">
+    <header class="border-b border-border-warm bg-surface/95 backdrop-blur">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2 font-bold text-lg text-brand-deep">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                    <path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H15l5 5v13.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 20.5v-17Z" fill="#E6F3F7" stroke="#0F5C73" stroke-width="1.75" stroke-linejoin="round"/>
+                    <path d="M15 2v4a1 1 0 0 0 1 1h4" stroke="#0F5C73" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M9 12.5l2.2 2.2L15.5 10" stroke="#0F5C73" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
                 <span>{{ __('learnvow.brand') }}</span>
-                <span class="text-xs font-medium text-brand bg-brand-soft px-2 py-0.5 rounded-full">{{ __('learnvow.tagline_bn') }}</span>
+                <span class="hidden sm:inline-flex text-xs font-medium text-brand bg-brand-soft px-2 py-0.5 rounded-full">{{ __('learnvow.tagline_bn') }}</span>
             </a>
 
             <div class="flex items-center gap-2">
@@ -20,15 +54,15 @@
                     @csrf
                     <input type="hidden" name="locale" value="{{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}">
                     <input type="hidden" name="redirect" value="/become-author">
-                    <button type="submit" class="min-h-12 px-4 rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy">
+                    <button type="submit" class="min-h-12 px-4 rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy hover:bg-paper-alt transition-colors">
                         {{ app()->getLocale() === 'bn' ? __('learnvow.nav.language_en') : __('learnvow.nav.language_bn') }}
                     </button>
                 </form>
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="min-h-12 px-4 rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy">
-                        Log out
+                    <button type="submit" class="min-h-12 px-4 rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy hover:bg-paper-alt transition-colors">
+                        {{ app()->getLocale() === 'bn' ? 'লগ আউট' : 'Log out' }}
                     </button>
                 </form>
             </div>

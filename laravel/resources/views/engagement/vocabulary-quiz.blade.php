@@ -17,7 +17,9 @@
                 {{ __('engagement.vocabulary.empty') }}
             </div>
         @else
-            @php($card = $cards->first())
+            @php
+                $card = $cards->first();
+            @endphp
             <section x-data="{ revealed: false }" class="rounded-3xl bg-surface border border-border-warm p-8 text-center space-y-6 shadow-sm">
                 <p class="text-xs font-bold uppercase tracking-wider text-brand">Mastery {{ $card->mastery_level }} / 5</p>
                 <h2 class="font-serif text-4xl font-bold text-brand-deep">{{ $card->word }}</h2>

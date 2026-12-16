@@ -13,7 +13,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta name="theme-color" content="#1B5E3B">
+    <meta name="theme-color" content="#0F5C73">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $book->title }} — {{ __('reader.notebook_title') }} | {{ __('learnvow.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

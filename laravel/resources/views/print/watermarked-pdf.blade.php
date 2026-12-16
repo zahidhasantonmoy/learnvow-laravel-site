@@ -28,8 +28,8 @@
             content: "Page " counter(page);
         }
         .license-box {
-            border: 1.5pt solid #1B5E3B;
-            background: #FDF8EE;
+            border: 1.5pt solid #0F5C73;
+            background: #F6F8FA;
             padding: 16pt;
             margin-bottom: 18pt;
             page-break-after: always;

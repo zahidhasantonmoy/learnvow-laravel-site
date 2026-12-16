@@ -4,22 +4,22 @@
     <meta charset="utf-8">
     <title>Invoice {{ $order->order_number }} — LearnVow</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; color: #14304A; font-size: 12px; line-height: 1.5; margin: 24px; }
-        .header { border-bottom: 2px solid #1B5E3B; padding-bottom: 12px; margin-bottom: 18px; }
-        .brand { font-size: 20px; font-weight: bold; color: #0D3A26; margin: 0; }
-        .meta { margin-top: 4px; color: #475569; font-size: 11px; }
+        body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 12px; line-height: 1.5; margin: 24px; }
+        .header { border-bottom: 2px solid #0F5C73; padding-bottom: 12px; margin-bottom: 18px; }
+        .brand { font-size: 20px; font-weight: bold; color: #0B4759; margin: 0; }
+        .meta { margin-top: 4px; color: #526071; font-size: 11px; }
         .grid { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
         .grid td { vertical-align: top; width: 50%; padding: 4px 0; }
         table.items { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        table.items th { background: #FAF5EA; border-bottom: 1px solid #D6CCB5; text-align: left; padding: 8px; font-size: 11px; color: #0D3A26; }
-        table.items td { border-bottom: 1px solid #E5DEC9; padding: 8px; }
+        table.items th { background: #F6F8FA; border-bottom: 1px solid #DCE4EC; text-align: left; padding: 8px; font-size: 11px; color: #0B4759; }
+        table.items td { border-bottom: 1px solid #DCE4EC; padding: 8px; }
         .right { text-align: right; }
         .totals { width: 260px; margin-left: auto; margin-top: 14px; border-collapse: collapse; }
         .totals td { padding: 4px 8px; }
-        .totals tr.grand td { font-weight: bold; font-size: 14px; border-top: 2px solid #1B5E3B; color: #0D3A26; }
-        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; background: #ECFDF5; color: #0D3A26; }
+        .totals tr.grand td { font-weight: bold; font-size: 14px; border-top: 2px solid #0F5C73; color: #0B4759; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; background: #E6F3F7; color: #0B4759; }
         .badge.refunded { background: #FEF2F2; color: #991B1B; }
-        .footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #E5DEC9; font-size: 10px; color: #64748B; }
+        .footer { margin-top: 28px; padding-top: 10px; border-top: 1px solid #DCE4EC; font-size: 10px; color: #526071; }
     </style>
 </head>
 <body>

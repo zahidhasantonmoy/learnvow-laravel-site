@@ -294,6 +294,14 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::delete('/account/devices/{device}', [AccountDeviceController::class, 'destroy'])
         ->name('account.devices.destroy');
 
+    // Abuse & Copyright Takedown Report Form (LV-101 — 48h SLA)
+    Route::get('/reports/create', [\App\Http\Controllers\ReportWebController::class, 'create'])
+        ->name('reports.create');
+
+    Route::post('/reports', [\App\Http\Controllers\ReportWebController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('reports.store');
+
     // Local Bangladesh Print-on-Demand (bd_pod) & Licensed Watermarked Print-Ready PDF (print_pdf)
     Route::get('/books/{slug}/print', [PrintWebController::class, 'show'])
         ->name('print.show');
