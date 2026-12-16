@@ -190,15 +190,15 @@ class AuditLogResource extends Resource
         $ipHeading = e(__('admin.audit.ip_address'));
 
         return new HtmlString(
-            '<div class="space-y-4 text-sm">'
-            .'<div class="rounded-xl border border-[#DCE4EC] bg-[#F6F8FA] p-3.5 dark:border-[#22303D] dark:bg-[#1A2633]">'
+            '<div class="lv-page" style="gap:0.875rem;font-size:0.875rem;">'
+            .'<div class="lv-card lv-card--compact" style="background:var(--lv-canvas);">'
             .'<div><strong>'.$actorHeading.':</strong> '.$actorLabel.'</div>'
-            .'<div class="mt-1"><strong>'.$beforeLabel.' → '.$afterLabel.':</strong> <code class="lv-mono text-xs">'.$diff.'</code></div>'
-            .'<div class="mt-1"><strong>'.$ipHeading.':</strong> <span class="lv-mono text-xs">'.$ip.'</span> · <span class="text-xs opacity-75">'.$ua.'</span></div>'
+            .'<div style="margin-top:0.25rem;"><strong>'.$beforeLabel.' → '.$afterLabel.':</strong> <code class="lv-mono" style="font-size:0.75rem;">'.$diff.'</code></div>'
+            .'<div style="margin-top:0.25rem;"><strong>'.$ipHeading.':</strong> <span class="lv-mono" style="font-size:0.75rem;">'.$ip.'</span> · <span class="lv-xs" style="margin:0;">'.$ua.'</span></div>'
             .'</div>'
-            .'<div class="grid grid-cols-1 gap-3 md:grid-cols-2">'
-            .'<div class="rounded-xl border border-[#DCE4EC] bg-white p-3 dark:border-[#22303D] dark:bg-[#121B24]"><p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#526071] dark:text-[#93A6B8]">'.$beforeLabel.'</p><pre class="lv-mono overflow-auto rounded-lg bg-[#EDF2F6] p-3 text-xs text-[#111827] dark:bg-[#0B1117] dark:text-[#ECF2F8]">'.$beforeJson.'</pre></div>'
-            .'<div class="rounded-xl border border-[#DCE4EC] bg-white p-3 dark:border-[#22303D] dark:bg-[#121B24]"><p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#0F5C73] dark:text-[#56C2DE]">'.$afterLabel.'</p><pre class="lv-mono overflow-auto rounded-lg bg-[#EDF2F6] p-3 text-xs text-[#111827] dark:bg-[#0B1117] dark:text-[#ECF2F8]">'.$afterJson.'</pre></div>'
+            .'<div class="lv-grid-2">'
+            .'<div class="lv-card lv-card--compact"><p class="lv-kpi-label">'.$beforeLabel.'</p><pre class="lv-pre lv-mono">'.$beforeJson.'</pre></div>'
+            .'<div class="lv-card lv-card--compact"><p class="lv-kpi-label lv-accent">'.$afterLabel.'</p><pre class="lv-pre lv-mono">'.$afterJson.'</pre></div>'
             .'</div></div>'
         );
     }
