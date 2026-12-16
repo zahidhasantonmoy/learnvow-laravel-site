@@ -94,6 +94,9 @@
             --lv-secondary-soft: #EEF0FC;
             --lv-on-secondary-soft: #2A347A;
         }
+        html, body, .bg-paper {
+            background-color: #F6F8FA !important;
+        }
     </style>
     @livewireStyles
 </head>
