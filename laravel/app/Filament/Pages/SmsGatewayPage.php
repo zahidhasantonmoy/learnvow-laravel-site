@@ -21,15 +21,24 @@ class SmsGatewayPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-device-phone-mobile';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Super Admin';
-
-    protected static ?string $navigationLabel = 'SMS & Payment Gateway';
-
-    protected static ?string $title = 'Android SMS OTP & bKash/Nagad Auto-Verify Gateway';
-
     protected static ?int $navigationSort = 6;
 
     protected string $view = 'filament.pages.sms-gateway';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.sms_gateway');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.sms_gateway.title');
+    }
 
     public bool $otp_enabled = true;
 

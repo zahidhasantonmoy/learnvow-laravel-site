@@ -17,15 +17,24 @@ class SubscriptionPoolPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-chart-pie';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Super Admin';
-
-    protected static ?string $navigationLabel = 'Subscription Pool';
-
-    protected static ?string $title = 'Subscription Author Pool (80% Reading-Time Share)';
-
     protected static ?int $navigationSort = 1;
 
     protected string $view = 'filament.pages.subscription-pool';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.subscription_pool');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.pool.title');
+    }
 
     public static function canAccess(): bool
     {

@@ -1,162 +1,171 @@
+@php
+    use App\Support\BnNumeral;
+@endphp
 <x-filament-panels::page>
-    <style>
-        .lv-gw-wrap { display: flex; flex-direction: column; gap: 20px; }
-        .lv-gw-alert { padding: 14px 18px; border-radius: 12px; font-size: 13px; line-height: 1.5; border: 1px solid; }
-        .lv-gw-alert-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-        .lv-gw-alert-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-        .lv-gw-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-        .lv-gw-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-        @media (max-width: 1024px) { .lv-gw-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lv-gw-grid-2 { grid-template-columns: 1fr; } }
-        @media (max-width: 640px) { .lv-gw-grid-4 { grid-template-columns: 1fr; } }
-        .lv-gw-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
-        .dark .lv-gw-card { background: #18181b; border-color: #27272a; }
-        .lv-gw-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin: 0; }
-        .lv-gw-val { font-size: 22px; font-weight: 800; margin: 6px 0 4px; color: #111827; }
-        .dark .lv-gw-val { color: #f9fafb; }
-        .lv-gw-val-online { color: #059669 !important; }
-        .lv-gw-val-offline { color: #dc2626 !important; }
-        .lv-gw-sub { font-size: 12px; color: #6b7280; margin: 0; }
-        .lv-gw-h2 { font-size: 16px; font-weight: 700; margin: 0 0 6px; color: #111827; }
-        .dark .lv-gw-h2 { color: #f9fafb; }
-        .lv-gw-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; margin: 12px 0; cursor: pointer; }
-        .lv-gw-input { width: 100%; border: 1px solid #d1d5db; border-radius: 9px; padding: 9px 12px; font-size: 14px; margin-top: 6px; background: #fff; color: #111827; }
-        .dark .lv-gw-input { background: #27272a; border-color: #3f3f46; color: #f9fafb; }
-        .lv-gw-table-wrap { overflow-x: auto; margin-top: 10px; }
-        .lv-gw-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
-        .lv-gw-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6b7280; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
-        .lv-gw-table td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-        .dark .lv-gw-table th, .dark .lv-gw-table td { border-color: #27272a; }
-        .lv-gw-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-        .lv-gw-pill-sent, .lv-gw-pill-matched { background: #dcfce7; color: #166534; }
-        .lv-gw-pill-failed, .lv-gw-pill-expired { background: #fee2e2; color: #991b1b; }
-        .lv-gw-pill-pending, .lv-gw-pill-processing, .lv-gw-pill-unmatched { background: #fef3c7; color: #92400e; }
-        .lv-gw-retry { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 7px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .lv-gw-retry:hover { background: #d1fae5; }
-        .lv-gw-err { font-size: 12px; color: #b91c1c; max-width: 280px; }
-    </style>
+    <div class="space-y-6">
+        <div class="rounded-[14px] border border-[#DCE4EC] bg-white p-5 dark:border-[#22303D] dark:bg-[#121B24]">
+            <p class="text-sm text-[#526071] dark:text-[#93A6B8]">
+                {{ __('admin.sms_gateway.subtitle') }}
+            </p>
+            <p class="mt-1 text-xs text-[#526071] dark:text-[#93A6B8]">
+                {{ __('admin.sms_gateway.otp_redaction_note') }}
+            </p>
+        </div>
 
-    <div class="lv-gw-wrap">
-        {{-- Warning banners --}}
         @if (! $secretConfigured)
-            <div class="lv-gw-alert lv-gw-alert-danger">
-                <strong>GATEWAY_DEVICE_SECRET not set:</strong> Add <code>GATEWAY_DEVICE_SECRET</code> to your server <code>.env</code> and run <code>artisan config:cache</code> before pairing your Android gateway phone.
+            <div class="rounded-[14px] border border-red-300 bg-red-50 px-5 py-4 text-sm text-red-900 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200">
+                <strong>GATEWAY_DEVICE_SECRET:</strong> <code>.env</code> + <code>artisan config:cache</code>
             </div>
         @endif
 
         @if ($heartbeat['low_balance_warning'])
-            <div class="lv-gw-alert lv-gw-alert-warn">
-                <strong>Low SIM SMS Balance Warning:</strong> One of your active SIMs has {{ $heartbeat['low_balance_threshold'] }} or fewer SMS remaining. Top up your SIM bundle and update balance in the Android Gateway app.
+            <div class="rounded-[14px] border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200">
+                <strong>{{ __('admin.sms_gateway.sim1') }} / {{ __('admin.sms_gateway.sim2') }}:</strong>
+                &le; {{ BnNumeral::convert($heartbeat['low_balance_threshold']) }} SMS
             </div>
         @endif
 
         {{-- Live Gateway Health Cards --}}
-        <div class="lv-gw-grid-4">
-            <div class="lv-gw-card">
-                <p class="lv-gw-label">Gateway Phone Status</p>
-                <p class="lv-gw-val {{ $heartbeat['is_online'] ? 'lv-gw-val-online' : 'lv-gw-val-offline' }}">
-                    {{ $heartbeat['is_online'] ? '● ONLINE' : '● OFFLINE' }}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-[14px] border border-[#DCE4EC] bg-white p-5 dark:border-[#22303D] dark:bg-[#121B24]">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.sms_gateway.last_heartbeat') }}
                 </p>
-                <p class="lv-gw-sub">{{ $heartbeat['device_name'] }} · {{ $heartbeat['last_heartbeat_human'] }}</p>
+                <p class="mt-1.5 text-lg font-bold {{ $heartbeat['is_online'] ? 'text-[#0F766E] dark:text-[#56C2DE]' : 'text-red-600 dark:text-red-400' }}">
+                    {{ $heartbeat['is_online'] ? '● '.__('admin.sms_gateway.status_online') : '● '.__('admin.sms_gateway.status_offline') }}
+                </p>
+                <p class="mt-1 text-xs text-[#526071] dark:text-[#93A6B8]">
+                    {{ $heartbeat['device_name'] }} · {{ $heartbeat['last_heartbeat_human'] }}
+                </p>
             </div>
 
-            <div class="lv-gw-card">
-                <p class="lv-gw-label">Battery</p>
-                <p class="lv-gw-val">
-                    {{ $heartbeat['battery_pct'] !== null ? $heartbeat['battery_pct'].'%' : '—' }}
+            <div class="rounded-[14px] border border-[#DCE4EC] bg-white p-5 dark:border-[#22303D] dark:bg-[#121B24]">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.sms_gateway.battery') }}
                 </p>
-                <p class="lv-gw-sub">{{ $heartbeat['is_charging'] ? 'Charging' : 'On battery' }}</p>
+                <p class="mt-1.5 text-xl font-bold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ $heartbeat['battery_pct'] !== null ? BnNumeral::convert($heartbeat['battery_pct']).'%' : '—' }}
+                </p>
+                <p class="mt-1 text-xs text-[#526071] dark:text-[#93A6B8]">
+                    {{ $heartbeat['is_charging'] ? '⚡' : '🔋' }} {{ $secretConfigured ? __('admin.sms_gateway.hmac_valid') : 'HMAC —' }}
+                </p>
             </div>
 
-            <div class="lv-gw-card">
-                <p class="lv-gw-label">SIM 1 SMS Balance</p>
-                <p class="lv-gw-val">
-                    {{ $heartbeat['sim1_balance'] !== null ? number_format($heartbeat['sim1_balance']).' SMS' : '—' }}
+            <div class="rounded-[14px] border border-[#DCE4EC] bg-white p-5 dark:border-[#22303D] dark:bg-[#121B24]">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.sms_gateway.sim1') }}
                 </p>
-                <p class="lv-gw-sub">{{ $heartbeat['sim1_enabled'] ? 'Enabled ✓' : 'Disabled' }}</p>
+                <p class="mt-1.5 text-xl font-bold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ $heartbeat['sim1_balance'] !== null ? BnNumeral::convert(number_format($heartbeat['sim1_balance'])).' SMS' : '—' }}
+                </p>
+                <p class="mt-1 text-xs text-[#526071] dark:text-[#93A6B8]">
+                    {{ $heartbeat['sim1_enabled'] ? __('admin.common.active') : __('admin.common.inactive') }}
+                </p>
             </div>
 
-            <div class="lv-gw-card">
-                <p class="lv-gw-label">SIM 2 SMS Balance</p>
-                <p class="lv-gw-val">
-                    {{ $heartbeat['sim2_balance'] !== null ? number_format($heartbeat['sim2_balance']).' SMS' : '—' }}
+            <div class="rounded-[14px] border border-[#DCE4EC] bg-white p-5 dark:border-[#22303D] dark:bg-[#121B24]">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#526071] dark:text-[#93A6B8]">
+                    {{ __('admin.sms_gateway.sim2') }}
                 </p>
-                <p class="lv-gw-sub">{{ $heartbeat['sim2_enabled'] ? 'Enabled ✓' : 'Disabled' }}</p>
+                <p class="mt-1.5 text-xl font-bold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ $heartbeat['sim2_balance'] !== null ? BnNumeral::convert(number_format($heartbeat['sim2_balance'])).' SMS' : '—' }}
+                </p>
+                <p class="mt-1 text-xs text-[#526071] dark:text-[#93A6B8]">
+                    {{ $heartbeat['sim2_enabled'] ? __('admin.common.active') : __('admin.common.inactive') }}
+                </p>
             </div>
         </div>
 
         {{-- Remote Controls & Test SMS --}}
-        <div class="lv-gw-grid-2">
-            <form wire:submit="saveToggles" class="lv-gw-card">
-                <h2 class="lv-gw-h2">Remote Kill-Switches</h2>
-                <p class="lv-gw-sub">Changes sync automatically to your Android Gateway phone on the next poll/heartbeat.</p>
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <form wire:submit="saveToggles" class="space-y-4 rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+                <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ __('admin.nav.sms_gateway') }}
+                </h2>
 
-                <label class="lv-gw-check">
-                    <input type="checkbox" wire:model="otp_enabled">
-                    <span>Enable SMS OTP Sending (60m TTL, 3m resend cooldown, 3/hr, 5/day)</span>
+                <label class="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                    <input type="checkbox" wire:model="otp_enabled" class="h-4 w-4 rounded border-[#DCE4EC] text-[#0F5C73] focus:ring-[#0F5C73]">
+                    <span>SMS OTP (60m TTL · 3m cooldown · 3/hr · 5/day)</span>
                 </label>
 
-                <label class="lv-gw-check">
-                    <input type="checkbox" wire:model="mfs_enabled">
-                    <span>Enable bKash / Nagad SMS Auto-Verification</span>
+                <label class="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                    <input type="checkbox" wire:model="mfs_enabled" class="h-4 w-4 rounded border-[#DCE4EC] text-[#0F5C73] focus:ring-[#0F5C73]">
+                    <span>bKash / Nagad SMS Auto-Verification</span>
                 </label>
 
-                <div style="margin-top: 16px;">
-                    <x-filament::button type="submit" color="primary">Save Remote Controls</x-filament::button>
+                <div>
+                    <x-filament::button type="submit" color="primary" class="min-h-[44px]">
+                        {{ __('admin.common.save') }}
+                    </x-filament::button>
                 </div>
             </form>
 
-            <form wire:submit="sendTestSms" class="lv-gw-card">
-                <h2 class="lv-gw-h2">Queue Test OTP SMS</h2>
-                <p class="lv-gw-sub">Server URL: <code>{{ $serverUrl }}</code> · Secret: <strong>{{ $secretConfigured ? 'Configured ✓' : 'Not Set' }}</strong></p>
+            <form wire:submit="sendTestSms" class="space-y-4 rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+                <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                    {{ __('admin.sms_gateway.outbox_heading') }}
+                </h2>
+                <p class="text-xs text-[#526071] dark:text-[#93A6B8]">
+                    URL: <code class="lv-mono">{{ $serverUrl }}</code>
+                </p>
 
-                <div style="margin-top: 14px;">
-                    <label for="test_phone" style="font-size: 12px; font-weight: 600;">Bangladeshi Mobile Number</label>
-                    <input id="test_phone" type="text" wire:model="test_phone" placeholder="017XXXXXXXX" class="lv-gw-input" required>
+                <div>
+                    <label for="test_phone" class="block text-sm font-medium text-[#111827] dark:text-[#ECF2F8]">
+                        {{ __('admin.sms_gateway.col_recipient') }}
+                    </label>
+                    <input id="test_phone" type="text" wire:model="test_phone" placeholder="017XXXXXXXX" class="lv-mono mt-1.5 block min-h-[44px] w-full rounded-xl border border-[#DCE4EC] bg-[#EDF2F6]/60 px-3.5 py-2 text-sm text-[#111827] focus:border-[#0F5C73] focus:bg-white focus:outline-none dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#ECF2F8]" required>
                 </div>
 
-                <div style="margin-top: 14px;">
-                    <x-filament::button type="submit" color="warning">Queue Test SMS</x-filament::button>
+                <div>
+                    <x-filament::button type="submit" color="info" class="min-h-[44px]">
+                        OTP Test SMS
+                    </x-filament::button>
                 </div>
             </form>
         </div>
 
         {{-- Recent SMS Outbox --}}
-        <div class="lv-gw-card">
-            <h2 class="lv-gw-h2">Recent SMS Outbox (Last 20)</h2>
+        <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+            <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                {{ __('admin.sms_gateway.outbox_heading') }}
+            </h2>
             @if ($outboxRows->isEmpty())
-                <p class="lv-gw-sub">No SMS queued yet.</p>
+                <p class="mt-3 rounded-xl border border-dashed border-[#DCE4EC] bg-[#F6F8FA] p-4 text-sm text-[#526071] dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#93A6B8]">
+                    {{ __('admin.sms_gateway.empty_outbox') }}
+                </p>
             @else
-                <div class="lv-gw-table-wrap">
-                    <table class="lv-gw-table">
-                        <thead>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full min-w-[680px] text-left text-sm">
+                        <thead class="border-b border-[#DCE4EC] text-xs uppercase text-[#526071] dark:border-[#22303D] dark:text-[#93A6B8]">
                             <tr>
-                                <th>#</th>
-                                <th>Phone</th>
-                                <th>Purpose</th>
-                                <th>Status</th>
-                                <th>SIM</th>
-                                <th>Error / Detail</th>
-                                <th>When</th>
-                                <th>Action</th>
+                                <th class="py-2.5 pr-4">#</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.sms_gateway.col_recipient') }}</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.sms_gateway.col_priority') }}</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.sms_gateway.col_status') }}</th>
+                                <th class="py-2.5 pr-4">SIM</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.sms_gateway.col_error') }}</th>
+                                <th class="py-2.5">{{ __('admin.common.actions') }}</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-[#DCE4EC] dark:divide-[#22303D]">
                             @foreach ($outboxRows as $row)
                                 <tr>
-                                    <td style="font-family: monospace;">{{ $row->id }}</td>
-                                    <td style="font-family: monospace; font-weight: 600;">{{ $row->phone }}</td>
-                                    <td>{{ $row->purpose }}</td>
-                                    <td>
-                                        <span class="lv-gw-pill lv-gw-pill-{{ $row->status }}">{{ strtoupper($row->status) }}</span>
+                                    <td class="lv-mono py-2.5 pr-4 text-xs">{{ $row->id }}</td>
+                                    <td class="lv-mono py-2.5 pr-4 text-xs font-semibold">{{ $row->phone }}</td>
+                                    <td class="py-2.5 pr-4 text-xs">{{ $row->purpose }}</td>
+                                    <td class="py-2.5 pr-4">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase {{ in_array($row->status, ['sent', 'matched'], true) ? 'bg-[#E6F3F7] text-[#083344] dark:bg-[#103A48] dark:text-[#56C2DE]' : (in_array($row->status, ['failed', 'expired'], true) ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300') }}">
+                                            {{ strtoupper($row->status) }}
+                                        </span>
                                     </td>
-                                    <td>{{ $row->sim_slot ? 'SIM '.$row->sim_slot : '—' }}</td>
-                                    <td class="lv-gw-err">{{ $row->error_message ?: '—' }}</td>
-                                    <td class="lv-gw-sub">{{ $row->created_at?->diffForHumans() }}</td>
-                                    <td>
+                                    <td class="py-2.5 pr-4 text-xs">{{ $row->sim_slot ? 'SIM '.$row->sim_slot : '—' }}</td>
+                                    <td class="max-w-[240px] py-2.5 pr-4 text-xs text-red-600 dark:text-red-400">{{ $row->error_message ?: '—' }}</td>
+                                    <td class="py-2.5">
                                         @if (in_array($row->status, ['failed', 'expired'], true))
-                                            <button type="button" wire:click="retrySms({{ $row->id }})" class="lv-gw-retry">Retry</button>
+                                            <button type="button" wire:click="retrySms({{ $row->id }})" class="rounded-full bg-[#E6F3F7] px-3 py-1 text-xs font-semibold text-[#0F5C73] hover:bg-[#0F5C73] hover:text-white dark:bg-[#103A48] dark:text-[#56C2DE]">
+                                                Retry
+                                            </button>
                                         @else
-                                            <span class="lv-gw-sub">—</span>
+                                            <span class="text-xs text-[#526071]">—</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -165,43 +174,49 @@
                     </table>
                 </div>
             @endif
-        </div>
+        </section>
 
-        {{-- Recent MFS SMS Logs (bKash / Nagad) --}}
-        <div class="lv-gw-card">
-            <h2 class="lv-gw-h2">Recent bKash / Nagad SMS Logs (Last 20)</h2>
+        {{-- Recent MFS SMS Logs --}}
+        <section class="rounded-[14px] border border-[#DCE4EC] bg-white p-6 dark:border-[#22303D] dark:bg-[#121B24]">
+            <h2 class="text-base font-semibold text-[#111827] dark:text-[#ECF2F8]">
+                {{ __('admin.sms_gateway.mfs_heading') }}
+            </h2>
             @if ($mfsRows->isEmpty())
-                <p class="lv-gw-sub">No MFS SMS received from the gateway phone yet.</p>
+                <p class="mt-3 rounded-xl border border-dashed border-[#DCE4EC] bg-[#F6F8FA] p-4 text-sm text-[#526071] dark:border-[#22303D] dark:bg-[#1A2633] dark:text-[#93A6B8]">
+                    {{ __('admin.sms_gateway.empty_mfs') }}
+                </p>
             @else
-                <div class="lv-gw-table-wrap">
-                    <table class="lv-gw-table">
-                        <thead>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full min-w-[600px] text-left text-sm">
+                        <thead class="border-b border-[#DCE4EC] text-xs uppercase text-[#526071] dark:border-[#22303D] dark:text-[#93A6B8]">
                             <tr>
-                                <th>Provider</th>
-                                <th>TrxID</th>
-                                <th>Amount</th>
-                                <th>Sender</th>
-                                <th>Status</th>
-                                <th>Received</th>
+                                <th class="py-2.5 pr-4">Provider</th>
+                                <th class="py-2.5 pr-4">TrxID</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.payouts.amount') }}</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.sms_gateway.col_recipient') }}</th>
+                                <th class="py-2.5 pr-4">{{ __('admin.sms_gateway.col_status') }}</th>
+                                <th class="py-2.5">{{ __('admin.audit.timestamp') }}</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-[#DCE4EC] dark:divide-[#22303D]">
                             @foreach ($mfsRows as $mfs)
                                 <tr>
-                                    <td style="text-transform: uppercase; font-weight: 700;">{{ $mfs->provider }}</td>
-                                    <td style="font-family: monospace; font-weight: 700;">{{ $mfs->trx_id }}</td>
-                                    <td>৳{{ number_format($mfs->amount_poisha / 100, 2) }}</td>
-                                    <td style="font-family: monospace;">{{ $mfs->sender_number ?: '—' }}</td>
-                                    <td>
-                                        <span class="lv-gw-pill lv-gw-pill-{{ $mfs->status }}">{{ strtoupper($mfs->status) }}</span>
+                                    <td class="py-2.5 pr-4 text-xs font-bold uppercase">{{ $mfs->provider }}</td>
+                                    <td class="lv-mono py-2.5 pr-4 text-xs font-semibold">{{ $mfs->trx_id }}</td>
+                                    <td class="py-2.5 pr-4 font-semibold text-[#0F5C73] dark:text-[#56C2DE]">{{ BnNumeral::formatMoney((int) $mfs->amount_poisha) }}</td>
+                                    <td class="lv-mono py-2.5 pr-4 text-xs">{{ $mfs->sender_number ?: '—' }}</td>
+                                    <td class="py-2.5 pr-4">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase {{ $mfs->status === 'matched' ? 'bg-[#E6F3F7] text-[#083344] dark:bg-[#103A48] dark:text-[#56C2DE]' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' }}">
+                                            {{ strtoupper($mfs->status) }}
+                                        </span>
                                     </td>
-                                    <td class="lv-gw-sub">{{ $mfs->received_at?->diffForHumans() ?? $mfs->created_at?->diffForHumans() }}</td>
+                                    <td class="py-2.5 text-xs text-[#526071] dark:text-[#93A6B8]">{{ $mfs->received_at?->diffForHumans() ?? $mfs->created_at?->diffForHumans() }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
             @endif
-        </div>
+        </section>
     </div>
 </x-filament-panels::page>

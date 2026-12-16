@@ -17,15 +17,24 @@ class BackupsPage extends Page
 
     protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-circle-stack';
 
-    protected static string | UnitEnum | null $navigationGroup = 'Super Admin';
-
-    protected static ?string $navigationLabel = 'Backups';
-
-    protected static ?string $title = 'Database & Storage Backups';
-
     protected static ?int $navigationSort = 3;
 
     protected string $view = 'filament.pages.backups';
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('admin.nav.governance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('admin.nav.backups');
+    }
+
+    public function getTitle(): string
+    {
+        return __('admin.backups.title');
+    }
 
     public static function canAccess(): bool
     {
