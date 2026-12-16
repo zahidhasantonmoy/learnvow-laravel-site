@@ -21,9 +21,9 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('wishlist.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-sm font-semibold text-navy">Wishlist</a>
-                <a href="{{ route('collections.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-sm font-semibold text-navy">Collections</a>
-                <a href="{{ url('/'.$locale.'/books') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-cta text-white text-sm font-semibold">Browse Books</a>
+                <a href="{{ route('wishlist.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-sm font-semibold text-navy hover:bg-paper-alt transition-colors">{{ $locale === 'bn' ? 'উইশলিস্ট' : 'Wishlist' }}</a>
+                <a href="{{ route('collections.index') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-surface text-sm font-semibold text-navy hover:bg-paper-alt transition-colors">{{ $locale === 'bn' ? 'কালেকশন' : 'Collections' }}</a>
+                <a href="{{ url('/'.$locale.'/books') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-cta text-white text-sm font-semibold hover:bg-cta-hover transition-colors">{{ $locale === 'bn' ? 'বই দেখুন' : 'Browse Books' }}</a>
             </div>
         </div>
 

@@ -6,39 +6,86 @@
 @php
     $locale = app()->getLocale();
     $localePrefix = '/' . $locale;
+    $premiumMonthlyBdt = 99;
+    $premiumPriceDisplay = $locale === 'bn'
+        ? '৳' . \App\Support\BnNumeral::convert((string) $premiumMonthlyBdt)
+        : '৳' . $premiumMonthlyBdt;
 @endphp
 
 @section('content')
-    {{-- Hero --}}
+    {{-- Hero — Stitch LV-001 Quiet Daylight 12-col Grid (8-col Editorial + 4-col Periwinkle Premium Card) --}}
     <section class="border-b border-border-warm bg-gradient-to-b from-paper-alt to-paper">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
-            <div class="max-w-3xl space-y-5">
-                <p class="inline-flex items-center gap-2 rounded-full bg-brand-soft border border-brand/20 px-3.5 py-1 text-xs font-semibold text-brand-deep">
-                    <span>{{ __('learnvow.hero.badge') }}</span>
-                </p>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div class="lg:col-span-8 rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 lg:p-10 shadow-sm flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <p class="inline-flex items-center gap-2 rounded-full bg-brand-soft border border-brand/20 px-3.5 py-1 text-xs font-semibold text-brand-deep">
+                            <span>{{ __('learnvow.hero.badge') }}</span>
+                        </p>
 
-                <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-deep leading-tight">
-                    {{ __('learnvow.hero.title') }}
-                </h1>
+                        <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-deep leading-tight">
+                            {{ __('learnvow.hero.title') }}
+                        </h1>
 
-                <p class="text-base sm:text-lg text-navy/85 leading-relaxed">
-                    {{ __('learnvow.hero.subtitle') }}
-                </p>
+                        <p class="text-base sm:text-lg text-navy/85 leading-relaxed max-w-2xl">
+                            {{ __('learnvow.hero.subtitle') }}
+                        </p>
+                    </div>
 
-                <div class="flex flex-wrap items-center gap-3 pt-2">
-                    <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
-                        {{ __('learnvow.hero.cta_primary') }}
-                    </a>
-                    <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-surface hover:bg-brand-soft font-semibold transition">
-                        {{ __('learnvow.hero.cta_secondary') }}
-                    </a>
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-full bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                                {{ __('learnvow.hero.cta_primary') }}
+                            </a>
+                            <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-full border border-border-warm text-brand-deep bg-surface hover:bg-brand-soft font-semibold transition">
+                                {{ __('learnvow.hero.cta_secondary') }}
+                            </a>
+                        </div>
+
+                        <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs sm:text-sm text-navy/80">
+                            <span>✓ {{ __('learnvow.hero.trust_bkash') }}</span>
+                            <span>✓ {{ __('learnvow.hero.trust_fonts') }}</span>
+                            <span>✓ {{ __('learnvow.hero.trust_sync') }}</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap gap-x-6 gap-y-2 pt-3 text-xs sm:text-sm text-navy/80">
-                    <span>✓ {{ __('learnvow.hero.trust_bkash') }}</span>
-                    <span>✓ {{ __('learnvow.hero.trust_fonts') }}</span>
-                    <span>✓ {{ __('learnvow.hero.trust_sync') }}</span>
-                </div>
+                {{-- Right 4-col LearnVow Premium Periwinkle Accent Card --}}
+                <aside class="lg:col-span-4 rounded-2xl border p-6 sm:p-7 shadow-sm flex flex-col justify-between space-y-5" style="background-color: #EEF0FB; border-color: rgba(91, 106, 208, 0.28);">
+                    <div class="space-y-3">
+                        <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold" style="background-color: #5B6AD0; color: #FFFFFF;">
+                            {{ $locale === 'bn' ? 'লার্নভাউ প্রিমিয়াম' : 'LearnVow Premium' }}
+                        </span>
+
+                        <div class="flex items-baseline gap-1.5 pt-1">
+                            <span class="font-serif text-4xl font-bold text-navy">{{ $premiumPriceDisplay }}</span>
+                            <span class="text-sm font-medium text-navy/75">{{ $locale === 'bn' ? '/মাস' : '/month' }}</span>
+                        </div>
+
+                        <p class="text-sm font-semibold" style="color: #3E4BB3;">
+                            {{ $locale === 'bn' ? '৭ দিনের ফ্রি ট্রায়াল — যেকোনো সময় বাতিল করুন' : '7-day free trial — cancel anytime' }}
+                        </p>
+
+                        <ul class="space-y-2 pt-2 text-sm text-navy/85">
+                            <li class="flex items-start gap-2">
+                                <span style="color: #5B6AD0;" aria-hidden="true">✓</span>
+                                <span>{{ $locale === 'bn' ? 'হাজারো বাংলা ও ইংরেজি ই-বুক আনলিমিটেড পড়ুন' : 'Unlimited reading across Premium Bangla & English ebooks' }}</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span style="color: #5B6AD0;" aria-hidden="true">✓</span>
+                                <span>{{ $locale === 'bn' ? 'সম্পূর্ণ বিজ্ঞাপনমুক্ত ও অফলাইন রিডার সিঙ্ক' : '100% ad-free experience with offline reader sync' }}</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span style="color: #5B6AD0;" aria-hidden="true">✓</span>
+                                <span>{{ $locale === 'bn' ? 'বিকাশ বা নগদে সহজ পেমেন্ট, লেখকরা পান ৮০% রয়্যালটি পুল' : 'Easy bKash/Nagad payment; 80% net pool supports authors' }}</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <a href="{{ auth()->check() ? route('subscription.show') : route('login') }}" class="min-h-12 w-full px-5 inline-flex items-center justify-center rounded-full text-sm font-semibold text-white shadow-sm transition hover:opacity-95" style="background-color: #5B6AD0;">
+                        {{ $locale === 'bn' ? '৭ দিনের ফ্রি ট্রায়াল শুরু করুন →' : 'Start 7-Day Free Trial →' }}
+                    </a>
+                </aside>
             </div>
         </div>
     </section>
