@@ -24,7 +24,7 @@
                 <span class="inline-flex items-center rounded-full bg-[#E6F3F7] px-2 py-0.5 text-[11px] font-semibold text-[#083344] dark:bg-[#103A48] dark:text-[#56C2DE]">
                     {{ __('admin.brand.admin_badge') }}
                 </span>
-            @else
+            @elseif ($user instanceof \App\Models\User)
                 <span class="inline-flex items-center rounded-full bg-[#EDF2F6] px-2 py-0.5 text-[11px] font-semibold text-[#526071] dark:bg-[#1A2633] dark:text-[#93A6B8]">
                     {{ __('admin.brand.support_badge') }}
                 </span>
