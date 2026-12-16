@@ -5,9 +5,11 @@ namespace App\Filament\PrintPartner\Resources;
 use App\Filament\PrintPartner\Resources\CompletedPrintOrderResource\Pages\ListCompletedPrintOrders;
 use App\Models\PrintOrder;
 use App\Models\User;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -77,16 +79,18 @@ class CompletedPrintOrderResource extends Resource
             ->columns([
                 TextColumn::make('order.order_number')
                     ->label(__('print_partner.cols.order_number'))
+                    ->fontFamily('mono')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('book.title')
                     ->label(__('print_partner.cols.book'))
                     ->searchable(),
                 TextColumn::make('quantity')
-                    ->label(__('print_partner.cols.qty')),
+                    ->label(__('print_partner.cols.qty'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state)),
                 TextColumn::make('partner_cost_poisha')
                     ->label(__('print_partner.cols.settlement'))
-                    ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2)),
+                    ->formatStateUsing(fn (int $state): string => BnNumeral::formatMoney($state)),
                 TextColumn::make('payment_method')
                     ->label(__('print_partner.cols.payment'))
                     ->badge()
@@ -96,12 +100,26 @@ class CompletedPrintOrderResource extends Resource
                     ->placeholder('—'),
                 TextColumn::make('tracking_number')
                     ->label(__('print_partner.cols.tracking_number'))
+                    ->fontFamily('mono')
                     ->placeholder('—'),
                 TextColumn::make('delivered_at')
                     ->label(__('print_partner.cols.delivered'))
                     ->dateTime()
                     ->sortable()
                     ->placeholder('—'),
+            ])
+            ->filters([
+                SelectFilter::make('courier')
+                    ->label(__('print_partner.cols.courier'))
+                    ->options(fn (): array => PrintOrder::query()
+                        ->where('type', 'bd_pod')
+                        ->where('assigned_partner_id', auth()->id() ?? 0)
+                        ->where('status', 'delivered')
+                        ->whereNotNull('courier')
+                        ->distinct()
+                        ->orderBy('courier')
+                        ->pluck('courier', 'courier')
+                        ->all()),
             ]);
     }
 

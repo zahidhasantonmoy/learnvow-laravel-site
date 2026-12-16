@@ -37,6 +37,8 @@ class PrintPartnerPanelProvider extends PanelProvider
             ->id('print-partner')
             ->path('print-partner')
             ->brandName('LearnVow Print Partner')
+            ->brandLogo(fn () => view('filament.print-partner.brand-logo'))
+            ->brandLogoHeight('2rem')
             ->login()
             ->defaultAvatarProvider(DeterministicInitialsAvatarProvider::class)
             ->userMenuItems([
@@ -46,46 +48,19 @@ class PrintPartnerPanelProvider extends PanelProvider
                     ->url(fn (): string => PartnerProfilePage::getUrl()),
             ])
             ->colors([
-                'primary' => Color::hex('#14304A'),
-                'warning' => Color::hex('#D97706'),
+                'primary' => Color::hex('#0F5C73'),
+                'info' => Color::hex('#5B6AD0'),
+                'success' => Color::hex('#0F766E'),
+                'warning' => Color::hex('#B45309'),
+                'danger' => Color::hex('#DC2626'),
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): HtmlString => new HtmlString(<<<'HTML'
-<style>
-@font-face {
-    font-family: 'Noto Sans Bengali';
-    src: url('/fonts/noto-sans-bengali-bengali-400-normal.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-:root, body, .fi-body {
-    font-family: 'Inter', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif !important;
-}
-</style>
-HTML),
+                fn () => view('filament.components.quiet-daylight-styles'),
             )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
-                function (): HtmlString {
-                    $isBn = app()->getLocale() === 'bn';
-                    $nextLocale = $isBn ? 'en' : 'bn';
-                    $label = $isBn ? 'EN' : 'বাংলা';
-                    $csrf = csrf_token();
-                    $action = e(route('locale.switch'));
-                    $redirect = e(request()->getRequestUri());
-
-                    return new HtmlString(
-                        '<form method="POST" action="'.$action.'" class="inline-flex items-center mr-2">'
-                        .'<input type="hidden" name="_token" value="'.$csrf.'">'
-                        .'<input type="hidden" name="locale" value="'.$nextLocale.'">'
-                        .'<input type="hidden" name="redirect" value="'.$redirect.'">'
-                        .'<button type="submit" aria-label="Switch language" class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800 cursor-pointer">'
-                        .$label
-                        .'</button></form>'
-                    );
-                },
+                fn () => view('filament.components.topbar-locale-switcher'),
             )
             ->discoverResources(in: app_path('Filament/PrintPartner/Resources'), for: 'App\Filament\PrintPartner\Resources')
             ->discoverPages(in: app_path('Filament/PrintPartner/Pages'), for: 'App\Filament\PrintPartner\Pages')

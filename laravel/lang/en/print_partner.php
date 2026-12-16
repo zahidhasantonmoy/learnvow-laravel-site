@@ -1,7 +1,9 @@
 <?php
 
 return [
-    'queue_nav' => 'My Print Queue',
+    'brand_name' => 'LearnVow',
+    'badge' => 'Print Partner',
+    'queue_nav' => 'Assigned Orders',
     'queue_singular' => 'Assigned Print Order',
     'queue_plural' => 'Assigned Print Orders',
     'history_nav' => 'Completed History',
@@ -9,11 +11,12 @@ return [
     'history_plural' => 'Completed Print History',
     'profile_nav' => 'Partner Profile',
     'profile_title' => 'Print Partner Profile & Capacity',
+
     'cols' => [
         'order_number' => 'Order #',
         'book' => 'Book',
         'qty' => 'Qty',
-        'ship_to' => 'Ship To',
+        'ship_to' => 'District / City',
         'status' => 'Status',
         'courier' => 'Courier',
         'tracking_number' => 'Tracking #',
@@ -22,14 +25,52 @@ return [
         'payment' => 'Payment',
         'delivered' => 'Delivered',
     ],
+
     'statuses' => [
+        'pending' => 'Pending',
         'received' => 'Received',
         'printing' => 'Printing',
-        'ready' => 'Ready for Dispatch / Pickup',
+        'ready' => 'Ready for Dispatch',
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
     ],
+
+    'kpi' => [
+        'received' => 'Received',
+        'printing' => 'Printing',
+        'ready' => 'Ready for Dispatch',
+        'shipped' => 'Shipped',
+        'delivered_orders' => 'Delivered Orders',
+        'total_copies' => 'Total Copies Printed',
+        'total_settlement' => 'Completed Settlement',
+    ],
+
     'update_status' => 'Update Status',
+    'view_detail' => 'Order Detail',
+    'pipeline_label' => 'Fulfillment Pipeline (Forward-Only)',
+    'notes_label' => 'Tracking / Fulfillment Notes',
+    'back_to_queue' => 'Back to Assigned Orders',
+
+    'detail' => [
+        'title' => 'Print Order :order',
+        'subtitle' => 'Inspect print specifications, packing-slip address, and advance status forward.',
+        'pipeline_heading' => 'Production & Shipping Pipeline',
+        'forward_only_note' => 'Status updates notify Admin & Reader immediately and cannot move backward.',
+        'specs_heading' => 'Print Specifications',
+        'dispatch_heading' => 'Dispatch Label (Assigned Partner Only)',
+        'dispatch_privacy_note' => 'Buyer street address and phone are hidden in the queue table and shown only here for courier dispatch.',
+        'recipient' => 'Recipient',
+        'phone' => 'Phone',
+        'address' => 'Street Address',
+        'city' => 'District / City',
+        'action_heading' => 'Update Status & Courier Tracking',
+        'courier_placeholder' => 'e.g. Steadfast, Pathao, RedX',
+        'tracking_placeholder' => 'e.g. SF-8841209',
+        'save_btn' => 'Save & Update Status',
+        'updated_toast' => 'Print order status updated.',
+        'delivered_locked' => 'This order is already delivered and archived in Completed History.',
+    ],
+
     'profile' => [
         'active_queue' => 'Active Print Queue',
         'completed_deliveries' => 'Completed Deliveries',
@@ -41,5 +82,14 @@ return [
         'contact_phone' => 'Contact Phone',
         'preferred_language' => 'Preferred Language',
         'save_btn' => 'Save Partner Profile',
+        'saved_toast' => 'Partner profile updated.',
+        'password_heading' => 'Update Password',
+        'password_desc' => 'Use a strong password (minimum 8 characters) to protect your press portal.',
+        'current_password' => 'Current Password',
+        'new_password' => 'New Password',
+        'confirm_password' => 'Confirm New Password',
+        'update_password_btn' => 'Update Password',
+        'password_updated_toast' => 'Password updated and audit-logged.',
+        'password_mismatch' => 'Your current password is incorrect.',
     ],
 ];

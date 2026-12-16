@@ -3,11 +3,14 @@
 namespace App\Filament\PrintPartner\Resources;
 
 use App\Filament\PrintPartner\Resources\AssignedPrintOrderResource\Pages\ListAssignedPrintOrders;
+use App\Filament\PrintPartner\Resources\AssignedPrintOrderResource\Pages\ViewAssignedPrintOrder;
 use App\Models\PrintOrder;
 use App\Models\User;
 use App\Services\AdminOperationsService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -21,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Minimal external Print Partner resource:
  * STRICTLY scoped to print orders assigned to auth()->id().
- * Pipeline: received -> printing -> shipped -> delivered, with tracking notes.
+ * Pipeline: received -> printing -> ready -> shipped -> delivered, with tracking notes.
  */
 class AssignedPrintOrderResource extends Resource
 {
@@ -34,6 +37,17 @@ class AssignedPrintOrderResource extends Resource
     public static function getNavigationLabel(): string
     {
         return __('print_partner.queue_nav');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $active = PrintOrder::query()
+            ->where('type', 'bd_pod')
+            ->where('assigned_partner_id', auth()->id() ?? 0)
+            ->whereIn('status', ['received', 'printing', 'ready', 'shipped'])
+            ->count();
+
+        return $active > 0 ? BnNumeral::convert($active) : null;
     }
 
     public static function getModelLabel(): string
@@ -82,12 +96,15 @@ class AssignedPrintOrderResource extends Resource
             ->columns([
                 TextColumn::make('order.order_number')
                     ->label(__('print_partner.cols.order_number'))
+                    ->fontFamily('mono')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('book.title')
                     ->label(__('print_partner.cols.book'))
                     ->searchable(),
-                TextColumn::make('quantity')->label(__('print_partner.cols.qty')),
+                TextColumn::make('quantity')
+                    ->label(__('print_partner.cols.qty'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state)),
                 TextColumn::make('shipping_city')
                     ->label(__('print_partner.cols.ship_to'))
                     ->placeholder('—'),
@@ -104,11 +121,12 @@ class AssignedPrintOrderResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('courier')->label(__('print_partner.cols.courier'))->placeholder('—'),
-                TextColumn::make('tracking_number')->label(__('print_partner.cols.tracking_number'))->placeholder('—'),
+                TextColumn::make('tracking_number')->label(__('print_partner.cols.tracking_number'))->fontFamily('mono')->placeholder('—'),
                 TextColumn::make('tracking_notes')->label(__('print_partner.cols.notes'))->limit(50)->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('print_partner.cols.status'))
                     ->options([
                         'received' => __('print_partner.statuses.received'),
                         'printing' => __('print_partner.statuses.printing'),
@@ -118,6 +136,9 @@ class AssignedPrintOrderResource extends Resource
                     ]),
             ])
             ->recordActions([
+                ViewAction::make()
+                    ->label(__('print_partner.view_detail'))
+                    ->icon('heroicon-o-eye'),
                 Action::make('update_pipeline')
                     ->label(__('print_partner.update_status'))
                     ->icon('heroicon-o-truck')
@@ -129,21 +150,27 @@ class AssignedPrintOrderResource extends Resource
                         'tracking_number' => $record->tracking_number,
                         'tracking_notes' => $record->tracking_notes,
                     ])
-                    ->form([
+                    ->form(fn (PrintOrder $record): array => [
                         Select::make('status')
-                            ->label('Fulfillment Pipeline')
+                            ->label(__('print_partner.pipeline_label'))
                             ->required()
-                            ->options([
-                                'received' => 'Received',
-                                'printing' => 'Printing',
-                                'ready' => 'Ready for Dispatch / Pickup',
-                                'shipped' => 'Shipped',
-                                'delivered' => 'Delivered',
-                            ]),
-                        TextInput::make('courier')->maxLength(64),
-                        TextInput::make('tracking_number')->maxLength(100),
+                            ->options(function () use ($record): array {
+                                $allowed = PrintOrder::PARTNER_ALLOWED_TRANSITIONS[(string) $record->status] ?? PrintOrder::PIPELINE_STATUSES;
+                                $opts = [];
+                                foreach ($allowed as $st) {
+                                    $opts[$st] = __('print_partner.statuses.'.$st);
+                                }
+
+                                return $opts;
+                            }),
+                        TextInput::make('courier')
+                            ->label(__('print_partner.cols.courier'))
+                            ->maxLength(64),
+                        TextInput::make('tracking_number')
+                            ->label(__('print_partner.cols.tracking_number'))
+                            ->maxLength(100),
                         Textarea::make('tracking_notes')
-                            ->label('Tracking / Fulfillment Notes')
+                            ->label(__('print_partner.notes_label'))
                             ->rows(3)
                             ->maxLength(1000),
                     ])
@@ -169,6 +196,7 @@ class AssignedPrintOrderResource extends Resource
     {
         return [
             'index' => ListAssignedPrintOrders::route('/'),
+            'view' => ViewAssignedPrintOrder::route('/{record}'),
         ];
     }
 }
