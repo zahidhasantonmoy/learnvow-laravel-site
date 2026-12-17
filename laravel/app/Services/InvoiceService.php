@@ -3,19 +3,27 @@
 namespace App\Services;
 
 use App\Models\Order;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 
 class InvoiceService
 {
+    public function __construct(
+        private readonly ?PdfGeneratorService $pdf = null,
+    ) {}
+
     public function renderPdfBinary(Order $order): string
     {
         $order->loadMissing(['user', 'items', 'payments', 'giftCode']);
 
-        return Pdf::loadView('billing.invoice-pdf', [
+        return ($this->pdf ?? app(PdfGeneratorService::class))->renderView('billing.invoice-pdf', [
             'order' => $order,
             'payment' => $order->payments->sortByDesc('id')->first(),
-        ])->setPaper('a4')->output();
+        ], [
+            'margin_top' => 14,
+            'margin_bottom' => 14,
+            'margin_left' => 14,
+            'margin_right' => 14,
+        ]);
     }
 
     public function downloadResponse(Order $order): Response

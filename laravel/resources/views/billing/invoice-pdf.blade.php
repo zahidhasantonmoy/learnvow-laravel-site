@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Invoice {{ $order->order_number }} — LearnVow</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 12px; line-height: 1.5; margin: 24px; }
+        body { font-family: hindsiliguri, sans-serif; color: #111827; font-size: 12px; line-height: 1.5; margin: 0; }
         .header { border-bottom: 2px solid #0F5C73; padding-bottom: 12px; margin-bottom: 18px; }
         .brand { font-size: 20px; font-weight: bold; color: #0B4759; margin: 0; }
         .meta { margin-top: 4px; color: #526071; font-size: 11px; }

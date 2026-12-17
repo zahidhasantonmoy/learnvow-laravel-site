@@ -17,6 +17,7 @@
         "league/flysystem-aws-s3-v3": "*",
         "livewire/livewire": "*",
         "maatwebsite/excel": "*",
+        "mpdf/mpdf": "^8.3",
         "predis/predis": "*",
         "spatie/laravel-activitylog": "*",
         "spatie/laravel-backup": "*",

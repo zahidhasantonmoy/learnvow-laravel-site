@@ -12,7 +12,6 @@ use App\Models\ReadingProgress;
 use App\Models\User;
 use App\Notifications\LearnVowNotification;
 use App\Support\FeatureFlag;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -435,10 +434,15 @@ class AuthorEarningService
             ? str_repeat('*', max(4, strlen($rawDest) - 4)).substr($rawDest, -4)
             : '****';
 
-        $pdf = Pdf::loadView('author.payout-statement-pdf', [
+        $pdf = app(PdfGeneratorService::class)->renderView('author.payout-statement-pdf', [
             'payout' => $payout,
             'maskedDestination' => $maskedDest,
-        ])->setPaper('a4')->output();
+        ], [
+            'margin_top' => 14,
+            'margin_bottom' => 14,
+            'margin_left' => 14,
+            'margin_right' => 14,
+        ]);
 
         $filename = sprintf('LearnVow-Payout-Statement-%d-%s.pdf', $payout->id, $payout->period_month ?: now()->format('Y-m'));
 

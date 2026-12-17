@@ -14,7 +14,6 @@ use App\Models\PrintOrder;
 use App\Models\User;
 use App\Notifications\LearnVowNotification;
 use App\Support\FeatureFlag;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -432,7 +431,7 @@ class PrintService
             ];
         }
 
-        $pdfBytes = Pdf::loadView('print.watermarked-pdf', [
+        $pdfBytes = app(PdfGeneratorService::class)->renderView('print.watermarked-pdf', [
             'book' => $book,
             'buyerName' => $buyerName,
             'orderNumber' => $orderNumber,
@@ -440,7 +439,13 @@ class PrintService
             'watermarkToken' => $download->watermark_token,
             'issuedAt' => now()->toDateTimeString(),
             'chapters' => $chapters,
-        ])->setPaper('a4')->output();
+        ], [
+            'margin_top' => 24,
+            'margin_bottom' => 26,
+            'margin_left' => 18,
+            'margin_right' => 18,
+            'margin_footer' => 10,
+        ]);
 
         $path = "print-pdfs/{$download->user_id}/{$download->watermark_token}.pdf";
         Storage::disk($download->watermarked_disk ?: 'r2')->put($path, $pdfBytes);

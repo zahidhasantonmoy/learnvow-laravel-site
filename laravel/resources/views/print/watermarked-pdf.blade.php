@@ -5,27 +5,20 @@
     <title>{{ $book->title }} — Licensed Print-Ready Edition</title>
     <style>
         @page {
-            margin: 24mm 18mm 26mm 18mm;
+            footer: html_running-footer;
         }
         body {
-            font-family: DejaVu Sans, sans-serif;
+            font-family: hindsiliguri, sans-serif;
             color: #111827;
             font-size: 11pt;
             line-height: 1.65;
         }
         .running-footer {
-            position: fixed;
-            bottom: -16mm;
-            left: 0;
-            right: 0;
             border-top: 1px solid #DCE4EC;
             padding-top: 4pt;
             font-size: 8pt;
             color: #526071;
             text-align: center;
-        }
-        .page-number:before {
-            content: "Page " counter(page);
         }
         .license-box {
             border: 1.5pt solid #0F5C73;
@@ -65,9 +58,11 @@
     </style>
 </head>
 <body>
-    <div class="running-footer">
-        Personal use only — Licensed to {{ $buyerName }} (Order #{{ $orderNumber }}) · LearnVow Print-Ready PDF · Redistribution prohibited · <span class="page-number"></span>
-    </div>
+    <htmlpagefooter name="running-footer">
+        <div class="running-footer">
+            Personal use only — Licensed to {{ $buyerName }} (Order #{{ $orderNumber }}) · LearnVow Print-Ready PDF · Redistribution prohibited · Page {PAGENO}
+        </div>
+    </htmlpagefooter>
 
     <div class="license-box">
         <div class="brand">LearnVow — Licensed Print-Ready Edition</div>

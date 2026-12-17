@@ -211,7 +211,7 @@ it('1c. generates a watermarked print-ready PDF on private R2 disk, hides path, 
         ->toContain('Personal use only')
         ->toContain('Licensed Reader')
         ->toContain($download->order->order_number)
-        ->toContain('counter(page)');
+        ->toContain('{PAGENO}');
 
     // Other user blocked from downloading
     $this->actingAs($other, 'sanctum')
