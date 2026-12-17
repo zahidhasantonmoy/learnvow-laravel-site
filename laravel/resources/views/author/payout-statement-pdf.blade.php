@@ -4,14 +4,14 @@
     <meta charset="utf-8">
     <title>Payout Statement #{{ $payout->id }} — LearnVow</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; color: #14304A; font-size: 12px; line-height: 1.5; margin: 24px; }
-        .header { border-bottom: 2px solid #1B5E3B; padding-bottom: 12px; margin-bottom: 18px; }
-        .brand { font-size: 20px; font-weight: bold; color: #0D3A26; margin: 0; }
+        body { font-family: DejaVu Sans, sans-serif; color: #111827; font-size: 12px; line-height: 1.5; margin: 24px; }
+        .header { border-bottom: 2px solid #0F5C73; padding-bottom: 12px; margin-bottom: 18px; }
+        .brand { font-size: 20px; font-weight: bold; color: #0B4759; margin: 0; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th { background: #FAF5EA; border-bottom: 1px solid #D6CCB5; text-align: left; padding: 8px; font-size: 11px; color: #0D3A26; }
-        td { border-bottom: 1px solid #E5DEC9; padding: 8px; }
+        th { background: #F6F8FA; border-bottom: 1px solid #DCE4EC; text-align: left; padding: 8px; font-size: 11px; color: #0B4759; }
+        td { border-bottom: 1px solid #DCE4EC; padding: 8px; }
         .right { text-align: right; }
-        .summary { margin-top: 18px; background: #FDF8EE; border: 1px solid #E5DEC9; padding: 12px; }
+        .summary { margin-top: 18px; background: #F6F8FA; border: 1px solid #DCE4EC; border-left: 3px solid #0F5C73; padding: 12px; }
     </style>
 </head>
 <body>
@@ -21,7 +21,7 @@
 
     <div class="header">
         <p class="brand">LearnVow — Author Royalty Payout Statement</p>
-        <p style="margin: 4px 0 0; font-size: 11px; color: #475569;">
+        <p style="margin: 4px 0 0; font-size: 11px; color: #526071;">
             Statement #: <strong>LV-PAYOUT-{{ $payout->id }}</strong>
             &nbsp;|&nbsp; Period: <strong>{{ $payout->period_month }}</strong>
             &nbsp;|&nbsp; Status: <strong>{{ strtoupper($payout->status) }}</strong>
@@ -68,7 +68,7 @@
         </tbody>
     </table>
 
-    <p style="margin-top: 24px; font-size: 10px; color: #64748B;">
+    <p style="margin-top: 24px; font-size: 10px; color: #526071;">
         LearnVow Bangladesh — Transparent 80% net author royalty model. Approved by Super Admin.
     </p>
 </body>

@@ -9,7 +9,7 @@
         }
         body {
             font-family: DejaVu Sans, sans-serif;
-            color: #14304A;
+            color: #111827;
             font-size: 11pt;
             line-height: 1.65;
         }
@@ -18,10 +18,10 @@
             bottom: -16mm;
             left: 0;
             right: 0;
-            border-top: 1px solid #D9CEB8;
+            border-top: 1px solid #DCE4EC;
             padding-top: 4pt;
             font-size: 8pt;
-            color: #4B5563;
+            color: #526071;
             text-align: center;
         }
         .page-number:before {
@@ -37,17 +37,17 @@
         .brand {
             font-size: 14pt;
             font-weight: bold;
-            color: #0D3A26;
+            color: #0F5C73;
         }
         .title {
             font-size: 20pt;
             font-weight: bold;
-            color: #0D3A26;
+            color: #0B4759;
             margin: 12pt 0 6pt 0;
         }
         .meta {
             font-size: 10pt;
-            color: #374151;
+            color: #526071;
             margin-bottom: 10pt;
         }
         .chapter {
@@ -57,15 +57,14 @@
             page-break-before: auto;
         }
         h2 {
-            color: #0D3A26;
+            color: #0B4759;
             font-size: 15pt;
-            border-bottom: 1px solid #E5DEC9;
+            border-bottom: 1px solid #DCE4EC;
             padding-bottom: 4pt;
         }
     </style>
 </head>
 <body>
-    {{-- Running watermark + page number stamped onto EVERY page --}}
     <div class="running-footer">
         Personal use only — Licensed to {{ $buyerName }} (Order #{{ $orderNumber }}) · LearnVow Print-Ready PDF · Redistribution prohibited · <span class="page-number"></span>
     </div>
@@ -80,7 +79,7 @@
             <strong>{{ $buyerName }}</strong> (Order <strong>#{{ $orderNumber }}</strong>) for personal printing and reading only.
             Commercial reproduction, file sharing, public distribution, or resale is strictly prohibited.
         </p>
-        <p style="font-size: 9pt; color: #6B7280;">Issued at: {{ $issuedAt }} · LearnVow Bangladesh</p>
+        <p style="font-size: 9pt; color: #526071;">Issued at: {{ $issuedAt }} · LearnVow Bangladesh</p>
     </div>
 
     @forelse ($chapters as $idx => $chapter)

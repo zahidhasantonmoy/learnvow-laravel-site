@@ -1,0 +1,246 @@
+# LearnVow — Code-Verified UI Checklist (`UI_CHECKLIST.md`)
+
+> **Audit Date:** 2026-12-17  
+> **Design System:** Direction 2 — **Quiet Daylight** (`#F6F8FA` canvas, `#FFFFFF` cards, `#DCE4EC` borders, `#0F5C73` ocean-teal primary, `#5B6AD0` periwinkle accent, folded-page SVG emblem, bilingual EN/BN)  
+> **Evidence Sources:** Actual Laravel codebase (`laravel/database/seeders/RolesAndSuperAdminSeeder.php`, `laravel/routes/web.php`, `laravel/app/Http/Middleware/*`, `laravel/app/Policies/*`, `laravel/app/Providers/Filament/*`, `laravel/app/Filament/*`, `laravel/resources/views/*`) compared directly against live **Stitch MCP** (`list_screens` across all 7 role projects).
+
+---
+
+## 1. Roles Discovered From Code
+
+All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdminSeeder.php` (guard `web`, via `spatie/laravel-permission`) and enforced through middleware (`EnsureAccountIsActive`, `EnsureApprovedAuthor`, `EnsureEmailIsVerifiedForPurchase`, `EnsurePremiumAccess`, `RedirectWrongRoleOnPartnerLogin`), 19 Policies (`laravel/app/Policies/*.php`), and 2 Filament Panel Providers (`AdminPanelProvider` at `/admin`, `PrintPartnerPanelProvider` at `/print-partner`).
+
+| # | Role (`web` guard) | Code Enforcement | Stitch Project (`projectId`) | Stitch Screens Present |
+|---:|---|---|---|---:|
+| 1 | `guest` *(implicit unauthenticated)* | Public routes (`public.cache:60`, `SetLocale`), `books.browse` | `LearnVow Web 01 Guest` (`5462844347298577282`) | **30 / 30** (120 nodes) |
+| 2 | `reader` *(default logged-in user)* | `auth`, `EnsureAccountIsActive`, `EnsureEmailIsVerifiedForPurchase` | `LearnVow Web 02 Reader` (`5506302507857505807`) | **23 / 30** (92 nodes) |
+| 3 | `author` *(add-on role on Reader)* | `EnsureApprovedAuthor`, `/author/*` route group | `LearnVow Web 03 Author` (`9903581268569942816`) | **8 / 13** (32 nodes) |
+| 4 | `admin` | `AdminPanelProvider` (`/admin`), 19 Policies (no settings/pricing/roles/payouts) | `LearnVow Web 04 Admin` (`17560532097170960458`) | **10 / 15** (40 nodes) |
+| 5 | `support` *(Support / Moderator)* | `AdminPanelProvider` (`/admin`), `SupportTicketPolicy`, `ReportPolicy`, `ReviewPolicy`, `FaqPolicy` | `LearnVow Web 05 Support` (`1202769670594585872`) | **8 / 8** (32 nodes) |
+| 6 | `print-partner` *(external)* | `PrintPartnerPanelProvider` (`/print-partner`), `RedirectWrongRoleOnPartnerLogin`, `PrintOrderPolicy` | `LearnVow Web 06 Print Partner` (`11860828161839226307`) | **5 / 5** (20 nodes) |
+| 7 | `super-admin` *(single owner account)* | `Gate::before`, `PlatformSettingPolicy`, `RolePolicy`, `UserPolicy`, `AuthorPayoutPolicy`, `AuditLogPolicy` | `LearnVow Web 07 Super Admin` (`276072977032959623`) | **10 / 13** (40 nodes) |
+
+---
+
+## 2. Executive Status Summary
+
+### Status Definitions
+- **`APPLIED`** — Exists in Laravel, matching design exists in Stitch MCP, and Quiet Daylight UI is applied in actual code (zero legacy `#FDF8EE`/`#1B5E3B`/`#0D3A26` styling).
+- **`PARTIAL`** — Exists in both Laravel and Stitch MCP, Quiet Daylight is partially applied, but specific legacy hex tokens or structural parity gaps remain in code.
+- **`NOT_APPLIED`** — Exists in Laravel, but still uses legacy warm-cream/forest-green CSS (`#1B5E3B`, `#0D3A26`, `#FDF8EE`, `#FAF5EA`).
+- **`NO_DESIGN`** — Exists in Laravel (with Quiet Daylight styling already coded unless noted), but has **0 nodes** in Stitch MCP (`list_screens`).
+- **`MISSING_SCREEN`** — Design exists in Stitch MCP, but the route/Blade view is missing in Laravel.
+
+### Counts Across All 114 Mapped Screens + 3 PDF/Download Templates
+
+| Group / Role | Total Entries | `APPLIED` | `PARTIAL` | `NOT_APPLIED` | `NO_DESIGN` | `MISSING_SCREEN` |
+|---|---:|---:|---:|---:|---:|---:|
+| **Shared / Public (Guest)** | 30 | 26 | 2 | 0 | 0 | 2 |
+| **Reader** | 31 *(30 + invoice PDF)* | 23 | 0 | 0 | 8 | 0 |
+| **Author** | 14 *(13 + payout PDF)* | 8 | 0 | 0 | 6 | 0 |
+| **Admin** | 15 | 10 | 0 | 0 | 5 | 0 |
+| **Support / Moderator** | 8 | 8 | 0 | 0 | 0 | 0 |
+| **Print Partner** | 5 | 5 | 0 | 0 | 0 | 0 |
+| **Super Admin** | 13 | 10 | 0 | 0 | 3 | 0 |
+| **Total** | **116** | **90** | **2** | **0** | **22** | **2** |
+
+> **Stitch Variant Note (from live `list_screens`):** In Stitch MCP, `01 Guest` (30), `02 Reader` (23), and `03 Author` (8) currently have `Desktop EN` (2x duplicate) + `Desktop BN` + `Mobile EN`, with `Mobile BN` not yet generated in Stitch. Laravel implements responsive EN & BN mobile (`375px`) via `layouts/app.blade.php` and Tailwind responsive utilities.
+
+---
+
+## 3. Shared / Public Screens (Guest — `LearnVow Web 01 Guest`)
+
+*All public routes (`/` and `/{locale}/...`), shared auth entry screens, public reader/audio samples, help/legal/blog, and branded error pages. Storefront views extend `layouts/app.blade.php` (Quiet Daylight runtime tokens + folded-page SVG logo in header & footer).*
+
+| Screen ID | Screen Name | Route(s) | Blade File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-001` | Home | `/`, `/{locale}` | `resources/views/catalog/home.blade.php` | `LV-001 Home` | **`APPLIED`** | 12-col Quiet Daylight hero + periwinkle `#EEF0FB`/`#5B6AD0` Premium `৳99`/`৳৯৯` card, folded-page SVG in header & footer. |
+| `LV-002` | Book Detail | `/books/{slug}`, `/{locale}/books/{slug}` | `resources/views/catalog/book-detail.blade.php` | `LV-002 Book Detail` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-003` | EPUB Reader — Main View | `/reader/{slug}` | `resources/views/reader/show.blade.php` | `LV-003 EPUB Reader — Main View` | **`APPLIED`** | Standalone reader with `#0F5C73` theme-color & Quiet Daylight shell (`#FDF8EE` on line 255 is strictly the opt-in Paper theme swatch button). |
+| `LV-004` | Login | `/login`, `/{locale}/login` | `resources/views/auth/login.blade.php` | `LV-004 Login` | **`APPLIED`** | Standalone page with Quiet Daylight runtime CSS block (`#F6F8FA`, `#0F5C73`) & folded-page SVG logo. |
+| `LV-005` | Reader — TOC & In-Book Search | `/reader/{slug}#toc` | `resources/views/reader/show.blade.php` | `LV-005 Reader — TOC & In-Book Search` | **`APPLIED`** | Drawer inside `reader/show.blade.php`. |
+| `LV-006` | Reader — Typography & Display Settings | `/reader/{slug}#settings` | `resources/views/reader/show.blade.php` | `LV-006 Reader — Typography & Display Settings` | **`APPLIED`** | Popover inside `reader/show.blade.php` (Light/Paper/Sepia/Dark themes, font size, spacing, TTS). |
+| `LV-007` | Reader — Bengali/English Dictionary Popup | `/reader/{slug}#dictionary` | `resources/views/reader/show.blade.php` | `LV-007 Reader — Bengali/English Dictionary Popup` | **`APPLIED`** | Word-tap popup inside `reader/show.blade.php`. |
+| `LV-010` | PDF Fixed-Layout Reader | `/reader/{slug}` *(PDF mode)* | `resources/views/reader/show.blade.php` | `LV-010 PDF Fixed-Layout Reader` | **`APPLIED`** | PDF.js fixed-layout mode inside `reader/show.blade.php`. |
+| `LV-011` | Register Account | `/login#register` (`POST /register`) | `resources/views/auth/login.blade.php` | `LV-011 Register Account` | **`PARTIAL`** | Kept inside `auth/login.blade.php` by decision. **[BROWSER TEST REQUIRED]** |
+| `LV-012` | Phone OTP Verification | `/login#otp` (`POST /login/otp/verify`) | `resources/views/auth/login.blade.php` | `LV-012 Phone OTP Verification` | **`PARTIAL`** | Kept inside `auth/login.blade.php` by decision. **[BROWSER TEST REQUIRED]** |
+| `LV-013` | Google Sign-In & Account Linking | `/auth/google/redirect`, `/auth/google/callback` | *(None — controller redirect only)* | `LV-013 Google Sign-In & Account Linking` | **`MISSING_SCREEN`** | `WebAuthController` handles OAuth redirect/callback directly; no dedicated account-linking confirmation Blade screen exists. |
+| `LV-014` | Forgot Password | `/forgot-password`, `/{locale}/forgot-password` | `resources/views/auth/forgot-password.blade.php` | `LV-014 Forgot Password` | **`APPLIED`** | Standalone page with Quiet Daylight runtime CSS & folded-page SVG logo. |
+| `LV-015` | Onboarding (Language, Interests & Passkey) | `/onboarding` *(not defined)* | *(None)* | `LV-015 Onboarding (Language, Interests & Passkey)` | **`MISSING_SCREEN`** | Stitch has 3-step `/onboarding` design; no route, controller, or Blade view exists in `laravel/`. |
+| `LV-016` | Catalog / Browse & Filters | `/books`, `/{locale}/books` | `resources/views/catalog/browse.blade.php` | `LV-016 Catalog / Browse & Filters` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-017` | Search (Bangla, English & Transliteration) | `/search`, `/{locale}/search` | `resources/views/catalog/browse.blade.php` | `LV-017 Search` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-018` | Categories & Category Detail | `/categories/{slug}`, `/{locale}/categories/{slug}` | `resources/views/catalog/browse.blade.php` | `LV-018 Categories & Category Detail` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-019` | Book Series Detail | `/series/{slug}`, `/{locale}/series/{slug}` | `resources/views/catalog/series.blade.php` | `LV-019 Book Series Detail` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-020` | Author Public Profile | `/authors/{slug}`, `/{locale}/authors/{slug}` | `resources/views/catalog/author.blade.php` | `LV-020 Author Public Profile` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-027` | Reading Circles (Book Clubs) Directory | `/clubs`, `/{locale}/clubs` | `resources/views/clubs/index.blade.php` | `LV-027 Reading Circles Directory` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-028` | Shareable Quote Card Public Page | `/quotes/{token}` | `resources/views/engagement/quote-card.blade.php` | `LV-028 Shareable Quote Card Public Page` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-029` | Audiobook Player | `/audiobook/{slug}` | `resources/views/reader/audiobook.blade.php` | `LV-029 Audiobook Player` | **`APPLIED`** | Standalone player with `#0F5C73` theme-color & zero legacy hex. |
+| `LV-048` | Help Center & Searchable FAQs | `/help`, `/{locale}/help` | `resources/views/legal/faq.blade.php` | `LV-048 Help Center & Searchable FAQs` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-049` | Book Copyright & License Page | `/books/{slug}/license`, `/{locale}/books/{slug}/license` | `resources/views/catalog/book-license.blade.php` | `LV-049 Book Copyright & License Page` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-050` | Legal Policies, Royalty & Publishing Guide | `/legal/{slug}`, `/royalty-policy`, `/publishing-guide` | `resources/views/legal/show.blade.php` | `LV-050 Legal Policies, Royalty & Publishing Guide` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-093` | Reset Password | `/reset-password/{token}` | `resources/views/auth/reset-password.blade.php` | `LV-093 Reset Password` | **`APPLIED`** | Standalone page with Quiet Daylight runtime CSS & folded-page SVG logo. |
+| `LV-094` | Reading Circle Room & Discussion | `/clubs/{slug}`, `/{locale}/clubs/{slug}` | `resources/views/clubs/show.blade.php` | `LV-094 Reading Circle Room & Discussion` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-095` | Blog Index | `/blog`, `/{locale}/blog` | `resources/views/blog/index.blade.php` | `LV-095 Blog Index` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-096` | Blog Article Detail | `/blog/{slug}`, `/{locale}/blog/{slug}` | `resources/views/blog/show.blade.php` | `LV-096 Blog Article Detail` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-097` | Branded 404 Not Found Page | `/*` *(HTTP 404)* | `resources/views/errors/404.blade.php` | `LV-097 Branded 404 Not Found Page` | **`APPLIED`** | Standalone Quiet Daylight (`#F6F8FA`, `#0F5C73`), folded-page SVG, EN/BN copy, inline catalog search. |
+| `LV-098` | Branded 403 Access Denied Page | `/*` *(HTTP 403)* | `resources/views/errors/403.blade.php` | `LV-098 Branded 403 Access Denied Page` | **`APPLIED`** | Standalone Quiet Daylight (`#F6F8FA`, `#5B6AD0` badge, `#0F5C73` CTA), folded-page SVG, EN/BN copy. |
+
+---
+
+## 4. Reader Role (`LearnVow Web 02 Reader`)
+
+*Authenticated routes (`auth`, `EnsureAccountIsActive`). Note: 7 screens (`LV-008`, `LV-009`, `LV-022`, `LV-023`, `LV-024`, `LV-032`, `LV-034`) are implemented with Quiet Daylight in Laravel but have **0 nodes** in Stitch MCP (`NO_DESIGN`).*
+
+| Screen ID | Screen Name | Route(s) | Blade File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-008` | Reader — Highlight, Note & Bookmark Sheet | `/reader/{slug}#highlight` | `resources/views/reader/show.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`reader/show.blade.php`, Quiet Daylight), 0 nodes in Stitch MCP. |
+| `LV-009` | Reader — Book Notebook | `/reader/{slug}/notebook` | `resources/views/reader/notebook.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`#0F5C73` theme-color, zero legacy hex), 0 nodes in Stitch MCP. |
+| `LV-021` | My Library | `/my-library`, `/library`, `/{locale}/my-library` | `resources/views/reader/library.blade.php` | `LV-021 My Library` | **`APPLIED`** | Extends `layouts.app`; all EN/BN labels including Wishlist/Collections/Browse pills localized. |
+| `LV-022` | Offline Library & Downloads Manager | `/offline-library` | `resources/views/reader/offline-library.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, zero legacy hex), 0 nodes in Stitch MCP. |
+| `LV-023` | Wishlist | `/wishlist` | `resources/views/engagement/wishlist.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, zero legacy hex), 0 nodes in Stitch MCP. |
+| `LV-024` | Collections & Custom Shelves | `/collections` | `resources/views/engagement/collections.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, zero legacy hex), 0 nodes in Stitch MCP. |
+| `LV-025` | Reading Stats, Goals & Streaks | `/reading-stats` | `resources/views/engagement/reading-stats.blade.php` | `LV-025 Reading Stats, Goals & Streaks` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-026` | My Vocabulary List | `/vocabulary` | `resources/views/engagement/vocabulary.blade.php` | `LV-026 My Vocabulary List` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-030` | LearnVow Premium & 7-Day Free Trial | `/subscription` | `resources/views/billing/subscription.blade.php` | `LV-030 LearnVow Premium & 7-Day Free Trial` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-031` | Per-Book Checkout | `/checkout/books/{slug}` | `resources/views/billing/checkout.blade.php` | `LV-031 Per-Book Checkout` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-032` | Manual bKash / Nagad TrxID Submission | `/checkout/books/{slug}#trx` | `resources/views/billing/checkout.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`billing/checkout.blade.php`), 0 nodes in Stitch MCP. |
+| `LV-033` | Order Detail, Fix TrxID & PDF Invoice | `/orders/{order}` | `resources/views/billing/order-show.blade.php` | `LV-033 Order Detail, Fix TrxID & PDF Invoice` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens. |
+| — *(PDF)* | Order PDF Invoice Download | `/orders/{order}/invoice` | `resources/views/billing/invoice-pdf.blade.php` | *(Sub-asset of `LV-033`)* | **`NO_DESIGN`** | Quiet Daylight applied (`#0F5C73`, `#0B4759`, `#F6F8FA`, `#DCE4EC`, zero legacy hex); no separate Stitch screen. |
+| `LV-034` | Account Balance & Top-Up | `/wallet` | `resources/views/billing/wallet.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`Account Balance` / `অ্যাকাউন্ট ব্যালেন্স`, Quiet Daylight), 0 nodes in Stitch MCP. |
+| `LV-035` | Gift a Book & Redeem Gift Code | `/gifts/redeem` | `resources/views/billing/gift-redeem.blade.php` | `LV-035 Gift a Book & Redeem Gift Code` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-036` | Coupons & Promo Code Sheet | `/checkout/books/{slug}#coupon` | `resources/views/billing/checkout.blade.php` | `LV-036 Coupons & Promo Code Sheet` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens. |
+| `LV-037` | Order History | `/orders` | `resources/views/billing/orders.blade.php` | `LV-037 Order History` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-038` | Account Profile & Preferences | `/account/profile` | `resources/views/account/profile.blade.php` | `LV-038 Account Profile & Preferences` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-039` | Account Deletion & Data Privacy | `/account/profile#delete` | `resources/views/account/profile.blade.php` | `LV-039 Account Deletion & Data Privacy` | **`APPLIED`** | Section inside `account/profile.blade.php`. |
+| `LV-040` | Active Devices (3-Device Limit) | `/account/devices` | `resources/views/account/devices.blade.php` | `LV-040 Active Devices` | **`APPLIED`** | Extends `layouts.app`; multiline `@php` fixed, zero legacy hex. |
+| `LV-041` | Print-on-Demand (BD POD) Checkout | `/books/{slug}/print` | `resources/views/print/checkout.blade.php` | `LV-041 Print-on-Demand Checkout` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-042` | Licensed Watermarked Print-Ready PDF | `/books/{slug}/print#pdf`, `/print-pdfs/{pdfDownload}/download` | `resources/views/print/checkout.blade.php`, `resources/views/print/watermarked-pdf.blade.php` | `LV-042 Licensed Watermarked Print-Ready PDF` | **`APPLIED`** | Quiet Daylight applied across checkout & PDF (`#0F5C73`, `#0B4759`, `#F6F8FA`, `#DCE4EC`, zero legacy hex). *(DomPDF Bengali font limitation: see Section 10.)* |
+| `LV-043` | Print Order Tracking | `/print-orders` | `resources/views/print/orders.blade.php` | `LV-043 Print Order Tracking` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-044` | Support Tickets & New Ticket | `/support`, `/support-tickets`, `/{locale}/support` | `resources/views/support/index.blade.php` | `LV-044 Support Tickets & New Ticket` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-045` | Support Ticket Thread | `/support#thread` | `resources/views/support/index.blade.php` | `LV-045 Support Ticket Thread` | **`APPLIED`** | Thread panel inside `support/index.blade.php`. |
+| `LV-046` | Notifications Inbox & Preferences | `/notifications` | `resources/views/engagement/notifications.blade.php` | `LV-046 Notifications Inbox & Preferences` | **`APPLIED`** | Extends `layouts.app`; multiline `@php` fixed, zero legacy hex. |
+| `LV-047` | Refer & Earn | `/referrals` | `resources/views/engagement/referrals.blade.php` | `LV-047 Refer & Earn` | **`APPLIED`** | Extends `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-051` | Become an Author (Application & Pending) | `/become-author` | `resources/views/author/apply.blade.php` | `LV-051 Become an Author` | **`APPLIED`** | Standalone page with Quiet Daylight runtime CSS (`#F6F8FA`, `#0F5C73`) & folded-page SVG logo. |
+| `LV-099` | Vocabulary Flashcard Quiz | `/vocabulary/quiz` | `resources/views/engagement/vocabulary-quiz.blade.php` | `LV-099 Vocabulary Flashcard Quiz` | **`APPLIED`** | Extends `layouts.app`; multiline `@php` fixed, zero legacy hex. |
+| `LV-100` | Email & Phone Purchase Verification Gates | `/email/verify`, `/phone/verify` | `resources/views/auth/verify-email.blade.php`, `resources/views/auth/verify-phone.blade.php` | `LV-100 Email & Phone Purchase Verification Gates` | **`APPLIED`** | Both extend `layouts.app`; Quiet Daylight tokens, zero legacy hex. |
+| `LV-101` | Abuse & Copyright Takedown Report Form | `/reports/create` | `resources/views/engagement/report-create.blade.php` | `LV-101 Abuse & Copyright Takedown Report Form` | **`APPLIED`** | Extends `layouts.app`; 48h SLA badge, EN & formal `আপনি` BN translations. |
+
+---
+
+## 5. Author Role (`LearnVow Web 03 Author`)
+
+*Protected by `EnsureApprovedAuthor` under `/author/*`. All studio pages extend `layouts/app.blade.php` and include `author/_nav.blade.php` (periwinkle `Author Studio` pill + `← Switch to Reader`). Note: 5 Part-1 screens have 0 nodes in Stitch MCP (`NO_DESIGN`), and `payout-statement-pdf.blade.php` still has legacy CSS (`NOT_APPLIED`).*
+
+| Screen ID | Screen Name | Route(s) | Blade File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-052` | Author Studio Dashboard | `/author/dashboard` | `resources/views/author/dashboard.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app` + `author/_nav.blade.php`, Quiet Daylight), 0 nodes in Stitch MCP. |
+| `LV-053` | Author — My Books List | `/author/books` | `resources/views/author/books.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, localized book statuses), 0 nodes in Stitch MCP. |
+| `LV-054` | Author — Create/Edit Book & Direct R2 Upload | `/author/books/create`, `/author/books/{book}/edit` | `resources/views/author/book-form.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, zero legacy hex), 0 nodes in Stitch MCP. |
+| `LV-055` | Author — Audio Chapters Manager | `/author/audio` | `resources/views/author/audio.blade.php` | `LV-055 Author — Audio Chapters Manager` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-056` | Author — Analytics | `/author/analytics` | `resources/views/author/analytics.blade.php` | `LV-056 Author — Analytics` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-057` | Author — Reader Reviews & Replies | `/author/reviews` | `resources/views/author/reviews.blade.php` | `LV-057 Author — Reader Reviews & Replies` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-058` | Author — Per-Book Sales Earnings Ledger | `/author/earnings` | `resources/views/author/earnings.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, zero legacy hex), 0 nodes in Stitch MCP. |
+| `LV-059` | Author — Payouts & Monthly Statements | `/author/payouts` | `resources/views/author/payouts.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (`layouts.app`, zero legacy hex), 0 nodes in Stitch MCP. |
+| — *(PDF)* | Author Payout Statement PDF | `/author/payouts/{payout}/statement` | `resources/views/author/payout-statement-pdf.blade.php` | *(Sub-asset of `LV-059`)* | **`NO_DESIGN`** | Quiet Daylight styling applied (`#0F5C73`, `#0B4759`, `#F6F8FA`, `#DCE4EC`, zero legacy hex); no separate Stitch screen. *(DomPDF Bengali font limitation: see Section 10.)* |
+| `LV-060` | Author — Promotions (Free Days & Discounts) | `/author/promotions` | `resources/views/author/promotions.blade.php` | `LV-060 Author — Promotions` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-061` | Author — Studio Settings & bKash Update | `/author/settings` | `resources/views/author/settings.blade.php` | `LV-061 Author — Studio Settings & bKash Update` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-062` | Author — Tax & KYC Verification | `/author/tax-kyc` | `resources/views/author/tax-kyc.blade.php` | `LV-062 Author — Tax & KYC Verification` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-102` | Author — Subscription Reading-Time Pool | `/author/pool` | `resources/views/author/pool.blade.php` | `LV-102 Author — Subscription Reading-Time Pool` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+| `LV-103` | Author — Print Copies & BD POD Sales | `/author/print-copies` | `resources/views/author/print-copies.blade.php` | `LV-103 Author — Print Copies & BD POD Sales` | **`APPLIED`** | Extends `layouts.app` + `author/_nav.blade.php`; zero legacy hex. |
+
+---
+
+## 6. Admin Role (`LearnVow Web 04 Admin`)
+
+*Served via `AdminPanelProvider` (`/admin`) with `#0F5C73` primary, `#5B6AD0` info, `filament/components/brand-logo.blade.php`, `filament/components/topbar-locale-switcher.blade.php`, and `filament/components/quiet-daylight-styles.blade.php` injected into `HEAD_END`. Note: 5 Part-1 screens have 0 nodes in Stitch MCP (`NO_DESIGN`).*
+
+| Screen ID | Screen Name | Route(s) | Blade / Filament File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-063` | Admin — Operations Dashboard | `/admin` | `Filament: AdminOperationsStatsWidget` | *(Missing in Stitch)* | **`NO_DESIGN`** | Quiet Daylight Filament panel + localized KPI widget; 0 nodes in Stitch MCP. |
+| `LV-064` | Admin — Manual Payment TrxID Queue | `/admin/payments` | `Filament: PaymentResource` | *(Missing in Stitch)* | **`NO_DESIGN`** | Quiet Daylight Filament panel + EN/BN labels; 0 nodes in Stitch MCP. |
+| `LV-065` | Admin — Book Review & Catalog Queue | `/admin/books` | `Filament: BookResource` + `resources/views/filament/modals/book-preview.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Quiet Daylight panel + zero legacy hex in modal; 0 nodes in Stitch MCP. |
+| `LV-066` | Admin — Author Applications & Detail | `/admin/authors`, `/admin/authors/{record}` | `Filament: AuthorResource`, `ViewAuthor` | *(Missing in Stitch)* | **`NO_DESIGN`** | Quiet Daylight Filament panel + EN/BN labels; 0 nodes in Stitch MCP. |
+| `LV-067` | Admin — Orders & 7-Day Refunds | `/admin/orders` | `Filament: OrderResource` | *(Missing in Stitch)* | **`NO_DESIGN`** | Quiet Daylight Filament panel + EN/BN labels; 0 nodes in Stitch MCP. |
+| `LV-068` | Admin — Subscriptions Management | `/admin/subscriptions` | `Filament: SubscriptionResource` | `LV-068 Admin — Subscriptions Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-069` | Admin — Print Orders Queue & Assignment | `/admin/print-orders` | `Filament: PrintOrderResource` | `LV-069 Admin — Print Orders Queue & Assignment` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-070` | Admin — Coupons Management | `/admin/coupons` | `Filament: CouponResource` | `LV-070 Admin — Coupons Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-071` | Admin — Author Payouts (Read-Only) | `/admin/author-payouts` | `Filament: AuthorPayoutResource` | `LV-071 Admin — Author Payouts (Read-Only)` | **`APPLIED`** | Quiet Daylight Filament panel + policy-enforced read-only for Admin. |
+| `LV-104` | Admin — Account Balance Transactions Ledger | `/admin/transactions` | `Filament: TransactionResource` | `LV-104 Admin — Account Balance Transactions Ledger` | **`APPLIED`** | Quiet Daylight Filament panel + `Account Balance` / `অ্যাকাউন্ট ব্যালেন্স` labels. |
+| `LV-105` | Admin — Readers Directory (Read-Only) | `/admin/readers` | `Filament: ReaderDirectoryResource` | `LV-105 Admin — Readers Directory (Read-Only)` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-106` | Admin — Categories Management | `/admin/categories` | `Filament: CategoryResource` | `LV-106 Admin — Categories Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-107` | Admin — Homepage Banners Management | `/admin/banners` | `Filament: BannerResource` | `LV-107 Admin — Homepage Banners Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-108` | Admin — CMS Pages Management | `/admin/pages` | `Filament: PageResource` | `LV-108 Admin — CMS Pages Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-109` | Admin — Author Promotions Moderation | `/admin/author-promotions` | `Filament: AuthorPromotionResource` | `LV-109 Admin — Author Promotions Moderation` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+
+---
+
+## 7. Support / Moderator Role (`LearnVow Web 05 Support`)
+
+*Served via `AdminPanelProvider` (`/admin`), strictly scoped by `SupportTicketPolicy`, `ReportPolicy`, `ReviewPolicy`, `FaqPolicy`. All 8/8 screens exist in Stitch MCP and are applied in Laravel.*
+
+| Screen ID | Screen Name | Route(s) | Blade / Filament File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-072` | Support — Ticket Queue | `/admin/support-tickets` | `Filament: SupportTicketResource` + `SupportTicketStatsWidget` | `LV-072 Support — Ticket Queue` | **`APPLIED`** | Quiet Daylight Filament panel + KPI widget + `lang/*/support.php`. |
+| `LV-073` | Support — Ticket Thread (Reply & Escalate) | `/admin/support-tickets/{record}` | `Filament: ViewSupportTicket` + `resources/views/filament/modals/support-thread.blade.php` | `LV-073 Support — Ticket Thread` | **`APPLIED`** | Quiet Daylight thread modal, zero legacy hex. |
+| `LV-074` | Support — Escalations Queue | `/admin/escalations` *(alias `/admin/support-escalations`)* | `Filament: EscalationsPage` + `resources/views/filament/pages/escalations.blade.php` | `LV-074 Support — Escalations Queue` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
+| `LV-075` | Support — 48h SLA Content Reports Queue | `/admin/reports` | `Filament: ReportResource` + `ReportSlaStatsWidget` | `LV-075 Support — 48h SLA Content Reports Queue` | **`APPLIED`** | Quiet Daylight Filament panel + 48h SLA widget. |
+| `LV-076` | Support — Review Moderation | `/admin/reviews` | `Filament: ReviewResource` | `LV-076 Support — Review Moderation` | **`APPLIED`** | Quiet Daylight Filament panel + dual-side `BnNumeral` ratings (`★ ৫ / ৫`). |
+| `LV-110` | Support — FAQs Manager | `/admin/faqs` *(alias `/admin/support-faqs`)* | `Filament: FaqResource` | `LV-110 Support — FAQs Manager` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN labels. |
+| `LV-111` | Support — SMS & Email Broadcast Campaigns | `/admin/sms-broadcast` | `Filament: SmsBroadcastPage` + `resources/views/filament/pages/sms-broadcast.blade.php` | `LV-111 Support — SMS & Email Broadcast Campaigns` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
+| `LV-112` | Staff — Admin Login & Optional 2FA Profile | `/admin/login`, `/admin/profile` | `Filament: AdminPanelProvider` (`login()`, `profile()`, `AppAuthentication`) | `LV-112 Staff — Admin Login & Optional 2FA Profile` | **`APPLIED`** | Quiet Daylight Filament auth & TOTP 2FA profile shell. |
+
+---
+
+## 8. Print Partner Role (`LearnVow Web 06 Print Partner`)
+
+*Served via dedicated `PrintPartnerPanelProvider` (`/print-partner`) with `RedirectWrongRoleOnPartnerLogin`, `#0F5C73` primary, `filament/print-partner/brand-logo.blade.php`, and `filament/components/quiet-daylight-styles.blade.php`. All 5/5 screens exist in Stitch MCP and are applied in Laravel.*
+
+| Screen ID | Screen Name | Route(s) | Blade / Filament File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-113` | Print Partner — Login & Auto-Redirect | `/print-partner/login` | `Filament: PrintPartnerPanelProvider` + `RedirectWrongRoleOnPartnerLogin` | `LV-113 Print Partner — Login & Auto-Redirect` | **`APPLIED`** | Quiet Daylight Filament auth shell + wrong-role redirect guard. |
+| `LV-077` | Print Partner — Assigned Print Orders Queue | `/print-partner/assigned-print-orders` | `Filament: AssignedPrintOrderResource` + `AssignedPrintQueueStatsWidget` | `LV-077 Print Partner — Assigned Print Orders Queue` | **`APPLIED`** | Quiet Daylight Filament table + 4-KPI queue widget. |
+| `LV-078` | Print Partner — Order Detail & Pipeline | `/print-partner/assigned-print-orders/{record}` | `Filament: ViewAssignedPrintOrder` + `resources/views/filament/print-partner/view-order.blade.php` | `LV-078 Print Partner — Order Detail & Pipeline` | **`APPLIED`** | Quiet Daylight custom Blade detail page, zero legacy hex. |
+| `LV-079` | Print Partner — Completed Orders History | `/print-partner/history` | `Filament: CompletedPrintOrderResource` + `CompletedPrintStatsWidget` | `LV-079 Print Partner — Completed Orders History` | **`APPLIED`** | Quiet Daylight Filament table + summary KPI widget & courier filter. |
+| `LV-080` | Print Partner — Partner Profile | `/print-partner/profile` | `Filament: PartnerProfilePage` + `resources/views/filament/print-partner/profile.blade.php` | `LV-080 Print Partner — Partner Profile` | **`APPLIED`** | Quiet Daylight custom Filament page + password update card, zero legacy hex. |
+
+---
+
+## 9. Super Admin Role (`LearnVow Web 07 Super Admin`)
+
+*Served via `AdminPanelProvider` (`/admin`), gated to `super-admin` via `Gate::before` and policies. Note: 3 Part-3 screens (`LV-090`, `LV-091`, `LV-114`) are implemented with Quiet Daylight in Laravel but have 0 nodes in Stitch MCP (`NO_DESIGN`).*
+
+| Screen ID | Screen Name | Route(s) | Blade / Filament File | Matching Stitch Screen | Status | Code-Verified Notes |
+|---|---|---|---|---|---|---|
+| `LV-081` | Super Admin — Platform Settings & Pricing | `/admin/settings` | `Filament: PlatformSettingsPage` + `resources/views/filament/pages/platform-settings.blade.php` | `LV-081 Super Admin — Platform Settings & Pricing` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
+| `LV-082` | Super Admin — Roles & Permissions | `/admin/roles` | `Filament: RoleResource` | `LV-082 Super Admin — Roles & Permissions` | **`APPLIED`** | Quiet Daylight Filament resource + EN/BN labels. |
+| `LV-083` | Super Admin — Users & Staff Management | `/admin/users` | `Filament: UserResource` | `LV-083 Super Admin — Users & Staff Management` | **`APPLIED`** | Quiet Daylight Filament resource + EN/BN labels. |
+| `LV-084` | Super Admin — Global Device Revocation | `/admin/devices` | `Filament: DeviceResource` | `LV-084 Super Admin — Global Device Revocation` | **`APPLIED`** | Quiet Daylight Filament resource + EN/BN labels. |
+| `LV-085` | Super Admin — Author Payout Approvals | `/admin/author-payouts#approve` | `Filament: AuthorPayoutResource` | `LV-085 Super Admin — Author Payout Approvals` | **`APPLIED`** | Quiet Daylight Filament resource + Super Admin approve/reject actions. |
+| `LV-086` | Super Admin — Subscription Pool & Distribution | `/admin/pool` *(alias `/admin/subscription-pool`)* | `Filament: SubscriptionPoolPage` + `resources/views/filament/pages/subscription-pool.blade.php` | `LV-086 Super Admin — Subscription Pool & Distribution` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
+| `LV-087` | Super Admin — Executive Analytics & Exports | `/admin#analytics`, `/admin/exports/orders`, `/admin/exports/payouts` | `Filament: SuperAdminAnalyticsWidget` + `AdminFinanceExportController` | `LV-087 Super Admin — Executive Analytics & Exports` | **`APPLIED`** | Quiet Daylight analytics widget + Excel exports. |
+| `LV-088` | Super Admin — Audit Logs Diff Viewer | `/admin/audit-logs` | `Filament: AuditLogResource` | `LV-088 Super Admin — Audit Logs Diff Viewer` | **`APPLIED`** | Quiet Daylight Filament resource + JSON diff viewer. |
+| `LV-089` | Super Admin — Backups & Recovery | `/admin/backups` | `Filament: BackupsPage` + `resources/views/filament/pages/backups.blade.php` | `LV-089 Super Admin — Backups & Recovery` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
+| `LV-090` | Super Admin — Content Protection & DRM | `/admin/protection` | `Filament: ContentProtectionPage` + `resources/views/filament/pages/content-protection.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (Quiet Daylight custom Filament page), 0 nodes in Stitch MCP. |
+| `LV-091` | Super Admin — AI, Crawler & GEO Policy | `/admin/ai-features` | `Filament: AiFeaturesPage` + `resources/views/filament/pages/ai-features.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (Quiet Daylight custom Filament page), 0 nodes in Stitch MCP. |
+| `LV-092` | Super Admin — SMS Gateway Monitor & Outbox | `/admin/sms-gateway` | `Filament: SmsGatewayPage` + `resources/views/filament/pages/sms-gateway.blade.php` | `LV-092 Super Admin — SMS Gateway Monitor & Outbox` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
+| `LV-114` | Super Admin — Maintenance Mode | `/admin/maintenance` | `Filament: MaintenanceModePage` + `resources/views/filament/pages/maintenance-mode.blade.php` | *(Missing in Stitch)* | **`NO_DESIGN`** | Exists in Laravel (Quiet Daylight custom Filament page), 0 nodes in Stitch MCP. |
+
+---
+
+## 10. Actionable Gaps Found From Actual Code
+
+1. **`NOT_APPLIED` (`0` templates):** All Blade & PDF templates now use Quiet Daylight colors (`watermarked-pdf.blade.php` and `payout-statement-pdf.blade.php` updated; zero legacy `#1B5E3B`/`#0D3A26`/`#FDF8EE`/`#FAF5EA` tokens remain).
+2. **`PARTIAL` (`2` entries — marked for browser testing):**
+   - `LV-011` (Register) and `LV-012` (Phone OTP Verification) are intentionally kept inside `laravel/resources/views/auth/login.blade.php` and flagged **[BROWSER TEST REQUIRED]**.
+3. **`MISSING_SCREEN` (`2` Stitch designs without Laravel views — deferred):**
+   - `LV-013` Google Sign-In & Account Linking confirmation screen (requires backend pending-link session/token flow + ownership verification).
+   - `LV-015` `/onboarding` (3-step Language, Interests & Passkey wizard; requires backend onboarding completion state, user-category interests pivot, and WebAuthn/Passkey tables & endpoints).
+4. **PDF Bengali Rendering Limitation (verified via DomPDF sample output):**
+   - Quiet Daylight colors render accurately in DomPDF, but Bengali characters render as `□□□□` tofu boxes because `DejaVu Sans` lacks Bengali glyphs, no Bengali `.ttf` font is bundled in `storage/fonts/`, and DomPDF's CPDF backend does not perform OpenType Bengali conjunct/kar-sign shaping (full Bengali PDF rendering requires mPDF with a Bengali TTF or headless Chromium/Browsershot).
+5. **`NO_DESIGN` (`20` screens missing in Stitch MCP + `2` PDF sub-assets):**
+   - Reader (7 + 1 PDF): `LV-008`, `LV-009`, `LV-022`, `LV-023`, `LV-024`, `LV-032`, `LV-034`, `invoice-pdf.blade.php`
+   - Author (5 + 1 PDF): `LV-052`, `LV-053`, `LV-054`, `LV-058`, `LV-059`, `payout-statement-pdf.blade.php`
+   - Admin (5): `LV-063`, `LV-064`, `LV-065`, `LV-066`, `LV-067`
+   - Super Admin (3): `LV-090`, `LV-091`, `LV-114`
+6. **Route Audit Confirmation (`php artisan route:list --except-vendor --method=GET --json`):**
+   - All `210` non-vendor GET routes verified; zero UI screens missing from this checklist. Non-screen assets/endpoints (`layouts/app.blade.php`, `components/book-card.blade.php`, `author/_nav.blade.php`, `filament/components/*.blade.php`, `sitemap.xml`, `llms.txt`, `quotes/{token}/image`, `books/{slug}/download-free`, redirect aliases, and unused `welcome.blade.php`) are intentionally excluded from screen counts.
