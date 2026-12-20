@@ -20,7 +20,7 @@
                 <input id="bypass_secret" type="text" wire:model="bypass_secret" class="lv-input lv-mono" style="flex:1;min-width:220px;">
                 <button
                     type="button"
-                    x-on:click="navigator.clipboard?.writeText('{{ $bypassUrl }}'); copied = true; setTimeout(() => copied = false, 2500)"
+                    x-on:click="navigator.clipboard?.writeText({{ \Illuminate\Support\Js::from($bypassUrl) }}); copied = true; setTimeout(() => copied = false, 2500)"
                     class="lv-btn-pill lv-btn-pill--outline"
                 >
                     <span x-show="!copied">{{ __('admin.maintenance.copy_bypass') }}</span>

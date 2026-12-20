@@ -91,7 +91,7 @@ class SmsGatewayPage extends Page
         );
 
         Notification::make()
-            ->title('Gateway remote controls saved.')
+            ->title(__('admin.sms_gateway.controls_saved_toast'))
             ->success()
             ->send();
     }
@@ -107,7 +107,7 @@ class SmsGatewayPage extends Page
         try {
             $normalized = PhoneNormalizer::normalize($this->test_phone);
         } catch (Throwable) {
-            Notification::make()->title('Invalid Bangladeshi phone number.')->danger()->send();
+            Notification::make()->title(__('admin.sms_gateway.invalid_phone_toast'))->danger()->send();
 
             return;
         }
@@ -118,7 +118,7 @@ class SmsGatewayPage extends Page
         $this->test_phone = '';
 
         Notification::make()
-            ->title("Test OTP queued for {$normalized}. Your Android gateway phone will send it shortly.")
+            ->title(__('admin.sms_gateway.test_queued_toast', ['phone' => $normalized]))
             ->success()
             ->send();
     }
@@ -137,7 +137,7 @@ class SmsGatewayPage extends Page
                 'expires_at' => now()->addMinutes(60),
             ])->save();
 
-            Notification::make()->title("SMS #{$sms->id} re-queued for delivery.")->success()->send();
+            Notification::make()->title(__('admin.sms_gateway.retry_queued_toast', ['id' => $sms->id]))->success()->send();
         }
     }
 

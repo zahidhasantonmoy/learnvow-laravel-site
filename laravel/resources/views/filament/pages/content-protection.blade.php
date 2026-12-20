@@ -21,7 +21,7 @@
             </div>
             <div class="lv-card lv-card--compact">
                 <p class="lv-kpi-label">{{ __('admin.protection.section_health') }}</p>
-                <p class="lv-kpi-val lv-kpi-val--primary" style="font-size:0.95rem;">R2 Private · Signed URL · CSP ✓</p>
+                <p class="lv-kpi-val lv-kpi-val--primary" style="font-size:0.95rem;">{{ __('admin.protection.health_ok') }}</p>
             </div>
         </div>
 

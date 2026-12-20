@@ -100,7 +100,7 @@ class ContentProtectionPage extends Page
         );
 
         Notification::make()
-            ->title('Content protection policy updated and audited.')
+            ->title(__('admin.protection.saved_toast'))
             ->success()
             ->send();
     }

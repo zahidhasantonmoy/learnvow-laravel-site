@@ -66,7 +66,7 @@ class BackupsPage extends Page
         );
 
         Notification::make()
-            ->title('Backup health check recorded in audit logs.')
+            ->title(__('admin.backups.check_recorded_toast'))
             ->success()
             ->send();
     }
@@ -101,7 +101,6 @@ class BackupsPage extends Page
                     }
                 }
             } catch (Throwable) {
-                // Disk may not be configured in local/test environments.
             }
         }
 

@@ -118,6 +118,38 @@
 .fi-btn-color-primary:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-icon {
     color: inherit !important;
 }
+.fi-btn.fi-color-info:not(.fi-outlined):not(.fi-btn-outlined),
+.fi-btn-color-info:not(.fi-outlined):not(.fi-btn-outlined) {
+    background-color: var(--lv-secondary) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+}
+.fi-btn.fi-color-info:not(.fi-outlined):not(.fi-btn-outlined):hover,
+.fi-btn-color-info:not(.fi-outlined):not(.fi-btn-outlined):hover {
+    background-color: #4856B8 !important;
+    color: #FFFFFF !important;
+}
+.fi-btn.fi-color-danger:not(.fi-outlined):not(.fi-btn-outlined),
+.fi-btn-color-danger:not(.fi-outlined):not(.fi-btn-outlined) {
+    background-color: #DC2626 !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+}
+.fi-btn.fi-color-danger:not(.fi-outlined):not(.fi-btn-outlined):hover,
+.fi-btn-color-danger:not(.fi-outlined):not(.fi-btn-outlined):hover {
+    background-color: #B91C1C !important;
+    color: #FFFFFF !important;
+}
+.fi-btn.fi-color-info:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-label,
+.fi-btn.fi-color-info:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-icon,
+.fi-btn-color-info:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-label,
+.fi-btn-color-info:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-icon,
+.fi-btn.fi-color-danger:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-label,
+.fi-btn.fi-color-danger:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-icon,
+.fi-btn-color-danger:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-label,
+.fi-btn-color-danger:not(.fi-outlined):not(.fi-btn-outlined) .fi-btn-icon {
+    color: inherit !important;
+}
 .fi-page,
 .fi-main-ctn,
 .fi-main,

@@ -12,10 +12,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use UnitEnum;
 
-/**
- * Safe Maintenance Mode toggle (SUPER-006).
- * Always enforces a bypass secret token so Super Admin can never lock themselves out.
- */
 class MaintenanceModePage extends Page
 {
     protected static ?string $slug = 'maintenance';
@@ -93,7 +89,7 @@ class MaintenanceModePage extends Page
         );
 
         Notification::make()
-            ->title('Maintenance mode enabled with bypass link.')
+            ->title(__('admin.maintenance.enabled_toast'))
             ->warning()
             ->send();
     }
@@ -115,7 +111,7 @@ class MaintenanceModePage extends Page
         );
 
         Notification::make()
-            ->title('Maintenance mode disabled. Site is live.')
+            ->title(__('admin.maintenance.disabled_toast'))
             ->success()
             ->send();
     }

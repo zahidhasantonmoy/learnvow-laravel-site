@@ -88,7 +88,7 @@ class AiFeaturesPage extends Page
         );
 
         Notification::make()
-            ->title('AI & GEO settings saved and logged.')
+            ->title(__('admin.ai_geo.saved_toast'))
             ->success()
             ->send();
     }
