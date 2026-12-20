@@ -10,6 +10,7 @@ use App\Services\AdminOperationsService;
 use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -75,22 +76,40 @@ class ReportResource extends Resource
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('reportable'))
             ->defaultSort('sla_due_at', 'asc')
             ->columns([
-                TextColumn::make('id')->label('#')->sortable(),
+                TextColumn::make('id')
+                    ->label('#')
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((string) $state))
+                    ->sortable(),
                 TextColumn::make('reportable_type')
                     ->label(__('support.reports.target'))
                     ->formatStateUsing(function (string $state, Report $record): string {
                         $short = class_basename($state);
                         if ($record->reportable instanceof Book) {
-                            return "Book: {$record->reportable->title}";
+                            return __('support.reports.target_book', ['title' => $record->reportable->title]);
                         }
                         if ($record->reportable instanceof Review) {
-                            return "Review #{$record->reportable->id}";
+                            return __('support.reports.target_review', ['id' => BnNumeral::convert((string) $record->reportable->id)]);
                         }
 
-                        return "{$short} #{$record->reportable_id}";
+                        return "{$short} #".BnNumeral::convert((string) $record->reportable_id);
+                    })
+                    ->description(fn (Report $record): ?string => $record->details ? \Illuminate\Support\Str::limit((string) $record->details, 70) : null)
+                    ->wrap(),
+                TextColumn::make('reason')
+                    ->label(__('support.reports.reason'))
+                    ->badge()
+                    ->color('danger')
+                    ->formatStateUsing(function (string $state): string {
+                        $key = strtolower($state);
+                        $translated = __('support.reports.reasons.'.$key);
+
+                        return $translated === 'support.reports.reasons.'.$key ? ucfirst($state) : $translated;
                     }),
-                TextColumn::make('reason')->label(__('support.reports.reason'))->badge()->color('danger'),
-                TextColumn::make('details')->label(__('support.reports.details'))->limit(60)->wrap(),
+                TextColumn::make('details')
+                    ->label(__('support.reports.details'))
+                    ->limit(60)
+                    ->wrap()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('sla_due_at')
                     ->label(__('support.reports.sla_status'))
                     ->badge()
@@ -102,7 +121,7 @@ class ReportResource extends Resource
                         }
 
                         if ($record->sla_due_at->isPast()) {
-                            return __('support.reports.overdue').' ('.$record->sla_due_at->diffForHumans().')';
+                            return __('support.reports.overdue').' ('.BnNumeral::convert($record->sla_due_at->diffForHumans()).')';
                         }
 
                         $hoursLeft = max(0, (int) now()->diffInHours($record->sla_due_at, false));
@@ -131,123 +150,129 @@ class ReportResource extends Resource
                         'dismissed' => 'gray',
                         default => 'gray',
                     }),
-                TextColumn::make('reviewer.name')->label(__('support.reports.reviewed_by'))->placeholder('—'),
+                TextColumn::make('reviewer.name')
+                    ->label(__('support.reports.reviewed_by'))
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('support.reports.status'))
                     ->options([
-                        'open' => 'Open',
-                        'in_review' => 'In Review',
-                        'action_taken' => 'Action Taken',
-                        'resolved' => 'Resolved',
-                        'dismissed' => 'Dismissed',
+                        'open' => __('support.reports.statuses.open'),
+                        'in_review' => __('support.reports.statuses.in_review'),
+                        'action_taken' => __('support.reports.statuses.action_taken'),
+                        'resolved' => __('support.reports.statuses.resolved'),
+                        'dismissed' => __('support.reports.statuses.dismissed'),
                     ]),
                 Filter::make('overdue_sla')
-                    ->label('Overdue 48h SLA')
+                    ->label(__('support.reports.overdue_filter'))
                     ->query(fn (Builder $query): Builder => $query
                         ->whereIn('status', ['open', 'in_review'])
                         ->where('sla_due_at', '<', now())),
             ])
             ->recordActions([
-                Action::make('hide_book')
-                    ->label('Hide Book')
-                    ->color('danger')
-                    ->visible(fn (Report $record): bool => $record->reportable instanceof Book && $record->reportable->status !== 'taken_down')
-                    ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
-                    ->form([
-                        Textarea::make('notes')
-                            ->label('Takedown / Moderation Note')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Report $record, array $data): void {
-                        app(AdminOperationsService::class)->handleReport(
-                            report: $record,
-                            actor: auth()->user(),
-                            action: 'hide_book',
-                            notes: (string) $data['notes'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('unhide_book')
-                    ->label('Unhide Book')
-                    ->color('success')
-                    ->visible(fn (Report $record): bool => $record->reportable instanceof Book && $record->reportable->status === 'taken_down')
-                    ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
-                    ->form([
-                        Textarea::make('notes')
-                            ->label('Restore Note')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Report $record, array $data): void {
-                        app(AdminOperationsService::class)->handleReport(
-                            report: $record,
-                            actor: auth()->user(),
-                            action: 'unhide_book',
-                            notes: (string) $data['notes'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('hide_review')
-                    ->label('Hide Review')
-                    ->color('warning')
-                    ->visible(fn (Report $record): bool => $record->reportable instanceof Review && $record->reportable->status !== 'hidden')
-                    ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
-                    ->form([
-                        Textarea::make('notes')
-                            ->label('Moderation Note')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Report $record, array $data): void {
-                        app(AdminOperationsService::class)->handleReport(
-                            report: $record,
-                            actor: auth()->user(),
-                            action: 'hide_review',
-                            notes: (string) $data['notes'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('resolve')
-                    ->label('Resolve')
-                    ->color('success')
-                    ->visible(fn (Report $record): bool => in_array($record->status, ['open', 'in_review'], true))
-                    ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
-                    ->form([
-                        Textarea::make('notes')->label('Resolution Note')->required()->maxLength(1000),
-                    ])
-                    ->action(function (Report $record, array $data): void {
-                        app(AdminOperationsService::class)->handleReport(
-                            report: $record,
-                            actor: auth()->user(),
-                            action: 'resolve',
-                            notes: (string) $data['notes'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('dismiss')
-                    ->label('Dismiss')
-                    ->color('gray')
-                    ->visible(fn (Report $record): bool => in_array($record->status, ['open', 'in_review'], true))
-                    ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
-                    ->form([
-                        Textarea::make('notes')->label('Dismissal Reason')->required()->maxLength(1000),
-                    ])
-                    ->action(function (Report $record, array $data): void {
-                        app(AdminOperationsService::class)->handleReport(
-                            report: $record,
-                            actor: auth()->user(),
-                            action: 'dismiss',
-                            notes: (string) $data['notes'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
+                ActionGroup::make([
+                    Action::make('hide_book')
+                        ->label(__('support.reports.actions.hide_book'))
+                        ->color('danger')
+                        ->visible(fn (Report $record): bool => $record->reportable instanceof Book && $record->reportable->status !== 'taken_down')
+                        ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
+                        ->form([
+                            Textarea::make('notes')
+                                ->label(__('support.reports.actions.hide_book_note'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Report $record, array $data): void {
+                            app(AdminOperationsService::class)->handleReport(
+                                report: $record,
+                                actor: auth()->user(),
+                                action: 'hide_book',
+                                notes: (string) $data['notes'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('unhide_book')
+                        ->label(__('support.reports.actions.unhide_book'))
+                        ->color('success')
+                        ->visible(fn (Report $record): bool => $record->reportable instanceof Book && $record->reportable->status === 'taken_down')
+                        ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
+                        ->form([
+                            Textarea::make('notes')
+                                ->label(__('support.reports.actions.unhide_book_note'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Report $record, array $data): void {
+                            app(AdminOperationsService::class)->handleReport(
+                                report: $record,
+                                actor: auth()->user(),
+                                action: 'unhide_book',
+                                notes: (string) $data['notes'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('hide_review')
+                        ->label(__('support.reports.actions.hide_review'))
+                        ->color('warning')
+                        ->visible(fn (Report $record): bool => $record->reportable instanceof Review && $record->reportable->status !== 'hidden')
+                        ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
+                        ->form([
+                            Textarea::make('notes')
+                                ->label(__('support.reports.actions.moderation_note'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Report $record, array $data): void {
+                            app(AdminOperationsService::class)->handleReport(
+                                report: $record,
+                                actor: auth()->user(),
+                                action: 'hide_review',
+                                notes: (string) $data['notes'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('resolve')
+                        ->label(__('support.reports.actions.resolve'))
+                        ->color('success')
+                        ->visible(fn (Report $record): bool => in_array($record->status, ['open', 'in_review'], true))
+                        ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
+                        ->form([
+                            Textarea::make('notes')->label(__('support.reports.actions.resolve_note'))->required()->maxLength(1000),
+                        ])
+                        ->action(function (Report $record, array $data): void {
+                            app(AdminOperationsService::class)->handleReport(
+                                report: $record,
+                                actor: auth()->user(),
+                                action: 'resolve',
+                                notes: (string) $data['notes'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('dismiss')
+                        ->label(__('support.reports.actions.dismiss'))
+                        ->color('gray')
+                        ->visible(fn (Report $record): bool => in_array($record->status, ['open', 'in_review'], true))
+                        ->authorize(fn (Report $record): bool => auth()->user()?->can('review', $record) ?? false)
+                        ->form([
+                            Textarea::make('notes')->label(__('support.reports.actions.dismiss_note'))->required()->maxLength(1000),
+                        ])
+                        ->action(function (Report $record, array $data): void {
+                            app(AdminOperationsService::class)->handleReport(
+                                report: $record,
+                                actor: auth()->user(),
+                                action: 'dismiss',
+                                notes: (string) $data['notes'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                ])->tooltip(__('admin.common.actions')),
             ]);
     }
 

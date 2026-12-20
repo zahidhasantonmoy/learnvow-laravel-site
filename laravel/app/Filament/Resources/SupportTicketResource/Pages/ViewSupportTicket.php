@@ -20,13 +20,13 @@ class ViewSupportTicket extends ViewRecord
     {
         return [
             Action::make('thread')
-                ->label('View Conversation Thread')
+                ->label(__('support.tickets.view_thread_full'))
                 ->icon('heroicon-o-chat-bubble-bottom-center-text')
                 ->color('info')
-                ->modalHeading(fn (): string => 'Conversation: '.$this->record->ticket_number)
+                ->modalHeading(fn (): string => __('support.tickets.conversation_heading', ['ticket' => $this->record->ticket_number]))
                 ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('admin.common.close'))
                 ->modalContent(function (): View {
-                    /** @var SupportTicket $ticket */
                     $ticket = $this->record;
                     $ticket->loadMissing(['user', 'messages.sender']);
 
@@ -36,29 +36,28 @@ class ViewSupportTicket extends ViewRecord
                     ]);
                 }),
             Action::make('reply')
-                ->label('Reply to Ticket')
+                ->label(__('support.tickets.reply_to_ticket'))
                 ->icon('heroicon-o-paper-airplane')
                 ->color('primary')
                 ->authorize(fn (): bool => auth()->user()?->can('reply', $this->record) ?? false)
                 ->form([
                     Textarea::make('body')
-                        ->label('Reply Message')
+                        ->label(__('support.tickets.reply_message'))
                         ->required()
                         ->rows(4)
                         ->maxLength(3000),
                     Select::make('status')
-                        ->label('Next Status')
+                        ->label(__('support.tickets.next_status'))
                         ->required()
                         ->options([
-                            'in_progress' => 'In Progress',
-                            'replied' => 'Replied',
-                            'resolved' => 'Resolved',
-                            'closed' => 'Closed',
+                            'in_progress' => __('support.tickets.statuses.in_progress'),
+                            'replied' => __('support.tickets.statuses.replied'),
+                            'resolved' => __('support.tickets.statuses.resolved'),
+                            'closed' => __('support.tickets.statuses.closed'),
                         ])
                         ->default('replied'),
                 ])
                 ->action(function (array $data): void {
-                    /** @var SupportTicket $ticket */
                     $ticket = $this->record;
                     app(AdminOperationsService::class)->replySupportTicket(
                         ticket: $ticket,
@@ -69,7 +68,7 @@ class ViewSupportTicket extends ViewRecord
                         userAgent: request()->userAgent(),
                     );
                     $this->refreshFormData(['status', 'assigned_to', 'last_replied_by', 'last_replied_at']);
-                    Notification::make()->title('Reply sent to ticket.')->success()->send();
+                    Notification::make()->title(__('support.tickets.reply_sent_toast'))->success()->send();
                 }),
         ];
     }

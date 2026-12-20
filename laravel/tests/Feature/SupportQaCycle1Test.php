@@ -103,7 +103,7 @@ test('SUPPORT-002: Support manages FAQs and /en/help + /bn/help render DB articl
     $this->actingAs($support)
         ->get('/admin/faqs')
         ->assertOk()
-        ->assertSee('New faq');
+        ->assertSee('New FAQ');
 
     $this->actingAs($support)
         ->get('/admin/faqs/create')

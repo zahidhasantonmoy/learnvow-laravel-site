@@ -39,10 +39,10 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 | **Reader** | 31 *(30 + invoice PDF)* | 0 | 23 | 0 | 0 | 8 | 0 |
 | **Author** | 14 *(13 + payout PDF)* | 0 | 8 | 0 | 0 | 6 | 0 |
 | **Admin** | 15 | 0 | 10 | 0 | 0 | 5 | 0 |
-| **Support / Moderator** | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
+| **Support / Moderator** | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | **Print Partner** | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | **Super Admin** | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **116** | **46** | **49** | **0** | **0** | **19** | **2** |
+| **Total** | **116** | **54** | **41** | **0** | **0** | **19** | **2** |
 
 > **Stitch Variant Note (from live `list_screens`):** In Stitch MCP, `01 Guest` (30), `02 Reader` (23), and `03 Author` (8) currently have `Desktop EN` (2x duplicate) + `Desktop BN` + `Mobile EN`, with `Mobile BN` not yet generated in Stitch. Laravel implements responsive EN & BN mobile (`375px`) via `layouts/app.blade.php` and Tailwind responsive utilities.
 
@@ -180,14 +180,14 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 
 | Screen ID | Screen Name | Route(s) | Blade / Filament File | Matching Stitch Screen | Status | Code-Verified Notes |
 |---|---|---|---|---|---|---|
-| `LV-072` | Support — Ticket Queue | `/admin/support-tickets` | `Filament: SupportTicketResource` + `SupportTicketStatsWidget` | `LV-072 Support — Ticket Queue` | **`APPLIED`** | Quiet Daylight Filament panel + KPI widget + `lang/*/support.php`. |
-| `LV-073` | Support — Ticket Thread (Reply & Escalate) | `/admin/support-tickets/{record}` | `Filament: ViewSupportTicket` + `resources/views/filament/modals/support-thread.blade.php` | `LV-073 Support — Ticket Thread` | **`APPLIED`** | Quiet Daylight thread modal, zero legacy hex. |
-| `LV-074` | Support — Escalations Queue | `/admin/escalations` *(alias `/admin/support-escalations`)* | `Filament: EscalationsPage` + `resources/views/filament/pages/escalations.blade.php` | `LV-074 Support — Escalations Queue` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
-| `LV-075` | Support — 48h SLA Content Reports Queue | `/admin/reports` | `Filament: ReportResource` + `ReportSlaStatsWidget` | `LV-075 Support — 48h SLA Content Reports Queue` | **`APPLIED`** | Quiet Daylight Filament panel + 48h SLA widget. |
-| `LV-076` | Support — Review Moderation | `/admin/reviews` | `Filament: ReviewResource` | `LV-076 Support — Review Moderation` | **`APPLIED`** | Quiet Daylight Filament panel + dual-side `BnNumeral` ratings (`★ ৫ / ৫`). |
-| `LV-110` | Support — FAQs Manager | `/admin/faqs` *(alias `/admin/support-faqs`)* | `Filament: FaqResource` | `LV-110 Support — FAQs Manager` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN labels. |
-| `LV-111` | Support — SMS & Email Broadcast Campaigns | `/admin/sms-broadcast` | `Filament: SmsBroadcastPage` + `resources/views/filament/pages/sms-broadcast.blade.php` | `LV-111 Support — SMS & Email Broadcast Campaigns` | **`APPLIED`** | Quiet Daylight custom Filament page, zero legacy hex. |
-| `LV-112` | Staff — Admin Login & Optional 2FA Profile | `/admin/login`, `/admin/profile` | `Filament: AdminPanelProvider` (`login()`, `profile()`, `AppAuthentication`) | `LV-112 Staff — Admin Login & Optional 2FA Profile` | **`APPLIED`** | Quiet Daylight Filament auth & TOTP 2FA profile shell. |
+| `LV-072` | Support — Ticket Queue | `/admin/support-tickets` | `Filament: SupportTicketResource` + `SupportTicketStatsWidget` | `LV-072 Support — Ticket Queue` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` fit (was `1516px`), `0` clipped, `ActionGroup` (`উত্তর দিন`/`অ্যাডমিনে এস্কেলেট করুন`), `0` console errors. *(Backend avg response KPI & self-assign still open.)* |
+| `LV-073` | Support — Ticket Thread (Reply & Escalate) | `/admin/support-tickets/{record}` | `Filament: ViewSupportTicket` + `resources/views/filament/modals/support-thread.blade.php` | `LV-073 Support — Ticket Thread` | **`DONE`** | Browser-verified (BN, `1280×800`); localized header actions, form labels, modal heading (`কথোপকথন:`), BN timestamps (`২০ ডিসে ২০২৬, ১০:০১`), `বন্ধ করুন`. *(Backend FAQ snippet insert & order context sidebar still open.)* |
+| `LV-074` | Support — Escalations Queue | `/admin/escalations` *(alias `/admin/support-escalations`)* | `Filament: EscalationsPage` + `resources/views/filament/pages/escalations.blade.php` | `LV-074 Support — Escalations Queue` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `846/846` fit, `#0F5C73` `44px` CTA, populated row, `0` console errors. *(Backend status filter pills & handoff note composer still open.)* |
+| `LV-075` | Support — 48h SLA Content Reports Queue | `/admin/reports` | `Filament: ReportResource` + `ReportSlaStatsWidget` | `LV-075 Support — 48h SLA Content Reports Queue` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `879/879` fit (was `1114px`), `0` clipped, NO `Direct Hide / Unhide Book`, localized reasons/SLA (`মেয়াদোত্তীর্ণ (১ দিন আগে)`)/actions. *(Backend Support-only escalate action still open.)* |
+| `LV-076` | Support — Review Moderation | `/admin/reviews` | `Filament: ReviewResource` | `LV-076 Support — Review Moderation` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` fit (was `1008px`), `0` clipped, `★ ৫ / ৫` dual-side ratings, `ActionGroup` localized actions. *(Backend verified-buyer badge & spoiler toggle still open.)* |
+| `LV-110` | Support — FAQs Manager | `/admin/faqs` *(alias `/admin/support-faqs`)* | `Filament: FaqResource` | `LV-110 Support — FAQs Manager` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` fit (was `1242px`), `0` clipped, localized categories & `question_bn` subline. *(Backend category pills & live `/help` button still open.)* |
+| `LV-111` | Support — SMS & Email Broadcast Campaigns | `/admin/sms-broadcast` | `Filament: SmsBroadcastPage` + `resources/views/filament/pages/sms-broadcast.blade.php` | `LV-111 Support — SMS & Email Broadcast Campaigns` | **`DONE`** | Browser-verified (BN, `1280×800` & `375×812`); both `#0F5C73` `44px` CTAs, full BN form/banner/history localization, `0` console errors & `0` missing-label issues (down from `19`). *(Segment dropdown option labels still EN from service.)* |
+| `LV-112` | Staff — Admin Login & Optional 2FA Profile | `/admin/login`, `/admin/profile` | `Filament: AdminPanelProvider` (`login()`, `profile()`, `AppAuthentication`) | `LV-112 Staff — Admin Login & Optional 2FA Profile` | **`DONE`** | Browser-verified (Login EN & Profile BN, `1280×800` & `375×812`); `#0F5C73` `44px` CTAs, `0` overflow/console errors. *(Filament vendor 2FA widget description remains EN.)* |
 
 ---
 

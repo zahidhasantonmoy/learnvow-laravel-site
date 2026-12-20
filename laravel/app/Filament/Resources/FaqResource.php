@@ -60,36 +60,38 @@ class FaqResource extends Resource
     {
         return $schema->components([
             Select::make('category')
+                ->label(__('support.faqs.category'))
                 ->options([
-                    'general' => 'General',
-                    'payments' => 'Payments & Billing',
-                    'subscription' => 'LearnVow Premium',
-                    'authors' => 'Authors & Royalties',
-                    'print' => 'Print & Delivery',
+                    'general' => __('support.faqs.categories.general'),
+                    'payments' => __('support.faqs.categories.payments'),
+                    'subscription' => __('support.faqs.categories.subscription'),
+                    'authors' => __('support.faqs.categories.authors'),
+                    'print' => __('support.faqs.categories.print'),
                 ])
                 ->default('general')
                 ->required(),
             TextInput::make('sort_order')
+                ->label(__('support.faqs.sort_order'))
                 ->numeric()
                 ->default(0)
                 ->required(),
             Toggle::make('is_published')
-                ->label('Published on /en/help & /bn/help')
+                ->label(__('support.faqs.published_help'))
                 ->default(true),
             TextInput::make('question_en')
-                ->label('Question (English)')
+                ->label(__('support.faqs.question_en'))
                 ->required()
                 ->maxLength(255),
             Textarea::make('answer_en')
-                ->label('Answer (English)')
+                ->label(__('support.faqs.answer_en'))
                 ->required()
                 ->rows(4),
             TextInput::make('question_bn')
-                ->label('Question (বাংলা)')
+                ->label(__('support.faqs.question_bn'))
                 ->required()
                 ->maxLength(255),
             Textarea::make('answer_bn')
-                ->label('Answer (বাংলা)')
+                ->label(__('support.faqs.answer_bn'))
                 ->required()
                 ->rows(4),
         ]);
@@ -104,16 +106,51 @@ class FaqResource extends Resource
                     ->label(__('support.faqs.sort_order'))
                     ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state))
                     ->sortable(),
-                TextColumn::make('category')->label(__('support.faqs.category'))->badge(),
-                TextColumn::make('question_en')->label(__('support.faqs.question_en'))->searchable()->limit(55),
-                TextColumn::make('question_bn')->label(__('support.faqs.question_bn'))->searchable()->limit(55),
+                TextColumn::make('category')
+                    ->label(__('support.faqs.category'))
+                    ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $key = strtolower($state);
+                        $translated = __('support.faqs.categories.'.$key);
+
+                        return $translated === 'support.faqs.categories.'.$key ? ucfirst($state) : $translated;
+                    }),
+                TextColumn::make('question_en')
+                    ->label(__('support.faqs.question_en'))
+                    ->description(fn (Faq $record): ?string => $record->question_bn ?: null)
+                    ->searchable(['question_en', 'question_bn'])
+                    ->limit(55),
+                TextColumn::make('question_bn')
+                    ->label(__('support.faqs.question_bn'))
+                    ->searchable()
+                    ->limit(55)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_published')->boolean()->label(__('support.faqs.published')),
-                TextColumn::make('updated_at')->dateTime()->sortable(),
+                TextColumn::make('updated_at')
+                    ->label(__('support.faqs.updated_at'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
             ]);
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**
