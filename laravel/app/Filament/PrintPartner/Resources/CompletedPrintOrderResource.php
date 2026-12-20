@@ -14,9 +14,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Completed Print Orders & Settlement History strictly scoped to the signed-in Print Partner.
- */
 class CompletedPrintOrderResource extends Resource
 {
     protected static ?string $model = PrintOrder::class;
@@ -94,17 +91,28 @@ class CompletedPrintOrderResource extends Resource
                 TextColumn::make('payment_method')
                     ->label(__('print_partner.cols.payment'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => strtoupper((string) $state)),
+                    ->formatStateUsing(function (?string $state): string {
+                        if ($state === null || $state === '') {
+                            return '—';
+                        }
+
+                        $key = strtolower($state);
+                        $translated = __('print_partner.payment_methods.'.$key);
+
+                        return $translated === 'print_partner.payment_methods.'.$key ? strtoupper($state) : $translated;
+                    }),
                 TextColumn::make('courier')
                     ->label(__('print_partner.cols.courier'))
+                    ->description(fn (PrintOrder $record): ?string => $record->tracking_number)
                     ->placeholder('—'),
                 TextColumn::make('tracking_number')
                     ->label(__('print_partner.cols.tracking_number'))
                     ->fontFamily('mono')
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('delivered_at')
                     ->label(__('print_partner.cols.delivered'))
-                    ->dateTime()
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
                     ->sortable()
                     ->placeholder('—'),
             ])
@@ -121,6 +129,21 @@ class CompletedPrintOrderResource extends Resource
                         ->pluck('courier', 'courier')
                         ->all()),
             ]);
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**

@@ -97,6 +97,10 @@
     border-radius: 14px !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
 }
+.fi-simple-main .fi-btn,
+.lv-page .fi-btn {
+    min-height: 44px;
+}
 .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-btn-outlined),
 .fi-btn-color-primary:not(.fi-outlined):not(.fi-btn-outlined) {
     background-color: var(--lv-primary) !important;

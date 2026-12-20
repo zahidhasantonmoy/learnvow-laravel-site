@@ -40,9 +40,9 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 | **Author** | 14 *(13 + payout PDF)* | 0 | 8 | 0 | 0 | 6 | 0 |
 | **Admin** | 15 | 0 | 10 | 0 | 0 | 5 | 0 |
 | **Support / Moderator** | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
-| **Print Partner** | 5 | 0 | 5 | 0 | 0 | 0 | 0 |
+| **Print Partner** | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | **Super Admin** | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **116** | **41** | **54** | **0** | **0** | **19** | **2** |
+| **Total** | **116** | **46** | **49** | **0** | **0** | **19** | **2** |
 
 > **Stitch Variant Note (from live `list_screens`):** In Stitch MCP, `01 Guest` (30), `02 Reader` (23), and `03 Author` (8) currently have `Desktop EN` (2x duplicate) + `Desktop BN` + `Mobile EN`, with `Mobile BN` not yet generated in Stitch. Laravel implements responsive EN & BN mobile (`375px`) via `layouts/app.blade.php` and Tailwind responsive utilities.
 
@@ -197,11 +197,11 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 
 | Screen ID | Screen Name | Route(s) | Blade / Filament File | Matching Stitch Screen | Status | Code-Verified Notes |
 |---|---|---|---|---|---|---|
-| `LV-113` | Print Partner — Login & Auto-Redirect | `/print-partner/login` | `Filament: PrintPartnerPanelProvider` + `RedirectWrongRoleOnPartnerLogin` | `LV-113 Print Partner — Login & Auto-Redirect` | **`APPLIED`** | Quiet Daylight Filament auth shell + wrong-role redirect guard. |
-| `LV-077` | Print Partner — Assigned Print Orders Queue | `/print-partner/assigned-print-orders` | `Filament: AssignedPrintOrderResource` + `AssignedPrintQueueStatsWidget` | `LV-077 Print Partner — Assigned Print Orders Queue` | **`APPLIED`** | Quiet Daylight Filament table + 4-KPI queue widget. |
-| `LV-078` | Print Partner — Order Detail & Pipeline | `/print-partner/assigned-print-orders/{record}` | `Filament: ViewAssignedPrintOrder` + `resources/views/filament/print-partner/view-order.blade.php` | `LV-078 Print Partner — Order Detail & Pipeline` | **`APPLIED`** | Quiet Daylight custom Blade detail page, zero legacy hex. |
-| `LV-079` | Print Partner — Completed Orders History | `/print-partner/history` | `Filament: CompletedPrintOrderResource` + `CompletedPrintStatsWidget` | `LV-079 Print Partner — Completed Orders History` | **`APPLIED`** | Quiet Daylight Filament table + summary KPI widget & courier filter. |
-| `LV-080` | Print Partner — Partner Profile | `/print-partner/profile` | `Filament: PartnerProfilePage` + `resources/views/filament/print-partner/profile.blade.php` | `LV-080 Print Partner — Partner Profile` | **`APPLIED`** | Quiet Daylight custom Filament page + password update card, zero legacy hex. |
+| `LV-113` | Print Partner — Login & Auto-Redirect | `/print-partner/login` | `Filament: PrintPartnerPanelProvider` + `RedirectWrongRoleOnPartnerLogin` | `LV-113 Print Partner — Login & Auto-Redirect` | **`DONE`** | Browser-verified (EN, `1280×800` & `375×812`); role pill hidden when unauthenticated, `#0F5C73` `44px` `Sign in` CTA, `0` overflow/console errors. |
+| `LV-077` | Print Partner — Assigned Print Orders Queue | `/print-partner/assigned-print-orders` | `Filament: AssignedPrintOrderResource` + `AssignedPrintQueueStatsWidget` | `LV-077 Print Partner — Assigned Print Orders Queue` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` table fit (`0/6` actions clipped), privacy invariant confirmed (no street/phone/other partner orders), `0` console errors. |
+| `LV-078` | Print Partner — Order Detail & Pipeline | `/print-partner/assigned-print-orders/{record}` | `Filament: ViewAssignedPrintOrder` + `resources/views/filament/print-partner/view-order.blade.php` | `LV-078 Print Partner — Order Detail & Pipeline` | **`DONE`** | Browser-verified (BN, `1280×800` & `375×812`); localized `ক্যাশ অন ডেলিভারি` & BN phone digits, `44px` full-width mobile CTA, inline `@error` validation, `404` on unassigned orders. *(Backend PDF/packing slip & mandatory tracking still open.)* |
+| `LV-079` | Print Partner — Completed Orders History | `/print-partner/history` | `Filament: CompletedPrintOrderResource` + `CompletedPrintStatsWidget` | `LV-079 Print Partner — Completed Orders History` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` table fit, consistent BN date (`১৯ ডিসে ২০২৬, ০৯:৪০`), localized `বিকাশ` badge. *(Backend date-range filter & receipt summary still open.)* |
+| `LV-080` | Print Partner — Partner Profile | `/print-partner/profile` | `Filament: PartnerProfilePage` + `resources/views/filament/print-partner/profile.blade.php` | `LV-080 Print Partner — Partner Profile` | **`DONE`** | Browser-verified (BN, `1280×800` & `375×812`); `44px` submit CTAs, inline `@error` messages, hidden `autocomplete="username"` field, `0` console errors. *(Backend pickup address still open.)* |
 
 ---
 

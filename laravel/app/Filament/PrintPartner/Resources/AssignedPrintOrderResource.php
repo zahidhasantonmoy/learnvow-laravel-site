@@ -21,11 +21,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Minimal external Print Partner resource:
- * STRICTLY scoped to print orders assigned to auth()->id().
- * Pipeline: received -> printing -> ready -> shipped -> delivered, with tracking notes.
- */
 class AssignedPrintOrderResource extends Resource
 {
     protected static ?string $model = PrintOrder::class;
@@ -120,9 +115,21 @@ class AssignedPrintOrderResource extends Resource
                         'delivered' => 'success',
                         default => 'gray',
                     }),
-                TextColumn::make('courier')->label(__('print_partner.cols.courier'))->placeholder('—'),
-                TextColumn::make('tracking_number')->label(__('print_partner.cols.tracking_number'))->fontFamily('mono')->placeholder('—'),
-                TextColumn::make('tracking_notes')->label(__('print_partner.cols.notes'))->limit(50)->placeholder('—'),
+                TextColumn::make('courier')
+                    ->label(__('print_partner.cols.courier'))
+                    ->description(fn (PrintOrder $record): ?string => $record->tracking_number)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('tracking_number')
+                    ->label(__('print_partner.cols.tracking_number'))
+                    ->fontFamily('mono')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('tracking_notes')
+                    ->label(__('print_partner.cols.notes'))
+                    ->limit(50)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')

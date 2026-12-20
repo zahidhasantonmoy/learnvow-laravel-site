@@ -35,6 +35,14 @@ return [
         'delivered' => 'Delivered',
     ],
 
+    'payment_methods' => [
+        'cod' => 'Cash on Delivery',
+        'bkash' => 'bKash',
+        'nagad' => 'Nagad',
+        'wallet' => 'Account Balance',
+        'manual' => 'Manual Payment',
+    ],
+
     'kpi' => [
         'received' => 'Received',
         'printing' => 'Printing',

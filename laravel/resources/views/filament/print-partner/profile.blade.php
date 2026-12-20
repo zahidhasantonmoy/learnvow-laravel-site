@@ -33,6 +33,9 @@
                 <div>
                     <label for="partner_name" class="lv-label">{{ __('print_partner.profile.partner_name') }}</label>
                     <input id="partner_name" type="text" wire:model="name" required class="lv-input">
+                    @error('name')
+                        <p class="lv-xs" style="color:var(--lv-danger-text);">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label for="partner_email" class="lv-label">{{ __('print_partner.profile.account_email') }}</label>
@@ -41,6 +44,9 @@
                 <div>
                     <label for="partner_phone" class="lv-label">{{ __('print_partner.profile.contact_phone') }}</label>
                     <input id="partner_phone" type="tel" wire:model="phone" class="lv-input lv-mono">
+                    @error('phone')
+                        <p class="lv-xs" style="color:var(--lv-danger-text);">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div>
                     <label for="partner_locale" class="lv-label">{{ __('print_partner.profile.preferred_language') }}</label>
@@ -48,18 +54,22 @@
                         <option value="en">English (EN)</option>
                         <option value="bn">বাংলা (BN)</option>
                     </select>
+                    @error('locale')
+                        <p class="lv-xs" style="color:var(--lv-danger-text);">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
             <div class="lv-divider lv-row-between">
                 <span class="lv-xs" style="margin:0;">{{ __('admin.common.audit_notice') }}</span>
-                <x-filament::button type="submit" color="primary">
+                <x-filament::button type="submit" color="primary" style="min-height:44px;">
                     {{ __('print_partner.profile.save_btn') }}
                 </x-filament::button>
             </div>
         </form>
 
         <form wire:submit="updatePassword" class="lv-card">
+            <input type="email" name="username" autocomplete="username" value="{{ $email }}" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;" tabindex="-1" aria-hidden="true" readonly>
             <h2 class="lv-h2">{{ __('print_partner.profile.password_heading') }}</h2>
             <p class="lv-muted">{{ __('print_partner.profile.password_desc') }}</p>
 
@@ -68,14 +78,14 @@
                     <label for="current_password" class="lv-label">{{ __('print_partner.profile.current_password') }}</label>
                     <input id="current_password" type="password" wire:model="current_password" autocomplete="current-password" required class="lv-input">
                     @error('current_password')
-                        <p class="lv-xs" style="color:#DC2626;">{{ $message }}</p>
+                        <p class="lv-xs" style="color:var(--lv-danger-text);">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
                     <label for="new_password" class="lv-label">{{ __('print_partner.profile.new_password') }}</label>
                     <input id="new_password" type="password" wire:model="new_password" autocomplete="new-password" required class="lv-input">
                     @error('new_password')
-                        <p class="lv-xs" style="color:#DC2626;">{{ $message }}</p>
+                        <p class="lv-xs" style="color:var(--lv-danger-text);">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
@@ -85,7 +95,7 @@
             </div>
 
             <div class="lv-divider" style="display:flex;justify-content:flex-end;">
-                <x-filament::button type="submit" color="primary">
+                <x-filament::button type="submit" color="primary" style="min-height:44px;">
                     {{ __('print_partner.profile.update_password_btn') }}
                 </x-filament::button>
             </div>
