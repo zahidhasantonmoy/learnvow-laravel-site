@@ -282,7 +282,7 @@
     </main>
 
     <footer class="border-t border-border-warm py-4 text-center text-xs text-navy/70">
-        {{ __('learnvow.footer.copyright', ['year' => now()->year]) }}
+        {{ __('learnvow.footer.copyright', ['year' => app()->getLocale() === 'bn' ? \App\Support\BnNumeral::convert((string) now()->year) : now()->year]) }}
     </footer>
 </body>
 </html>

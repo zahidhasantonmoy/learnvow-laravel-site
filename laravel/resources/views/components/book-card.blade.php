@@ -32,11 +32,17 @@
                 class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300"
             >
         @else
-            <div class="w-full h-full bg-gradient-to-br {{ $toneClasses }} p-4 flex flex-col justify-between">
-                <div class="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wider opacity-85">
-                    <span>{{ $book->category?->name_en ?? 'LearnVow' }}</span>
+            @php
+                $coverCategoryLabel = $locale === 'bn'
+                    ? ($book->category?->name ?? 'লার্নভাউ')
+                    : ($book->category?->name_en ?? 'LearnVow');
+                $hasTopLeftBadge = $book->is_public_domain || $book->is_free || $book->is_subscription_included;
+            @endphp
+            <div class="w-full h-full bg-gradient-to-br {{ $toneClasses }} p-4 flex flex-col justify-between" @if ($hasTopLeftBadge) style="padding-top: 2.5rem;" @endif>
+                <div class="flex items-center justify-between gap-1 text-[10px] {{ $locale === 'bn' ? '' : 'uppercase tracking-wider' }} opacity-85">
+                    <span class="truncate">{{ $coverCategoryLabel }}</span>
                     @if ($book->has_audiobook)
-                        <span class="px-1.5 py-0.5 rounded bg-white/15">Audio</span>
+                        <span class="px-1.5 py-0.5 rounded bg-white/15 shrink-0">{{ $locale === 'bn' ? 'অডিও' : 'Audio' }}</span>
                     @endif
                 </div>
                 <div class="my-auto py-3">

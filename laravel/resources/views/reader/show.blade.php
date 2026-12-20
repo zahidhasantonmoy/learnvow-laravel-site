@@ -48,6 +48,27 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $book->title }} — {{ __('reader.title_suffix') }} | {{ __('learnvow.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/reader.js'])
+    <style>
+        :root {
+            --color-brand: #0F5C73;
+            --color-brand-deep: #0B4759;
+            --color-brand-soft: #E6F3F7;
+            --color-cta: #0F5C73;
+            --color-cta-hover: #0B4759;
+            --color-paper: #F6F8FA;
+            --color-paper-alt: #EDF2F6;
+            --color-surface: #FFFFFF;
+            --color-navy: #111827;
+            --color-border-warm: #DCE4EC;
+        }
+        .bg-brand, .bg-cta { background-color: #0F5C73 !important; }
+        .bg-brand-deep, .bg-cta-hover { background-color: #0B4759 !important; }
+        .bg-brand-soft { background-color: #E6F3F7 !important; }
+        .text-brand { color: #0F5C73 !important; }
+        .text-brand-deep { color: #0B4759 !important; }
+        .border-brand { border-color: #0F5C73 !important; }
+        .accent-brand { accent-color: #0F5C73 !important; }
+    </style>
 </head>
 <body class="bg-paper text-navy {{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen overflow-x-hidden' }}">
     <div id="reader-shell" class="{{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen' }} flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
@@ -99,16 +120,16 @@
                     </div>
                 @endif
 
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center justify-end gap-1 max-w-full">
                     @if (! $isFixedLayout || count($tocData['chapters']) > 1)
                         <button type="button" data-toggle-drawer="drawer-toc" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
                     @endif
                     @unless ($isFixedLayout)
                         <button type="button" data-toggle-drawer="drawer-search" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
-                        <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
                     @endunless
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ! $isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
                     @endif
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
                         <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-8 sm:min-h-9 px-2 inline-flex items-center rounded-lg border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧</a>
@@ -130,7 +151,7 @@
         </header>
 
         {{-- Main Reading Stage --}}
-        <main id="reader-stage" class="flex-1 {{ $isFixedLayout ? 'min-h-0 flex flex-col w-full max-w-none px-0 py-0' : 'max-w-4xl px-3 sm:px-6 py-6' }} mx-auto relative {{ $isPaid ? 'select-none' : '' }}">
+        <main id="reader-stage" class="flex-1 {{ $isFixedLayout ? 'min-h-0 flex flex-col w-full max-w-none px-0 py-0' : 'w-full max-w-4xl px-3 sm:px-6 py-6' }} mx-auto relative {{ $isPaid ? 'select-none' : '' }}">
             @if ($isPaid)
                 <p class="text-[11px] text-navy/60 px-3 pt-1 shrink-0">{{ __('reader.copy_disabled_notice') }}</p>
             @endif

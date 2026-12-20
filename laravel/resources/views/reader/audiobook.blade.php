@@ -20,6 +20,27 @@
     <meta name="theme-color" content="#0F5C73">
     <title>{{ $book->title }} — {{ __('engagement.audiobook.title') }} | {{ __('learnvow.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        :root {
+            --color-brand: #0F5C73;
+            --color-brand-deep: #0B4759;
+            --color-brand-soft: #E6F3F7;
+            --color-paper: #F6F8FA;
+            --color-paper-alt: #EDF2F6;
+            --color-surface: #FFFFFF;
+            --color-navy: #111827;
+            --color-border-warm: #DCE4EC;
+        }
+        html, body, .bg-paper { background-color: #F6F8FA !important; color: #111827; }
+        .bg-paper-alt { background-color: #EDF2F6 !important; }
+        .bg-surface { background-color: #FFFFFF !important; }
+        .border-border-warm { border-color: #DCE4EC !important; }
+        .bg-brand { background-color: #0F5C73 !important; }
+        .bg-brand-deep { background-color: #0B4759 !important; }
+        .bg-brand-soft { background-color: #E6F3F7 !important; }
+        .text-brand { color: #0F5C73 !important; }
+        .text-brand-deep { color: #0B4759 !important; }
+    </style>
 </head>
 <body class="bg-paper text-navy min-h-screen flex flex-col">
     <header class="border-b border-border-warm bg-paper-alt px-4 py-3">

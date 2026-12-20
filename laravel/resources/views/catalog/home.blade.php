@@ -42,7 +42,7 @@
                             </a>
                         </div>
 
-                        <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs sm:text-sm text-navy/80">
+                        <div class="flex flex-wrap pt-1 text-xs sm:text-sm text-navy/80" style="column-gap: 1.25rem; row-gap: 0.5rem;">
                             <span>✓ {{ __('learnvow.hero.trust_bkash') }}</span>
                             <span>✓ {{ __('learnvow.hero.trust_fonts') }}</span>
                             <span>✓ {{ __('learnvow.hero.trust_sync') }}</span>

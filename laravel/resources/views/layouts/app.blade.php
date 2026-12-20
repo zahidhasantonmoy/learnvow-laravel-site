@@ -109,9 +109,9 @@
                 <a href="{{ url($localePrefix) }}" class="flex items-center gap-2.5 shrink-0 min-h-12">
                     <span class="w-9 h-9 rounded-xl bg-brand-soft text-brand flex items-center justify-center" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M3.5 6.25L11.25 4.25V18.75L3.5 20.5V6.25Z" fill="currentColor" fill-opacity="0.92"/>
-                            <path d="M20.5 6.25L12.75 4.25V18.75L20.5 20.5V6.25Z" fill="currentColor" fill-opacity="0.62"/>
-                            <path d="M12 4.25V19.25" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M5 3.5A1.5 1.5 0 0 1 6.5 2H15l5 5v13.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 5 20.5v-17Z" fill="#E6F3F7" stroke="#0F5C73" stroke-width="1.75" stroke-linejoin="round"/>
+                            <path d="M15 2v4a1 1 0 0 0 1 1h4" stroke="#0F5C73" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9 12.5l2.2 2.2L15.5 10" stroke="#0F5C73" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </span>
                     <span class="flex flex-col leading-tight">
