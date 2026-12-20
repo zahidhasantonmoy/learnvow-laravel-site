@@ -210,11 +210,11 @@ it('AUTHOR-008, AUTHOR-009, AUTHOR-010, AUTHOR-011, AUTHOR-013: handles /bn/auth
         ->get('/author/books/999999/edit')
         ->assertNotFound()
         ->assertSee('LearnVow')
-        ->assertSee('ERROR 404');
+        ->assertSee('ত্রুটি ৪০৪');
 
     // AUTHOR-013: BN homepage hero subtitle is complete and header digits button has clear label
     $this->get('/bn')
         ->assertOk()
         ->assertSee('সব ইবুক ও অডিওবুক পড়ুন')
-        ->assertSee('Digits: 123');
+        ->assertSee('সংখ্যা: 123');
 });

@@ -12,13 +12,14 @@
         @include('author._nav')
 
         <form method="GET" action="{{ route('author.books.index') }}" class="flex flex-wrap items-center gap-3">
-            <select name="status" class="min-h-11 px-3.5 rounded-xl border border-border-warm bg-surface text-sm text-navy">
-                <option value="">All Statuses</option>
+            <label for="status-filter" class="sr-only">{{ __('author.books.all_statuses') }}</label>
+            <select id="status-filter" name="status" class="min-h-11 px-3.5 rounded-xl border border-border-warm bg-surface text-sm text-navy">
+                <option value="">{{ __('author.books.all_statuses') }}</option>
                 @foreach (['draft', 'in_review', 'published', 'rejected', 'taken_down'] as $st)
-                    <option value="{{ $st }}" @selected($statusFilter === $st)>{{ strtoupper($st) }}</option>
+                    <option value="{{ $st }}" @selected($statusFilter === $st)>{{ __('author.statuses.'.$st) }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="min-h-11 px-4 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer">Filter</button>
+            <button type="submit" class="min-h-11 px-4 rounded-xl bg-brand text-white text-sm font-semibold cursor-pointer">{{ __('author.books.filter_btn') }}</button>
         </form>
 
         @if ($books->isEmpty())
@@ -36,13 +37,13 @@
                                     {{ __('author.statuses.'.$book->status) }}
                                 </span>
                                 <span class="px-2.5 py-0.5 rounded-full bg-paper-alt border border-border-warm text-xs font-semibold text-navy">
-                                    {{ strtoupper($book->book_type ?: 'ebook') }}
+                                    {{ __('author.book_types.'.($book->book_type ?: 'ebook')) }}
                                 </span>
                             </div>
                             <p class="text-xs text-navy/75">
                                 {{ \App\Support\BnNumeral::formatBookPrice((int) $book->price_bdt, (bool) $book->is_free) }}
                                 · {{ __('author.dashboard.chapters_count', ['count' => \App\Support\BnNumeral::convert($book->chapters_count)]) }}
-                                · {{ \App\Support\BnNumeral::convert((int) $book->reads_count) }} reads
+                                · {{ __('author.books.reads_count', ['count' => \App\Support\BnNumeral::convert((int) $book->reads_count)]) }}
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">

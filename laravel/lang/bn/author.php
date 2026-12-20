@@ -28,6 +28,93 @@ return [
         'taken_down' => 'সরিয়ে নেওয়া হয়েছে',
     ],
 
+    'book_types' => [
+        'ebook' => 'ইবুক',
+        'audiobook' => 'অডিওবুক',
+        'both' => 'ইবুক + অডিওবুক',
+    ],
+
+    'payout_statuses' => [
+        'requested' => 'আবেদিত',
+        'approved' => 'অনুমোদিত',
+        'paid' => 'পরিশোধিত',
+        'rejected' => 'প্রত্যাখ্যাত',
+    ],
+
+    'earning_statuses' => [
+        'pending' => 'অপেক্ষমাণ',
+        'available' => 'উত্তোলনযোগ্য',
+        'requested' => 'আবেদিত',
+        'paid' => 'পরিশোধিত',
+        'reversed' => 'ফেরত নেওয়া',
+    ],
+
+    'review_statuses' => [
+        'pending' => 'অপেক্ষমাণ',
+        'published' => 'প্রকাশিত',
+        'hidden' => 'লুকানো',
+        'rejected' => 'প্রত্যাখ্যাত',
+    ],
+
+    'books' => [
+        'all_statuses' => 'সব অবস্থা',
+        'filter_btn' => 'ফিল্টার',
+        'reads_count' => ':countটি পাঠ',
+        'preorder_label' => 'প্রি-অর্ডার: :date',
+    ],
+
+    'audio' => [
+        'heading_suffix' => 'অডিওবুক অধ্যায় ও প্রিভিউ',
+        'subtitle' => 'অধ্যায়ভিত্তিক অডিওবুক ফাইল (সরাসরি R2-তে MP3/M4A/M4B/OGG/AAC, সর্বোচ্চ ২০০ MB) পরিচালনা ও প্রিভিউ করুন।',
+        'new_btn' => 'নতুন অডিওবুক',
+        'empty' => 'এখনো কোনো অডিওবুক নেই। অধ্যায়ের অডিও আপলোড করতে "শুধু অডিওবুক" বা "ইবুক + অডিওবুক" ফরম্যাটে একটি বই তৈরি করুন।',
+        'chapters_count' => ':countটি অধ্যায়',
+        'upload_btn' => 'অধ্যায়ের অডিও আপলোড (R2) →',
+        'no_chapters' => 'এখনো কোনো অধ্যায় আপলোড হয়নি। MP3/M4A অডিও যোগ করতে সম্পাদনা পেজের সরাসরি R2 আপলোড টুল ব্যবহার করুন।',
+        'chapter_label' => 'অধ্যায় :num: :title',
+        'duration' => 'সময়কাল: :duration',
+        'attached' => 'অডিও যুক্ত আছে',
+        'no_file' => 'এখনো কোনো অডিও ফাইল নেই',
+        'unsupported' => 'আপনার ব্রাউজার অডিও প্লেব্যাক সমর্থন করে না।',
+    ],
+
+    'analytics' => [
+        'total_reads' => 'মোট পাঠ',
+        'lifetime_net' => 'মোট নিট আয়',
+        'total_reviews' => 'মোট রিভিউ',
+        'followers' => 'অনুসারী',
+        'col_book' => 'বই',
+        'col_status' => 'অবস্থা',
+        'col_reads' => 'পাঠ',
+        'col_rating' => 'রেটিং',
+        'col_net_earned' => 'নিট আয়',
+    ],
+
+    'reviews' => [
+        'empty' => 'আপনার বইয়ে এখনো কোনো পাঠকের রিভিউ নেই।',
+        'book_fallback' => 'বই',
+        'reader_fallback' => 'পাঠক',
+        'by_reader' => ':name-এর রিভিউ',
+        'rating_out_of' => ':rating/:max ★',
+        'your_reply' => 'আপনার উত্তর:',
+        'reply_label' => 'লেখকের প্রকাশ্য উত্তর লিখুন',
+        'reply_placeholder' => 'লেখকের প্রকাশ্য উত্তর লিখুন...',
+        'post_reply' => 'উত্তর পোস্ট করুন',
+    ],
+
+    'earnings_table' => [
+        'min_unit' => 'মিনিট',
+        'col_book' => 'বই',
+        'col_gross' => 'মোট মূল্য',
+        'col_fee' => 'ফি',
+        'col_share_pct' => 'শেয়ার %',
+        'col_author_net' => 'লেখকের নিট আয়',
+        'col_status' => 'অবস্থা',
+        'col_month' => 'মাস',
+        'col_pool_gross' => 'পুল মোট',
+        'col_net_earned' => 'নিট আয়',
+    ],
+
     'dashboard' => [
         'sales_today' => 'আজকের বিক্রি',
         'sales_month' => 'এই মাসের বিক্রি',
@@ -76,6 +163,19 @@ return [
         'upload_section' => 'সরাসরি R2 প্রিসাইন্ড PUT আপলোড (বড় ফাইল কখনো PHP দিয়ে যায় না)',
         'upload_note' => 'আপনার EPUB, PDF, কভার বা অধ্যায়ভিত্তিক অডিওবুক MP3/M4A বেছে নিন — ব্রাউজার ১৫ মিনিটের প্রিসাইন্ড PUT URL নিয়ে সরাসরি Cloudflare R2-তে আপলোড করবে।',
         'upload_btn' => 'সরাসরি R2-তে আপলোড করুন',
+        'book_language' => 'বইয়ের ভাষা',
+        'sample_range' => 'ফ্রি নমুনা % (৫–:max%)',
+        'preview_reader' => 'রিডারে প্রিভিউ দেখুন ↗',
+        'step_heading' => 'ধাপ ১/২ — তথ্য ও মূল্য → ধাপ ২ — কভার ও বইয়ের ফাইল (সরাসরি R2)',
+        'step_body' => 'প্রথমে উপরে আপনার বইয়ের খসড়া সংরক্ষণ করুন। পরবর্তী স্ক্রিনে সরাসরি R2 আপলোড প্যানেলে নিয়ে যাওয়া হবে, যেখানে আপনি কভার ছবি, EPUB/PDF পাণ্ডুলিপি বা অধ্যায়ভিত্তিক অডিওবুক MP3/M4A ফাইল যুক্ত করতে পারবেন।',
+        'asset_type' => 'ফাইলের ধরন',
+        'asset_epub' => 'EPUB পাণ্ডুলিপি (.epub)',
+        'asset_pdf' => 'ফিক্সড-লেআউট PDF (.pdf)',
+        'asset_cover' => 'বইয়ের কভার (.jpg/.png/.webp)',
+        'asset_audio' => 'অডিওবুক অধ্যায় (.mp3/.m4a)',
+        'chapter_placeholder' => 'অধ্যায় নং (অডিওর জন্য)',
+        'chapter_aria' => 'অডিওর জন্য অধ্যায় নম্বর',
+        'choose_file_aria' => 'পাণ্ডুলিপি বা কভার ফাইল নির্বাচন করুন',
     ],
 
     'earnings' => [
@@ -103,6 +203,21 @@ return [
         'history_heading' => 'পেআউট ইতিহাস ও স্টেটমেন্ট',
         'history_empty' => 'এখনো কোনো পেআউট অনুরোধ করা হয়নি।',
         'download_statement' => 'পিডিএফ স্টেটমেন্ট ডাউনলোড করুন',
+        'not_set' => 'সেট করা হয়নি',
+        'progress_of_min' => 'ন্যূনতম :min-এর :pct%',
+        'eligible' => 'পেআউটের জন্য যোগ্য ✓',
+        'to_go' => 'আরও :amount বাকি',
+        'bkash_account_label' => 'বিকাশ পেআউট অ্যাকাউন্ট:',
+        'manage_settings' => 'সেটিংসে পরিবর্তন করুন →',
+        'bkash_heading' => 'পেআউট বিকাশ নম্বর',
+        'bkash_current' => 'বর্তমানে সংরক্ষিত বিকাশ নম্বর: :number। পরিবর্তনের জন্য নিশ্চিতকরণ প্রয়োজন এবং নিরাপত্তার স্বার্থে এটি লগে সংরক্ষিত থাকে।',
+        'new_bkash' => 'নতুন বিকাশ নম্বর',
+        'confirm_bkash' => 'বিকাশ নম্বর নিশ্চিত করুন',
+        'confirm_bkash_check' => 'আমি নিশ্চিত করছি যে ভবিষ্যতের মাসিক পেআউট এই বিকাশ নম্বরে পাঠানো হবে।',
+        'update_bkash_btn' => 'বিকাশ নম্বর হালনাগাদ করুন',
+        'month_label' => 'মাস: :month',
+        'trx_ref_label' => 'Trx রেফ:',
+        'method_bkash' => 'বিকাশ',
     ],
 
     'promotions' => [

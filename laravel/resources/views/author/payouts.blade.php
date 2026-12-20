@@ -18,7 +18,7 @@
             $rawBkash = (string) ($author->bkash_number ?? '');
             $maskedBkash = strlen($rawBkash) >= 6
                 ? substr($rawBkash, 0, 3).'•••••'.substr($rawBkash, -3)
-                : ($rawBkash !== '' ? '••••' : 'Not set');
+                : ($rawBkash !== '' ? '••••' : __('author.payouts.not_set'));
             $minPayoutPoisha = (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['min_payout_poisha'] ?? 50000);
             $payoutProgressPct = $minPayoutPoisha > 0 ? min(100, (int) round(($availablePoisha / $minPayoutPoisha) * 100)) : 100;
             $remainingPoisha = max(0, $minPayoutPoisha - $availablePoisha);
@@ -30,8 +30,8 @@
                 <p class="font-serif text-4xl font-bold">{{ \App\Support\BnNumeral::formatMoney($availablePoisha) }}</p>
                 <div class="max-w-md space-y-1">
                     <div class="flex justify-between text-xs opacity-90">
-                        <span>{{ $payoutProgressPct }}% of {{ \App\Support\BnNumeral::formatMoney($minPayoutPoisha) }} minimum</span>
-                        <span>{{ $remainingPoisha === 0 ? 'Eligible for payout ✓' : \App\Support\BnNumeral::formatMoney($remainingPoisha).' to go' }}</span>
+                        <span>{{ __('author.payouts.progress_of_min', ['pct' => \App\Support\BnNumeral::convert($payoutProgressPct), 'min' => \App\Support\BnNumeral::formatMoney($minPayoutPoisha)]) }}</span>
+                        <span>{{ $remainingPoisha === 0 ? __('author.payouts.eligible') : __('author.payouts.to_go', ['amount' => \App\Support\BnNumeral::formatMoney($remainingPoisha)]) }}</span>
                     </div>
                     <div class="h-2.5 w-full rounded-full bg-paper/20 overflow-hidden">
                         <div class="h-full rounded-full bg-cta transition-all" style="width: {{ $payoutProgressPct }}%"></div>
@@ -39,37 +39,36 @@
                 </div>
                 <p class="text-xs opacity-85">{{ __('author.payouts.min_notice') }}</p>
                 <p class="text-xs opacity-90">
-                    bKash Payout Account: <strong class="font-mono">{{ $maskedBkash }}</strong>
-                    · <a href="{{ route('author.settings') }}" class="underline">Manage in Settings →</a>
+                    {{ __('author.payouts.bkash_account_label') }} <strong class="font-mono">{{ $maskedBkash }}</strong>
+                    · <a href="{{ route('author.settings') }}" class="underline">{{ __('author.payouts.manage_settings') }}</a>
                 </p>
             </div>
         </section>
 
-        {{-- Inline bKash Update with Confirmation (AUTHOR-006) --}}
         <section class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
             <div>
-                <h2 class="font-serif text-xl font-bold text-brand-deep">Payout bKash Number</h2>
-                <p class="text-xs text-navy/75 mt-1">Current saved bKash number: <span class="font-mono font-semibold text-navy">{{ $maskedBkash }}</span>. Updating requires confirmation and is logged for security.</p>
+                <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('author.payouts.bkash_heading') }}</h2>
+                <p class="text-xs text-navy/75 mt-1">{{ __('author.payouts.bkash_current', ['number' => $maskedBkash]) }}</p>
             </div>
             <form method="POST" action="{{ route('author.settings.bkash') }}" class="space-y-3">
                 @csrf
                 @method('PUT')
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="bkash_number" class="block text-xs font-bold text-navy mb-1">New bKash Number <span class="text-red-600">*</span></label>
+                        <label for="bkash_number" class="block text-xs font-bold text-navy mb-1">{{ __('author.payouts.new_bkash') }} <span class="text-red-600">*</span></label>
                         <input id="bkash_number" type="tel" name="bkash_number" placeholder="017XXXXXXXX" required class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
                     </div>
                     <div>
-                        <label for="bkash_number_confirmation" class="block text-xs font-bold text-navy mb-1">Confirm bKash Number <span class="text-red-600">*</span></label>
+                        <label for="bkash_number_confirmation" class="block text-xs font-bold text-navy mb-1">{{ __('author.payouts.confirm_bkash') }} <span class="text-red-600">*</span></label>
                         <input id="bkash_number_confirmation" type="tel" name="bkash_number_confirmation" placeholder="017XXXXXXXX" required class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
                     </div>
                 </div>
                 <label class="flex items-center gap-2 text-xs text-navy cursor-pointer">
                     <input type="checkbox" name="confirm_bkash_change" value="1" required class="accent-brand">
-                    <span>I confirm that future monthly payouts should be sent to this bKash number.</span>
+                    <span>{{ __('author.payouts.confirm_bkash_check') }}</span>
                 </label>
                 <button type="submit" class="min-h-11 px-5 rounded-xl border border-brand text-brand-deep bg-paper hover:bg-brand-soft text-xs font-semibold cursor-pointer">
-                    Update bKash Number
+                    {{ __('author.payouts.update_bkash_btn') }}
                 </button>
             </form>
         </section>
@@ -102,11 +101,11 @@
                             <div class="space-y-1">
                                 <p class="font-bold text-navy">
                                     {{ \App\Support\BnNumeral::formatMoney($payout->amount_poisha) }}
-                                    <span class="ml-2 px-2.5 py-0.5 rounded-full text-xs uppercase bg-paper-alt border border-border-warm">{{ $payout->status }}</span>
+                                    <span class="ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-paper-alt border border-border-warm">{{ __('author.payout_statuses.'.$payout->status) }}</span>
                                 </p>
                                 <p class="text-xs text-navy/75">
-                                    Month: {{ $payout->period_month }} · bKash
-                                    @if ($payout->trx_reference) · Trx Ref: <span class="font-mono font-semibold">{{ $payout->trx_reference }}</span> @endif
+                                    {{ __('author.payouts.month_label', ['month' => \App\Support\BnNumeral::convert($payout->period_month)]) }} · {{ __('author.payouts.method_bkash') }}
+                                    @if ($payout->trx_reference) · {{ __('author.payouts.trx_ref_label') }} <span class="font-mono font-semibold">{{ $payout->trx_reference }}</span> @endif
                                 </p>
                             </div>
                             <a href="{{ route('author.payouts.statement', $payout) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-brand text-brand-deep bg-paper text-xs font-semibold">

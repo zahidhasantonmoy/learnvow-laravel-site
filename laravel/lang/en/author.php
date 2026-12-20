@@ -28,6 +28,93 @@ return [
         'taken_down' => 'Taken Down',
     ],
 
+    'book_types' => [
+        'ebook' => 'eBook',
+        'audiobook' => 'Audiobook',
+        'both' => 'eBook + Audiobook',
+    ],
+
+    'payout_statuses' => [
+        'requested' => 'Requested',
+        'approved' => 'Approved',
+        'paid' => 'Paid',
+        'rejected' => 'Rejected',
+    ],
+
+    'earning_statuses' => [
+        'pending' => 'Pending',
+        'available' => 'Available',
+        'requested' => 'Requested',
+        'paid' => 'Paid',
+        'reversed' => 'Reversed',
+    ],
+
+    'review_statuses' => [
+        'pending' => 'Pending',
+        'published' => 'Published',
+        'hidden' => 'Hidden',
+        'rejected' => 'Rejected',
+    ],
+
+    'books' => [
+        'all_statuses' => 'All Statuses',
+        'filter_btn' => 'Filter',
+        'reads_count' => ':count reads',
+        'preorder_label' => 'Pre-Order: :date',
+    ],
+
+    'audio' => [
+        'heading_suffix' => 'Audiobook Chapters & Preview',
+        'subtitle' => 'Manage per-chapter audiobook files (MP3/M4A/M4B/OGG/AAC up to 200 MB via Direct-to-R2) and preview uploaded chapters.',
+        'new_btn' => 'New Audiobook',
+        'empty' => 'No audiobooks yet. Create a book with format Audiobook Only or eBook + Audiobook to upload chapter audio files.',
+        'chapters_count' => ':count chapters',
+        'upload_btn' => 'Upload Chapter Audio (R2) →',
+        'no_chapters' => 'No chapters uploaded yet. Use the Direct-to-R2 upload tool on the Edit page to add MP3/M4A chapter audio.',
+        'chapter_label' => 'Ch. :num: :title',
+        'duration' => 'Duration: :duration',
+        'attached' => 'Audio attached',
+        'no_file' => 'No audio file yet',
+        'unsupported' => 'Your browser does not support audio playback.',
+    ],
+
+    'analytics' => [
+        'total_reads' => 'Total Reads',
+        'lifetime_net' => 'Lifetime Net Earnings',
+        'total_reviews' => 'Total Reviews',
+        'followers' => 'Followers',
+        'col_book' => 'Book',
+        'col_status' => 'Status',
+        'col_reads' => 'Reads',
+        'col_rating' => 'Rating',
+        'col_net_earned' => 'Net Earned',
+    ],
+
+    'reviews' => [
+        'empty' => 'No reader reviews on your books yet.',
+        'book_fallback' => 'Book',
+        'reader_fallback' => 'Reader',
+        'by_reader' => 'By :name',
+        'rating_out_of' => ':rating/:max ★',
+        'your_reply' => 'Your Reply:',
+        'reply_label' => 'Write a public author reply',
+        'reply_placeholder' => 'Write a public author reply...',
+        'post_reply' => 'Post Reply',
+    ],
+
+    'earnings_table' => [
+        'min_unit' => 'min',
+        'col_book' => 'Book',
+        'col_gross' => 'Gross',
+        'col_fee' => 'Fee',
+        'col_share_pct' => 'Share %',
+        'col_author_net' => 'Author Net',
+        'col_status' => 'Status',
+        'col_month' => 'Month',
+        'col_pool_gross' => 'Pool Gross',
+        'col_net_earned' => 'Net Earned',
+    ],
+
     'dashboard' => [
         'sales_today' => 'Sales Today',
         'sales_month' => 'Sales This Month',
@@ -76,6 +163,19 @@ return [
         'upload_section' => 'Direct-to-R2 Presigned PUT Uploads (Large files never pass through PHP)',
         'upload_note' => 'Select your EPUB, PDF, Cover image, or per-chapter Audiobook MP3/M4A — your browser requests a 15-minute presigned PUT URL and uploads straight to Cloudflare R2.',
         'upload_btn' => 'Upload Directly to R2',
+        'book_language' => 'Book Language',
+        'sample_range' => 'Free Sample % (5–:max%)',
+        'preview_reader' => 'Preview in Reader ↗',
+        'step_heading' => 'Step 1 of 2 — Metadata & Pricing → Step 2 — Cover & Book Files (Direct to R2)',
+        'step_body' => 'Save your book draft above first. You will be taken directly to the Direct-to-R2 Upload panel on the next screen to attach your Cover image, EPUB/PDF manuscript, or per-chapter Audiobook MP3/M4A files (large files upload straight to Cloudflare R2 without passing through PHP).',
+        'asset_type' => 'Asset Type',
+        'asset_epub' => 'EPUB Manuscript (.epub)',
+        'asset_pdf' => 'Fixed-Layout PDF (.pdf)',
+        'asset_cover' => 'Book Cover (.jpg/.png/.webp)',
+        'asset_audio' => 'Audiobook Chapter (.mp3/.m4a)',
+        'chapter_placeholder' => 'Chapter # (for audio)',
+        'chapter_aria' => 'Chapter number for audio',
+        'choose_file_aria' => 'Choose manuscript or cover file',
     ],
 
     'earnings' => [
@@ -103,6 +203,21 @@ return [
         'history_heading' => 'Payout History & Statements',
         'history_empty' => 'No payout requests yet.',
         'download_statement' => 'Download PDF Statement',
+        'not_set' => 'Not set',
+        'progress_of_min' => ':pct% of :min minimum',
+        'eligible' => 'Eligible for payout ✓',
+        'to_go' => ':amount to go',
+        'bkash_account_label' => 'bKash Payout Account:',
+        'manage_settings' => 'Manage in Settings →',
+        'bkash_heading' => 'Payout bKash Number',
+        'bkash_current' => 'Current saved bKash number: :number. Updating requires confirmation and is logged for security.',
+        'new_bkash' => 'New bKash Number',
+        'confirm_bkash' => 'Confirm bKash Number',
+        'confirm_bkash_check' => 'I confirm that future monthly payouts should be sent to this bKash number.',
+        'update_bkash_btn' => 'Update bKash Number',
+        'month_label' => 'Month: :month',
+        'trx_ref_label' => 'Trx Ref:',
+        'method_bkash' => 'bKash',
     ],
 
     'promotions' => [

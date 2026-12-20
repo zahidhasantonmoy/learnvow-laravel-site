@@ -63,12 +63,12 @@
                     <select id="category_id" name="category_id" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
                         <option value="">—</option>
                         @foreach ($categories as $cat)
-                            <option value="{{ $cat->id }}" @selected((int) old('category_id', $book?->category_id) === $cat->id)>{{ $cat->name }} ({{ $cat->name_en }})</option>
+                            <option value="{{ $cat->id }}" @selected((int) old('category_id', $book?->category_id) === $cat->id)>{{ app()->getLocale() === 'bn' ? $cat->name : ($cat->name_en ?: $cat->name) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label for="language" class="block text-xs font-bold text-navy mb-1">{{ app()->getLocale() === 'bn' ? 'বইয়ের ভাষা' : 'Book Language' }}</label>
+                    <label for="language" class="block text-xs font-bold text-navy mb-1">{{ __('author.publish.book_language') }}</label>
                     <select id="language" name="language" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
                         <option value="bn" @selected(old('language', $book?->language ?? 'bn') === 'bn')>বাংলা (BN)</option>
                         <option value="en" @selected(old('language', $book?->language) === 'en')>English (EN)</option>
@@ -94,7 +94,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="sample_percent" class="block text-xs font-bold text-navy mb-1">
-                        {{ app()->getLocale() === 'bn' ? "ফ্রি নমুনা % (৫–{$effectiveMaxSample}%)" : "Free Sample % (5–{$effectiveMaxSample}%)" }}
+                        {{ __('author.publish.sample_range', ['max' => \App\Support\BnNumeral::convert($effectiveMaxSample)]) }}
                     </label>
                     <input id="sample_percent" type="number" min="5" max="{{ $effectiveMaxSample }}" name="sample_percent" value="{{ old('sample_percent', $book?->sample_percent ?? 10) }}" class="w-full min-h-12 px-3.5 rounded-xl border border-border-warm bg-paper text-sm">
                 </div>
@@ -128,7 +128,6 @@
 
             <div class="rounded-xl bg-paper-alt border border-border-warm p-4 space-y-2">
                 <p class="text-xs font-bold uppercase text-brand-deep">{{ __('author.publish.print_options') }}</p>
-                {{-- intl_pod exists in schema but stays hidden in UI until international launch --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="bd_pod" value="1" @checked(old('bd_pod', $book?->bd_pod)) class="accent-brand">
@@ -174,12 +173,11 @@
             </div>
         </form>
 
-        {{-- Direct-to-R2 Presigned PUT Uploader (Step 2 once draft book exists; clear Step 1->2 guide on create) --}}
         @if (! $isEdit)
             <section class="rounded-2xl bg-paper-alt border border-border-warm p-5 space-y-2">
-                <p class="text-xs font-bold uppercase text-brand-deep">Step 1 of 2 — Metadata &amp; Pricing → Step 2 — Cover &amp; Book Files (Direct to R2)</p>
+                <p class="text-xs font-bold uppercase text-brand-deep">{{ __('author.publish.step_heading') }}</p>
                 <p class="text-xs sm:text-sm text-navy/80">
-                    Save your book draft above first. You will be taken directly to the <strong>Direct-to-R2 Upload</strong> panel on the next screen to attach your Cover image, EPUB/PDF manuscript, or per-chapter Audiobook MP3/M4A files (large files upload straight to Cloudflare R2 without passing through PHP).
+                    {{ __('author.publish.step_body') }}
                 </p>
             </section>
         @else
@@ -190,22 +188,22 @@
                         <p class="text-xs sm:text-sm text-navy/80 mt-1">{{ __('author.publish.upload_note') }}</p>
                     </div>
                     <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" target="_blank" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-paper hover:bg-surface-muted text-xs font-semibold text-brand-deep">
-                        {{ app()->getLocale() === 'bn' ? 'রিডারে প্রিভিউ দেখুন ↗' : 'Preview in Reader ↗' }}
+                        {{ __('author.publish.preview_reader') }}
                     </a>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label for="presign-asset-type" class="sr-only">Asset Type</label>
+                        <label for="presign-asset-type" class="sr-only">{{ __('author.publish.asset_type') }}</label>
                         <select id="presign-asset-type" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
-                            <option value="epub">EPUB Manuscript (.epub)</option>
-                            <option value="pdf">Fixed-Layout PDF (.pdf)</option>
-                            <option value="cover">Book Cover (.jpg/.png/.webp)</option>
-                            <option value="audio">Audiobook Chapter (.mp3/.m4a)</option>
+                            <option value="epub">{{ __('author.publish.asset_epub') }}</option>
+                            <option value="pdf">{{ __('author.publish.asset_pdf') }}</option>
+                            <option value="cover">{{ __('author.publish.asset_cover') }}</option>
+                            <option value="audio">{{ __('author.publish.asset_audio') }}</option>
                         </select>
                     </div>
-                    <input id="presign-chapter-num" type="number" min="1" placeholder="Chapter # (for audio)" aria-label="Chapter number for audio" class="min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
-                    <input id="presign-file-input" type="file" aria-label="Choose manuscript or cover file" class="min-h-12 px-3 py-2.5 rounded-xl border border-border-warm bg-paper text-xs">
+                    <input id="presign-chapter-num" type="number" min="1" placeholder="{{ __('author.publish.chapter_placeholder') }}" aria-label="{{ __('author.publish.chapter_aria') }}" class="min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm">
+                    <input id="presign-file-input" type="file" aria-label="{{ __('author.publish.choose_file_aria') }}" class="min-h-12 px-3 py-2.5 rounded-xl border border-border-warm bg-paper text-xs">
                 </div>
 
                 <button type="button" id="btn-presign-upload" data-book-id="{{ $book->id }}" class="min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white text-sm font-semibold cursor-pointer">

@@ -19,7 +19,6 @@
 
         @include('author._nav')
 
-        {{-- KPI Cards --}}
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="rounded-2xl bg-surface border border-border-warm p-5">
                 <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.dashboard.sales_today') }}</p>
@@ -45,7 +44,6 @@
             </div>
         </section>
 
-        {{-- Books with Statuses --}}
         <section class="space-y-3">
             <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('author.dashboard.my_books') }}</h2>
 
@@ -64,11 +62,11 @@
                                         {{ __('author.statuses.'.$book->status) }}
                                     </span>
                                     <span class="px-2.5 py-0.5 rounded-full bg-paper-alt border border-border-warm text-xs font-semibold text-navy">
-                                        {{ strtoupper($book->book_type ?: 'ebook') }}
+                                        {{ __('author.book_types.'.($book->book_type ?: 'ebook')) }}
                                     </span>
                                     @if ($book->is_preorder && $book->release_at)
                                         <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-900 text-xs font-semibold">
-                                            Pre-Order: {{ $book->release_at->format('d M Y') }}
+                                            {{ __('author.books.preorder_label', ['date' => \App\Support\BnNumeral::convert($book->release_at->format('d M Y'))]) }}
                                         </span>
                                     @endif
                                 </div>

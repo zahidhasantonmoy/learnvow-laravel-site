@@ -11,7 +11,6 @@
 
         @include('author._nav')
 
-        {{-- Subscription Author Pool (APPROVED 2026-11-17) --}}
         <section class="rounded-3xl bg-paper-alt border border-border-warm p-6 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('author.earnings.pool_heading') }}</h2>
@@ -25,7 +24,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="rounded-2xl bg-surface border border-border-warm p-4">
                     <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.earnings.my_minutes') }}</p>
-                    <p class="font-serif text-2xl font-bold text-navy mt-1">{{ \App\Support\BnNumeral::convert($poolSummary['author_qualifying_minutes']) }} min</p>
+                    <p class="font-serif text-2xl font-bold text-navy mt-1">{{ \App\Support\BnNumeral::convert($poolSummary['author_qualifying_minutes']) }} {{ __('author.earnings_table.min_unit') }}</p>
                 </div>
                 <div class="rounded-2xl bg-surface border border-border-warm p-4">
                     <p class="text-xs font-bold uppercase text-navy/60">{{ __('author.earnings.my_share_pct') }}</p>
@@ -42,7 +41,6 @@
             </div>
         </section>
 
-        {{-- Separate Ledger 1: Per-Book Sales Ledger --}}
         <section class="space-y-3">
             <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('author.earnings.sale_ledger_heading') }}</h2>
             @if ($saleLedger->isEmpty())
@@ -52,12 +50,12 @@
                     <table class="w-full text-sm text-left">
                         <thead class="bg-paper-alt border-b border-border-warm text-xs uppercase text-brand-deep">
                             <tr>
-                                <th class="px-4 py-3">Book</th>
-                                <th class="px-4 py-3 text-right">Gross</th>
-                                <th class="px-4 py-3 text-right">Fee</th>
-                                <th class="px-4 py-3 text-right">Share %</th>
-                                <th class="px-4 py-3 text-right">Author Net</th>
-                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">{{ __('author.earnings_table.col_book') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_gross') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_fee') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_share_pct') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_author_net') }}</th>
+                                <th class="px-4 py-3">{{ __('author.earnings_table.col_status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border-warm">
@@ -66,9 +64,9 @@
                                     <td class="px-4 py-3 font-semibold text-navy">{{ $row->book?->title ?? '—' }}</td>
                                     <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::formatMoney($row->gross_poisha) }}</td>
                                     <td class="px-4 py-3 text-right text-navy/70">{{ \App\Support\BnNumeral::formatMoney($row->fee_poisha) }}</td>
-                                    <td class="px-4 py-3 text-right font-semibold">{{ $row->share_pct }}%</td>
+                                    <td class="px-4 py-3 text-right font-semibold">{{ \App\Support\BnNumeral::convert($row->share_pct) }}%</td>
                                     <td class="px-4 py-3 text-right font-bold text-brand-deep">{{ \App\Support\BnNumeral::formatMoney($row->net_poisha) }}</td>
-                                    <td class="px-4 py-3 text-xs font-bold uppercase">{{ $row->status }}</td>
+                                    <td class="px-4 py-3 text-xs font-bold">{{ __('author.earning_statuses.'.$row->status) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -77,7 +75,6 @@
             @endif
         </section>
 
-        {{-- Separate Ledger 2: Subscription-Read Pool Ledger --}}
         <section class="space-y-3">
             <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('author.earnings.pool_ledger_heading') }}</h2>
             @if ($poolLedger->isEmpty())
@@ -87,23 +84,23 @@
                     <table class="w-full text-sm text-left">
                         <thead class="bg-paper-alt border-b border-border-warm text-xs uppercase text-brand-deep">
                             <tr>
-                                <th class="px-4 py-3">Month</th>
-                                <th class="px-4 py-3">Book</th>
-                                <th class="px-4 py-3 text-right">Pool Gross</th>
-                                <th class="px-4 py-3 text-right">Share %</th>
-                                <th class="px-4 py-3 text-right">Net Earned</th>
-                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">{{ __('author.earnings_table.col_month') }}</th>
+                                <th class="px-4 py-3">{{ __('author.earnings_table.col_book') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_pool_gross') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_share_pct') }}</th>
+                                <th class="px-4 py-3 text-right">{{ __('author.earnings_table.col_net_earned') }}</th>
+                                <th class="px-4 py-3">{{ __('author.earnings_table.col_status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border-warm">
                             @foreach ($poolLedger as $row)
                                 <tr>
-                                    <td class="px-4 py-3 font-mono text-xs">{{ $row->period_month }}</td>
+                                    <td class="px-4 py-3 font-mono text-xs">{{ \App\Support\BnNumeral::convert($row->period_month) }}</td>
                                     <td class="px-4 py-3 font-semibold text-navy">{{ $row->book?->title ?? '—' }}</td>
                                     <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::formatMoney($row->gross_poisha) }}</td>
-                                    <td class="px-4 py-3 text-right">{{ $row->share_pct }}%</td>
+                                    <td class="px-4 py-3 text-right">{{ \App\Support\BnNumeral::convert($row->share_pct) }}%</td>
                                     <td class="px-4 py-3 text-right font-bold text-brand-deep">{{ \App\Support\BnNumeral::formatMoney($row->net_poisha) }}</td>
-                                    <td class="px-4 py-3 text-xs font-bold uppercase">{{ $row->status }}</td>
+                                    <td class="px-4 py-3 text-xs font-bold">{{ __('author.earning_statuses.'.$row->status) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

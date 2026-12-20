@@ -4,11 +4,11 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-                <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ __('author.nav.audio') }} — Audiobook Chapters &amp; Preview</h1>
-                <p class="text-sm text-navy/75 mt-1">Manage per-chapter audiobook files (MP3/M4A/M4B/OGG/AAC up to 200 MB via Direct-to-R2) and preview uploaded chapters.</p>
+                <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ __('author.nav.audio') }} — {{ __('author.audio.heading_suffix') }}</h1>
+                <p class="text-sm text-navy/75 mt-1">{{ __('author.audio.subtitle') }}</p>
             </div>
             <a href="{{ route('author.books.create') }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-cta text-white text-sm font-semibold">
-                + New Audiobook
+                + {{ __('author.audio.new_btn') }}
             </a>
         </div>
 
@@ -16,7 +16,7 @@
 
         @if ($audioBooks->isEmpty())
             <div class="rounded-2xl bg-surface border border-border-warm p-6 text-sm text-navy/75 space-y-2">
-                <p>No audiobooks yet. Create a book with format <strong>Audiobook Only</strong> or <strong>eBook + Audiobook</strong> to upload chapter audio files.</p>
+                <p>{{ __('author.audio.empty') }}</p>
             </div>
         @else
             <div class="space-y-5">
@@ -25,30 +25,30 @@
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <h2 class="font-serif text-xl font-bold text-navy">{{ $book->title }}</h2>
-                                <p class="text-xs text-navy/70">{{ strtoupper($book->book_type) }} · {{ strtoupper($book->status) }} · {{ $book->chapters->count() }} chapters</p>
+                                <p class="text-xs text-navy/70">{{ __('author.book_types.'.($book->book_type ?: 'ebook')) }} · {{ __('author.statuses.'.$book->status) }} · {{ __('author.audio.chapters_count', ['count' => \App\Support\BnNumeral::convert($book->chapters->count())]) }}</p>
                             </div>
                             <a href="{{ route('author.books.edit', $book) }}#r2-uploads" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold">
-                                Upload Chapter Audio (R2) →
+                                {{ __('author.audio.upload_btn') }}
                             </a>
                         </div>
 
                         @if ($book->chapters->isEmpty())
-                            <p class="text-xs text-navy/70">No chapters uploaded yet. Use the Direct-to-R2 upload tool on the Edit page to add MP3/M4A chapter audio.</p>
+                            <p class="text-xs text-navy/70">{{ __('author.audio.no_chapters') }}</p>
                         @else
                             <div class="divide-y divide-border-warm rounded-xl border border-border-warm bg-paper">
                                 @foreach ($book->chapters as $chapter)
                                     <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div>
-                                            <p class="text-sm font-semibold text-navy">Ch. {{ $chapter->chapter_number }}: {{ $chapter->title }}</p>
+                                            <p class="text-sm font-semibold text-navy">{{ __('author.audio.chapter_label', ['num' => \App\Support\BnNumeral::convert($chapter->chapter_number), 'title' => $chapter->title]) }}</p>
                                             <p class="text-xs text-navy/70">
-                                                Duration: {{ $chapter->audio_duration_seconds ? gmdate('i:s', (int) $chapter->audio_duration_seconds) : '—' }}
-                                                · {{ $chapter->audio_path ? 'Audio attached' : 'No audio file yet' }}
+                                                {{ __('author.audio.duration', ['duration' => $chapter->audio_duration_seconds ? \App\Support\BnNumeral::convert(gmdate('i:s', (int) $chapter->audio_duration_seconds)) : '—']) }}
+                                                · {{ $chapter->audio_path ? __('author.audio.attached') : __('author.audio.no_file') }}
                                             </p>
                                         </div>
                                         @if ($chapter->audio_path)
                                             <audio controls preload="none" class="h-9 max-w-xs">
                                                 <source src="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('api.v1.audiobook.stream', now()->addMinutes(15), ['slug' => $book->slug, 'chapter' => $chapter->chapter_number]) }}">
-                                                Your browser does not support audio playback.
+                                                {{ __('author.audio.unsupported') }}
                                             </audio>
                                         @endif
                                     </div>
