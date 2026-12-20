@@ -12,9 +12,9 @@
         : ($book->author?->pen_name_en ?: ($book->author?->pen_name ?? ''));
     $priceLabel = \App\Support\BnNumeral::formatPrice((int) $book->price_bdt);
     $toneClasses = match ($book->id % 3) {
-        0 => 'from-brand-deep to-brand text-paper',
-        1 => 'from-navy to-[#1e466b] text-paper',
-        default => 'from-[#3f5d47] to-brand-deep text-paper',
+        0 => 'from-[#0B4759] to-[#0F5C73] text-white',
+        1 => 'from-[#111827] to-[#1E466B] text-white',
+        default => 'from-[#3E4BB3] to-[#0F5C73] text-white',
     };
 @endphp
 

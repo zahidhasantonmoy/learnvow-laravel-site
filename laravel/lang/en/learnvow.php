@@ -13,7 +13,7 @@ return [
         'audiobooks' => 'Audiobooks',
         'premium' => 'Premium',
         'publish' => 'Publish a Book',
-        'search_placeholder' => 'Search books, authors, or topics...',
+        'search_placeholder' => 'Search books…',
         'search_label' => 'Search catalogue',
         'login' => 'Log in',
         'register' => 'Start Free',

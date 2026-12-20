@@ -21,10 +21,10 @@ return [
     ],
 
     'filters' => [
-        'all' => 'All Books',
+        'all' => 'All',
         'free' => 'Free',
         'paid' => 'Paid',
-        'subscription' => 'In Premium (৳99/mo)',
+        'subscription' => 'Premium',
         'category_all' => 'All Categories',
         'clear' => 'Clear filters',
     ],
@@ -42,7 +42,7 @@ return [
     'search' => [
         'placeholder' => 'Search Bangla or English titles, authors (e.g. Gitanjali, Dhaka, BCS)...',
         'button' => 'Search',
-        'results_count' => ':count book(s) found',
+        'results_count' => ':count books found',
         'did_you_mean' => 'Did you mean',
         'empty_title' => 'No matching books found',
         'empty_body' => 'Try a shorter keyword, switch between Bangla and English spelling, or clear active filters.',
@@ -60,7 +60,7 @@ return [
         'language_bn' => 'Bangla',
         'language_en' => 'English',
         'sample_title' => 'Free Sample Preview (First Chapter Excerpt)',
-        'sample_percent_badge' => 'First :percent% free to preview',
+        'sample_percent_badge' => ':percent% free preview',
         'sample_fallback' => 'Explore the opening pages of this edition with self-hosted Bengali typography before deciding to buy or subscribe.',
         'about_title' => 'About this book',
         'reviews_title' => 'Reader Reviews',
@@ -90,8 +90,8 @@ return [
     'author' => [
         'publisher_badge' => 'Publisher',
         'author_badge' => 'Verified Author',
-        'followers' => ':count follower(s)',
-        'books_count' => ':count published book(s)',
+        'followers' => ':count followers',
+        'books_count' => ':count published books',
         'follow' => 'Follow & Get New-Book Alerts',
         'following' => 'Following (New-Book Alerts On)',
         'login_to_follow' => 'Sign in to Follow Author',

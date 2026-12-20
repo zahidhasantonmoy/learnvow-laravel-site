@@ -168,7 +168,7 @@
                             aria-label="{{ __('catalog.book.numerals_toggle') }}"
                             class="min-h-12 px-3 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy transition cursor-pointer"
                         >
-                            {{ $locale === 'bn' ? ($useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩') : ($useBnDigits ? 'Digits: EN (123)' : 'Digits: BN (১২৩)') }}
+                            {{ $locale === 'bn' ? ($useBnDigits ? 'সংখ্যা: 123' : 'সংখ্যা: ১২৩') : ($useBnDigits ? 'Digits: 123' : 'Digits: ১২৩') }}
                         </button>
                     </form>
 
@@ -257,10 +257,10 @@
                             </div>
                         </div>
                     @else
-                        <a href="{{ route('login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                        <a href="{{ url($localePrefix . '/login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
                             {{ __('learnvow.nav.login') }}
                         </a>
-                        <a href="{{ route('login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
+                        <a href="{{ url($localePrefix . '/login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
                             {{ __('learnvow.nav.register') }}
                         </a>
                     @endauth
@@ -309,7 +309,7 @@
                     <input type="hidden" name="bn_digits" value="{{ $useBnDigits ? '0' : '1' }}">
                     <input type="hidden" name="redirect" value="{{ request()->getRequestUri() }}">
                     <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-medium text-navy cursor-pointer">
-                        {{ $useBnDigits ? 'Digits: 123' : 'সংখ্যা: ১২৩' }}
+                        {{ $useBnDigits ? ($locale === 'bn' ? 'সংখ্যা: 123' : 'Digits: 123') : ($locale === 'bn' ? 'সংখ্যা: ১২৩' : 'Digits: ১২৩') }}
                     </button>
                 </form>
                 @auth

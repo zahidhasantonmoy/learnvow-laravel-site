@@ -1,13 +1,35 @@
 @php
-    $locale = app()->getLocale();
+    $locale = app()->getLocale() === 'bn' ? 'bn' : 'en';
+    $bookTitle = $locale === 'bn' ? $book->title : ($book->title_en ?: $book->title);
+    $authorName = $locale === 'bn'
+        ? ($book->author?->pen_name ?? '')
+        : ($book->author?->pen_name_en ?: ($book->author?->pen_name ?? ''));
     $audioConfig = [
+        'locale' => $locale,
         'bookSlug' => $book->slug,
-        'bookTitle' => $book->title,
+        'bookTitle' => $bookTitle,
         'isAuthenticated' => auth()->check(),
         'initialChapterId' => $audioProgress?->chapter_id,
         'initialPositionSeconds' => (int) ($audioProgress?->position_seconds ?? 0),
         'initialPlaybackRate' => (float) ($audioProgress?->playback_rate ?? 1.0),
         'initialListenedSeconds' => (int) ($audioProgress?->listened_seconds ?? 0),
+        'i18n' => [
+            'onlineReady' => $locale === 'bn' ? 'অনলাইন · সিঙ্ক প্রস্তুত' : 'Online · Sync Ready',
+            'offlineMode' => $locale === 'bn' ? 'অফলাইন মোড' : 'Offline Mode',
+            'savedOffline' => $locale === 'bn' ? 'অফলাইনের জন্য সংরক্ষিত' : 'Saved for Offline',
+            'accessRequired' => $locale === 'bn' ? 'এই অডিওবুকটি শোনার জন্য লগইন বা অ্যাক্সেস প্রয়োজন।' : 'Access required to listen to this audiobook.',
+            'noAudioTracks' => $locale === 'bn' ? 'এই বইয়ের অডিও ফাইল এখনো যুক্ত হয়নি।' : 'Audio tracks are not available yet for this edition.',
+            'previewUnavailable' => $locale === 'bn' ? 'অধ্যায়ের তালিকা নিচে আছে; স্ট্রিমিং অডিও এখনো আপলোড হয়নি।' : 'Chapter list is below; streaming audio has not been uploaded yet.',
+            'chapterPrefix' => $locale === 'bn' ? 'অধ্যায়' : 'Chapter',
+            'minLabel' => $locale === 'bn' ? 'মিনিট' : 'min',
+            'lockedLabel' => $locale === 'bn' ? 'লকড' : 'Locked',
+            'sleepEndMsg' => $locale === 'bn' ? 'অধ্যায় শেষে স্বয়ংক্রিয়ভাবে থেমে যাবে।' : 'Will pause automatically at end of chapter.',
+            'sleepActiveMsg' => $locale === 'bn' ? 'স্লিপ টাইমার চালু: ' : 'Sleep timer active: ',
+            'sleepPausedMsg' => $locale === 'bn' ? 'স্লিপ টাইমারের কারণে প্লেব্যাক থামানো হয়েছে।' : 'Sleep timer paused playback.',
+            'sleepEndedMsg' => $locale === 'bn' ? 'অধ্যায় শেষে থামানো হয়েছে।' : 'Paused at end of chapter.',
+            'syncedMsg' => $locale === 'bn' ? 'অগ্রগতি সিঙ্ক হয়েছে' : 'Position synced',
+            'offlineSyncMsg' => $locale === 'bn' ? 'অফলাইন — সংযোগ পেলে সিঙ্ক হবে' : 'Offline — will sync when connected',
+        ],
     ];
 @endphp
 <!DOCTYPE html>
@@ -18,7 +40,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0F5C73">
-    <title>{{ $book->title }} — {{ __('engagement.audiobook.title') }} | {{ __('learnvow.brand') }}</title>
+    <title>{{ $bookTitle }} — {{ __('engagement.audiobook.title') }} | {{ __('learnvow.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
@@ -40,69 +62,91 @@
         .bg-brand-soft { background-color: #E6F3F7 !important; }
         .text-brand { color: #0F5C73 !important; }
         .text-brand-deep { color: #0B4759 !important; }
+        .audio-card-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; align-items: center; }
+        @media (min-width: 768px) {
+            .audio-card-grid { grid-template-columns: 220px 1fr; gap: 2rem; }
+        }
     </style>
 </head>
 <body class="bg-paper text-navy min-h-screen flex flex-col">
-    <header class="border-b border-border-warm bg-paper-alt px-4 py-3">
-        <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
-            <a href="{{ url('/'.$locale.'/books/'.$book->slug) }}" class="min-h-11 px-3 inline-flex items-center rounded-xl border border-border-warm bg-surface text-xs font-semibold text-navy">
+    <header class="border-b border-border-warm bg-surface/95 backdrop-blur px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <a href="{{ url('/'.$locale.'/books/'.$book->slug) }}" class="min-h-11 px-3.5 inline-flex items-center rounded-xl border border-border-warm bg-surface hover:bg-paper-alt text-xs font-semibold text-navy transition">
                 ← {{ __('reader.back_to_book') }}
             </a>
-            <span id="audio-offline-badge" class="px-3 py-1 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">Online</span>
+            <span id="audio-offline-badge" class="px-3 py-1 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
+                {{ $locale === 'bn' ? 'অনলাইন' : 'Online' }}
+            </span>
         </div>
     </header>
 
-    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-8 space-y-6">
-        <section class="rounded-3xl bg-brand-deep text-paper p-6 sm:p-8 space-y-5 shadow-md">
-            <div class="space-y-1">
-                <p class="text-xs uppercase tracking-wider opacity-80">{{ __('engagement.audiobook.title') }}</p>
-                <h1 class="font-serif text-2xl sm:text-3xl font-bold">{{ $book->title }}</h1>
-                <p class="text-sm opacity-85">{{ $book->author?->pen_name }}</p>
-                <p id="audio-now-playing" class="text-xs font-semibold text-amber-300 pt-1">Loading chapters…</p>
-            </div>
-
-            <audio id="learnvow-audio-el" controls class="w-full" preload="metadata"></audio>
-
-            {{-- Speed (0.5x - 2.0x) & Sleep Timer Controls --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div>
-                    <label for="audio-speed-select" class="block text-xs font-bold uppercase opacity-80 mb-1">{{ __('engagement.audiobook.speed_label') }}</label>
-                    <select id="audio-speed-select" class="w-full min-h-12 px-3 rounded-xl bg-paper text-navy text-sm font-semibold">
-                        <option value="0.5">0.5x</option>
-                        <option value="0.75">0.75x</option>
-                        <option value="1" selected>1.0x (Normal)</option>
-                        <option value="1.25">1.25x</option>
-                        <option value="1.5">1.5x</option>
-                        <option value="1.75">1.75x</option>
-                        <option value="2">2.0x</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label for="audio-sleep-select" class="block text-xs font-bold uppercase opacity-80 mb-1">{{ __('engagement.audiobook.sleep_timer') }}</label>
-                    <select id="audio-sleep-select" class="w-full min-h-12 px-3 rounded-xl bg-paper text-navy text-sm font-semibold">
-                        <option value="off">{{ __('engagement.audiobook.sleep_off') }}</option>
-                        <option value="5">5 min</option>
-                        <option value="15">15 min</option>
-                        <option value="30">30 min</option>
-                        <option value="45">45 min</option>
-                        <option value="60">60 min</option>
-                        <option value="chapter_end">{{ __('engagement.audiobook.sleep_end_chapter') }}</option>
-                    </select>
-                    <p id="audio-sleep-status" class="text-xs text-amber-200 mt-1"></p>
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6">
+        <section class="rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 shadow-sm audio-card-grid">
+            <div>
+                <div class="aspect-[2/3] w-full max-w-[220px] mx-auto rounded-xl overflow-hidden bg-gradient-to-br from-[#0B4759] to-[#0F5C73] text-white p-5 flex flex-col justify-between shadow-sm">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider opacity-85">
+                        {{ $locale === 'bn' ? 'অডিও সংস্করণ' : 'Audiobook' }}
+                    </span>
+                    <p class="font-serif text-lg font-bold leading-snug">{{ $bookTitle }}</p>
+                    <p class="text-xs border-t border-white/20 pt-2 opacity-90 truncate">{{ $authorName }}</p>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs opacity-85 border-t border-white/15 pt-3">
-                <span id="audio-sync-status">Position sync ready</span>
-                <button type="button" id="audio-cache-btn" class="min-h-10 px-3.5 rounded-lg bg-white/15 hover:bg-white/25 font-semibold cursor-pointer">
-                    Save Chapter for Offline
-                </button>
+            <div class="space-y-5 min-w-0">
+                <div class="space-y-1.5">
+                    <span class="inline-flex px-3 py-1 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
+                        {{ __('engagement.audiobook.title') }}
+                    </span>
+                    <h1 class="font-serif text-2xl sm:text-3xl font-bold text-brand-deep">{{ $bookTitle }}</h1>
+                    @if ($authorName)
+                        <p class="text-sm text-navy/75">{{ $authorName }}</p>
+                    @endif
+                    <p id="audio-now-playing" class="text-sm font-semibold text-brand pt-1">
+                        {{ $locale === 'bn' ? 'অধ্যায় লোড হচ্ছে…' : 'Loading chapters…' }}
+                    </p>
+                </div>
+
+                <audio id="learnvow-audio-el" controls class="w-full" preload="metadata"></audio>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div>
+                        <label for="audio-speed-select" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('engagement.audiobook.speed_label') }}</label>
+                        <select id="audio-speed-select" class="w-full min-h-12 px-3 rounded-xl bg-paper border border-border-warm text-navy text-sm font-semibold">
+                            <option value="0.5">{{ \App\Support\BnNumeral::convert('0.5') }}×</option>
+                            <option value="0.75">{{ \App\Support\BnNumeral::convert('0.75') }}×</option>
+                            <option value="1" selected>{{ \App\Support\BnNumeral::convert('1.0') }}× ({{ $locale === 'bn' ? 'স্বাভাবিক' : 'Normal' }})</option>
+                            <option value="1.25">{{ \App\Support\BnNumeral::convert('1.25') }}×</option>
+                            <option value="1.5">{{ \App\Support\BnNumeral::convert('1.5') }}×</option>
+                            <option value="1.75">{{ \App\Support\BnNumeral::convert('1.75') }}×</option>
+                            <option value="2">{{ \App\Support\BnNumeral::convert('2.0') }}×</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="audio-sleep-select" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('engagement.audiobook.sleep_timer') }}</label>
+                        <select id="audio-sleep-select" class="w-full min-h-12 px-3 rounded-xl bg-paper border border-border-warm text-navy text-sm font-semibold">
+                            <option value="off">{{ __('engagement.audiobook.sleep_off') }}</option>
+                            <option value="5">{{ \App\Support\BnNumeral::convert('5') }} {{ $locale === 'bn' ? 'মিনিট' : 'min' }}</option>
+                            <option value="15">{{ \App\Support\BnNumeral::convert('15') }} {{ $locale === 'bn' ? 'মিনিট' : 'min' }}</option>
+                            <option value="30">{{ \App\Support\BnNumeral::convert('30') }} {{ $locale === 'bn' ? 'মিনিট' : 'min' }}</option>
+                            <option value="45">{{ \App\Support\BnNumeral::convert('45') }} {{ $locale === 'bn' ? 'মিনিট' : 'min' }}</option>
+                            <option value="60">{{ \App\Support\BnNumeral::convert('60') }} {{ $locale === 'bn' ? 'মিনিট' : 'min' }}</option>
+                            <option value="chapter_end">{{ __('engagement.audiobook.sleep_end_chapter') }}</option>
+                        </select>
+                        <p id="audio-sleep-status" class="text-xs text-brand-deep font-medium mt-1"></p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-navy/75 border-t border-border-warm pt-4">
+                    <span id="audio-sync-status">{{ $locale === 'bn' ? 'অগ্রগতি সিঙ্ক প্রস্তুত' : 'Position sync ready' }}</span>
+                    <button type="button" id="audio-cache-btn" class="min-h-11 px-4 rounded-full border border-border-warm bg-paper-alt hover:bg-brand-soft text-brand-deep font-semibold cursor-pointer transition">
+                        {{ $locale === 'bn' ? 'অফলাইনের জন্য সংরক্ষণ করুন' : 'Save Chapter for Offline' }}
+                    </button>
+                </div>
             </div>
         </section>
 
-        {{-- Chapter List --}}
-        <section class="rounded-2xl bg-surface border border-border-warm p-5 space-y-3">
+        <section class="rounded-2xl bg-surface border border-border-warm p-5 sm:p-6 space-y-3 shadow-sm">
             <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('engagement.audiobook.chapters_heading') }}</h2>
             <ul id="audio-chapter-list" class="space-y-2"></ul>
         </section>
@@ -112,6 +156,10 @@
     <script>
         (async function () {
             const cfg = JSON.parse(document.getElementById('learnvow-audiobook-config')?.textContent || '{}');
+            const t = cfg.i18n || {};
+            const isBn = cfg.locale === 'bn';
+            const bnDigits = (val) => isBn ? String(val).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(val);
+
             const audioEl = document.getElementById('learnvow-audio-el');
             const speedSel = document.getElementById('audio-speed-select');
             const sleepSel = document.getElementById('audio-sleep-select');
@@ -133,7 +181,7 @@
 
             const updateOfflineState = () => {
                 if (!offlineBadge) return;
-                offlineBadge.textContent = navigator.onLine ? 'Online · Sync Ready' : 'Offline Mode';
+                offlineBadge.textContent = navigator.onLine ? t.onlineReady : t.offlineMode;
             };
             updateOfflineState();
             window.addEventListener('online', updateOfflineState);
@@ -144,7 +192,7 @@
                 credentials: 'same-origin',
             });
             if (!res.ok) {
-                nowPlaying.textContent = 'Access required to listen to this audiobook.';
+                nowPlaying.textContent = t.accessRequired;
                 return;
             }
             const payload = await res.json();
@@ -153,7 +201,7 @@
             const selectChapter = (ch, startAt = 0) => {
                 if (!ch || !ch.unlocked || !ch.signed_audio_url) return;
                 activeChapter = ch;
-                nowPlaying.textContent = `Chapter ${ch.chapter_number}: ${ch.title}`;
+                nowPlaying.textContent = `${t.chapterPrefix} ${bnDigits(ch.chapter_number)}: ${ch.title}`;
                 audioEl.src = ch.signed_audio_url;
                 audioEl.playbackRate = Number(speedSel.value || 1);
                 audioEl.addEventListener('loadedmetadata', () => {
@@ -170,13 +218,15 @@
                     const li = document.createElement('li');
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'w-full text-left min-h-12 px-4 py-2.5 rounded-xl border border-border-warm flex items-center justify-between gap-2 cursor-pointer ' +
-                        (activeChapter && activeChapter.id === ch.id ? 'bg-brand-soft border-brand font-bold' : 'bg-paper hover:bg-surface-muted');
+                    btn.className = 'w-full text-left min-h-12 px-4 py-2.5 rounded-xl border border-border-warm flex items-center justify-between gap-2 transition ' +
+                        (activeChapter && activeChapter.id === ch.id ? 'bg-brand-soft border-brand font-bold text-brand-deep' : 'bg-paper hover:bg-paper-alt text-navy') +
+                        ((!ch.unlocked || !ch.signed_audio_url) ? ' opacity-70 cursor-not-allowed' : ' cursor-pointer');
                     const titleSpan = document.createElement('span');
-                    titleSpan.textContent = `${ch.chapter_number}. ${ch.title}`;
+                    titleSpan.textContent = `${bnDigits(ch.chapter_number)}. ${ch.title}`;
                     const metaSpan = document.createElement('span');
-                    metaSpan.className = 'text-xs';
-                    metaSpan.textContent = ch.unlocked ? `${Math.max(1, Math.round((ch.audio_duration_seconds || 60) / 60))} min` : '🔒 Locked';
+                    metaSpan.className = 'text-xs shrink-0 text-navy/70';
+                    const mins = Math.max(1, Math.round((ch.audio_duration_seconds || 60) / 60));
+                    metaSpan.textContent = ch.unlocked ? `${bnDigits(mins)} ${t.minLabel}` : t.lockedLabel;
                     btn.appendChild(titleSpan);
                     btn.appendChild(metaSpan);
                     btn.disabled = !ch.unlocked || !ch.signed_audio_url;
@@ -206,13 +256,13 @@
                     sleepStatus.textContent = '';
                 } else if (val === 'chapter_end') {
                     sleepStopAtChapterEnd = true;
-                    sleepStatus.textContent = 'Will pause automatically at end of chapter.';
+                    sleepStatus.textContent = t.sleepEndMsg;
                 } else {
                     const mins = Number(val);
-                    sleepStatus.textContent = `Sleep timer active: ${mins} min`;
+                    sleepStatus.textContent = `${t.sleepActiveMsg}${bnDigits(mins)} ${t.minLabel}`;
                     sleepTimerId = setTimeout(() => {
                         audioEl.pause();
-                        sleepStatus.textContent = 'Sleep timer paused playback.';
+                        sleepStatus.textContent = t.sleepPausedMsg;
                     }, mins * 60 * 1000);
                 }
             });
@@ -240,9 +290,9 @@
                             listened_seconds: listenedSeconds,
                         }),
                     });
-                    if (r.ok) syncStatus.textContent = 'Position synced';
+                    if (r.ok) syncStatus.textContent = t.syncedMsg;
                 } catch {
-                    syncStatus.textContent = 'Offline — will sync when connected';
+                    syncStatus.textContent = t.offlineSyncMsg;
                 }
             };
 
@@ -257,7 +307,7 @@
             audioEl.addEventListener('ended', () => {
                 syncPosition(true);
                 if (sleepStopAtChapterEnd) {
-                    sleepStatus.textContent = 'Paused at end of chapter.';
+                    sleepStatus.textContent = t.sleepEndedMsg;
                     return;
                 }
                 const idx = chapters.findIndex((c) => activeChapter && c.id === activeChapter.id);
@@ -273,7 +323,7 @@
                 const r = await fetch(activeChapter.signed_audio_url, { credentials: 'same-origin' });
                 if (r.ok) {
                     await cache.put(activeChapter.signed_audio_url, r);
-                    offlineBadge.textContent = 'Saved for Offline';
+                    offlineBadge.textContent = t.savedOffline;
                 }
             });
 
@@ -282,7 +332,8 @@
                 selectChapter(startChapter, Number(cfg.initialPositionSeconds || 0));
             } else {
                 renderChapters();
-                nowPlaying.textContent = 'No audio tracks available yet.';
+                nowPlaying.textContent = chapters.length > 0 ? t.previewUnavailable : t.noAudioTracks;
+                if (cacheBtn) cacheBtn.disabled = true;
             }
         })();
     </script>

@@ -12,6 +12,38 @@
         ? $primaryTitle . ' বইয়ের কপিরাইট স্ট্যাটাস, বাংলাদেশ ও আন্তর্জাতিক লাইসেন্স যাচাই তথ্য।'
         : 'Copyright status, Bangladesh & international licensing verification for ' . $primaryTitle . ' on LearnVow.');
 
+    $translateLicenseValue = static function (?string $value) use ($locale): string {
+        $text = (string) ($value ?? '');
+        if ($text === '') {
+            return '';
+        }
+        $bnToEn = [
+            'LearnVow-এ ব্যবহার করা যাবে — Public Domain (DRM-Free)' => 'Approved for LearnVow — Public Domain (DRM-Free)',
+            'অনুমোদিত' => 'Allowed',
+            'অনুমোদিত নয় (ব্যক্তিগত পাঠের জন্য)' => 'Not allowed (personal reading only)',
+            'অনুমোদিত নয়' => 'Not allowed',
+            'না' => 'No',
+            'হ্যাঁ' => 'Yes',
+        ];
+        $enToBn = [
+            'Public Domain' => 'পাবলিক ডোমেইন',
+            'Free Licensed Edition' => 'ফ্রি লাইসেন্সড সংস্করণ',
+            'All Rights Reserved (Licensed on LearnVow)' => 'সর্বস্বত্ব সংরক্ষিত (লার্নভাউ-এ লাইসেন্সকৃত)',
+            'Tier 1' => 'টিয়ার ১',
+            'Standard' => 'স্ট্যান্ডার্ড',
+            'Licensed for digital reading on LearnVow' => 'লার্নভাউ-এ ডিজিটাল পাঠের জন্য লাইসেন্সকৃত',
+            'Public Domain in Bangladesh' => 'বাংলাদেশে পাবলিক ডোমেইন',
+            'Copyright protected in Bangladesh' => 'বাংলাদেশে কপিরাইট দ্বারা সুরক্ষিত',
+            'Public Domain internationally' => 'আন্তর্জাতিকভাবে পাবলিক ডোমেইন',
+            'Copyright protected internationally' => 'আন্তর্জাতিকভাবে কপিরাইট দ্বারা সুরক্ষিত',
+            'Public Domain under Bangladesh Copyright Act 2023 (life + 60 years).' => 'বাংলাদেশ কপিরাইট আইন ২০২৩ অনুযায়ী পাবলিক ডোমেইন (জীবনকাল + ৬০ বছর)।',
+            'Copyright protected by the author/publisher. Licensed exclusively for authorized LearnVow readers.' => 'লেখক/প্রকাশক কর্তৃক কপিরাইট সুরক্ষিত। কেবল অনুমোদিত লার্নভাউ পাঠকদের জন্য লাইসেন্সকৃত।',
+            'Public Domain — no attribution legally required; crediting the author is customary.' => 'পাবলিক ডোমেইন — আইনি বাধ্যবাধকতা না থাকলেও লেখকের কৃতিত্ব উল্লেখ করা প্রচলিত রীতি।',
+            'Author attribution required.' => 'লেখকের কৃতিত্ব উল্লেখ করা বাধ্যতামূলক।',
+        ];
+        return $locale === 'bn' ? ($enToBn[$text] ?? $text) : ($bnToEn[$text] ?? $text);
+    };
+
     $breadcrumbJsonLd = [
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
@@ -47,16 +79,16 @@
         {{-- Header Card --}}
         <header class="rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="px-3 py-1 rounded-full text-xs font-bold {{ $book->is_public_domain ? 'bg-emerald-100 text-emerald-900' : 'bg-brand-soft text-brand-deep' }}">
-                    {{ $license['license_type'] }}
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-brand-soft text-brand-deep">
+                    {{ $translateLicenseValue($license['license_type']) }}
                 </span>
                 @if (! empty($license['tier']))
                     <span class="px-3 py-1 rounded-full text-xs font-semibold bg-paper-alt border border-border-warm text-navy">
-                        {{ $license['tier'] }}
+                        {{ $translateLicenseValue($license['tier']) }}
                     </span>
                 @endif
                 @if ($book->is_public_domain || $book->is_free)
-                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900">
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold border" style="background-color: #EEF0FB; border-color: rgba(91, 106, 208, 0.3); color: #3E4BB3;">
                         {{ __('drm.drm_free_badge') }}
                     </span>
                 @endif
@@ -76,29 +108,27 @@
 
             @if (! empty($license['decision']))
                 <div class="rounded-xl bg-brand-soft/60 border border-brand/25 px-4 py-3 text-sm font-semibold text-brand-deep">
-                    {{ $license['decision'] }}
+                    {{ $translateLicenseValue($license['decision']) }}
                 </div>
             @endif
         </header>
 
-        {{-- Legal Status (Bangladesh + International) --}}
         <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="rounded-2xl bg-surface border border-border-warm p-5 space-y-2">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-brand-deep">
                     {{ $locale === 'bn' ? 'বাংলাদেশে কপিরাইট অবস্থা' : 'Bangladesh Copyright Status' }}
                 </h2>
-                <p class="text-sm text-navy/90 leading-relaxed">{{ $license['bd_status'] }}</p>
+                <p class="text-sm text-navy/90 leading-relaxed">{{ $translateLicenseValue($license['bd_status']) }}</p>
             </div>
 
             <div class="rounded-2xl bg-surface border border-border-warm p-5 space-y-2">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-brand-deep">
                     {{ $locale === 'bn' ? 'আন্তর্জাতিক কপিরাইট অবস্থা' : 'International Copyright Status' }}
                 </h2>
-                <p class="text-sm text-navy/90 leading-relaxed">{{ $license['intl_status'] }}</p>
+                <p class="text-sm text-navy/90 leading-relaxed">{{ $translateLicenseValue($license['intl_status']) }}</p>
             </div>
         </section>
 
-        {{-- Permissions & Terms --}}
         <section class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
             <h2 class="font-serif text-xl font-bold text-brand-deep">
                 {{ $locale === 'bn' ? 'ব্যবহারের শর্তাবলি ও অনুমতি' : 'Permissions & Usage Terms' }}
@@ -107,25 +137,25 @@
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div class="rounded-xl bg-paper-alt border border-border-warm p-4">
                     <dt class="text-xs font-semibold uppercase text-navy/65">{{ $locale === 'bn' ? 'বাণিজ্যিক ব্যবহার' : 'Commercial Use' }}</dt>
-                    <dd class="font-semibold text-navy mt-1">{{ $license['commercial_use'] }}</dd>
+                    <dd class="font-semibold text-navy mt-1">{{ $translateLicenseValue($license['commercial_use']) }}</dd>
                 </div>
                 <div class="rounded-xl bg-paper-alt border border-border-warm p-4">
                     <dt class="text-xs font-semibold uppercase text-navy/65">{{ $locale === 'bn' ? 'পরিবর্তন (ডেরিভেটিভ)' : 'Derivative Works' }}</dt>
-                    <dd class="font-semibold text-navy mt-1">{{ $license['derivative'] }}</dd>
+                    <dd class="font-semibold text-navy mt-1">{{ $translateLicenseValue($license['derivative']) }}</dd>
                 </div>
                 <div class="rounded-xl bg-paper-alt border border-border-warm p-4">
-                    <dt class="text-xs font-semibold uppercase text-navy/65">{{ $locale === 'bn' ? 'ShareAlike শর্ত' : 'ShareAlike Required' }}</dt>
-                    <dd class="font-semibold text-navy mt-1">{{ $license['share_alike'] }}</dd>
+                    <dt class="text-xs font-semibold uppercase text-navy/65">{{ $locale === 'bn' ? 'শেয়ারঅ্যালাইক শর্ত' : 'ShareAlike Required' }}</dt>
+                    <dd class="font-semibold text-navy mt-1">{{ $translateLicenseValue($license['share_alike']) }}</dd>
                 </div>
                 <div class="rounded-xl bg-paper-alt border border-border-warm p-4">
-                    <dt class="text-xs font-semibold uppercase text-navy/65">{{ $locale === 'bn' ? 'কৃতিত্ব (Attribution)' : 'Attribution' }}</dt>
-                    <dd class="font-semibold text-navy mt-1">{{ $license['attribution'] }}</dd>
+                    <dt class="text-xs font-semibold uppercase text-navy/65">{{ $locale === 'bn' ? 'কৃতিত্ব উল্লেখ' : 'Attribution' }}</dt>
+                    <dd class="font-semibold text-navy mt-1">{{ $translateLicenseValue($license['attribution']) }}</dd>
                 </div>
             </dl>
 
             @if (! empty($license['copyright_status']))
                 <p class="text-sm text-navy/85 leading-relaxed pt-2 border-t border-border-warm">
-                    {{ $license['copyright_status'] }}
+                    {{ $translateLicenseValue($license['copyright_status']) }}
                 </p>
             @endif
         </section>

@@ -68,15 +68,17 @@
         .text-brand-deep { color: #0B4759 !important; }
         .border-brand { border-color: #0F5C73 !important; }
         .accent-brand { accent-color: #0F5C73 !important; }
+        body, #reader-shell, #reader-header, #reader-footer { background-color: #F6F8FA; color: #111827; }
+        .bg-surface { background-color: #FFFFFF; }
+        .border-border-warm { border-color: #DCE4EC; }
     </style>
 </head>
 <body class="bg-paper text-navy {{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen overflow-x-hidden' }}">
     <div id="reader-shell" class="{{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen' }} flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
-        {{-- Top Toolbar --}}
-        <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-paper/95 backdrop-blur px-2 sm:px-5 py-1.5 transition-all duration-200">
-            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-[46%] sm:max-w-[32%]">
-                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-8 sm:min-h-9 px-2 sm:px-2.5 inline-flex items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-surface-muted shrink-0" title="{{ __('reader.back_to_book') }}">
+        <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-surface/95 backdrop-blur px-2.5 sm:px-5 py-2 transition-all duration-200">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0 max-w-[65%] sm:max-w-[34%]">
+                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-10 min-w-10 px-2.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-paper-alt shrink-0" title="{{ __('reader.back_to_book') }}" aria-label="{{ __('reader.back_to_book') }}">
                         ← <span class="hidden lg:inline ml-1">{{ __('reader.back_to_book') }}</span>
                     </a>
                     <div class="min-w-0">
@@ -84,7 +86,7 @@
                         <div class="flex items-center gap-1 text-[10px] text-navy/70">
                             <span id="reader-chapter-title" class="truncate"></span>
                             @if ($sampleMode)
-                                <span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold shrink-0">{{ __('reader.sample_mode_badge') }}</span>
+                                <span class="px-1.5 py-0.5 rounded-full font-semibold shrink-0" style="background-color: #EEF0FB; color: #3E4BB3;">{{ __('reader.sample_mode_badge') }}</span>
                             @endif
                         </div>
                     </div>
@@ -120,32 +122,32 @@
                     </div>
                 @endif
 
-                <div class="flex flex-wrap items-center justify-end gap-1 max-w-full">
+                <div class="flex flex-wrap items-center justify-end gap-1.5 max-w-full">
                     @if (! $isFixedLayout || count($tocData['chapters']) > 1)
-                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
                     @endif
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
-                        <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
                     @endunless
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ! $isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">🔊 {{ __('engagement.tts.play') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('engagement.tts.play') }}</button>
                     @endif
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
-                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-8 sm:min-h-9 px-2 inline-flex items-center rounded-lg border border-brand bg-brand-soft/60 text-xs font-semibold text-brand-deep">🎧</a>
+                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-10 px-2.5 inline-flex items-center rounded-lg border border-brand bg-brand-soft text-xs font-semibold text-brand-deep">{{ $locale === 'bn' ? 'অডিও' : 'Audio' }}</a>
                     @endif
-                    <button type="button" id="btn-save-bookmark" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}" aria-label="{{ __('reader.bookmark') }}">★</button>
+                    <button type="button" id="btn-save-bookmark" class="min-h-10 min-w-10 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}" aria-label="{{ __('reader.bookmark') }}">★</button>
                     @if ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-bookmarks" class="hidden sm:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="Bookmarked pages">{{ $locale === 'bn' ? 'বুকমার্ক' : 'Saved' }}</button>
+                        <button type="button" data-toggle-drawer="drawer-bookmarks" class="hidden sm:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="Bookmarked pages">{{ $locale === 'bn' ? 'বুকমার্ক' : 'Saved' }}</button>
                     @endif
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-8 sm:min-h-9 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
                     @endunless
                     @auth
-                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="hidden sm:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
+                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="hidden sm:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
                     @endauth
-                    <button type="button" data-toggle-drawer="drawer-offline" class="hidden md:inline-flex min-h-8 sm:min-h-9 px-2 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
-                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-8 sm:min-h-9 px-2.5 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
+                    <button type="button" data-toggle-drawer="drawer-offline" class="hidden md:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
+                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-10 min-w-10 px-3 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
                 </div>
             </div>
         </header>
@@ -164,7 +166,7 @@
 
             {{-- Fixed-Layout PDF.js Container (Zero Nested Borders, Edge-to-Edge on Mobile) --}}
             <div id="pdf-viewer" class="{{ $isFixedLayout ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full overflow-hidden">
-                <div id="pdf-canvas-wrap" class="flex-1 min-h-0 relative w-full overflow-auto px-0 py-1 sm:px-6 sm:py-4 flex justify-center items-start bg-[#F2EDE2]">
+                <div id="pdf-canvas-wrap" class="flex-1 min-h-0 relative w-full overflow-auto px-0 py-1 sm:px-6 sm:py-4 flex justify-center items-start bg-[#EDF2F6]">
                     <div id="pdf-loading-bar" class="absolute inset-x-4 top-6 z-10 mx-auto max-w-sm rounded-xl border border-border-warm bg-paper/95 p-4 text-center shadow-md space-y-2">
                         <p id="pdf-loading-text" class="text-xs font-semibold text-navy">{{ $locale === 'bn' ? 'বই লোড হচ্ছে…' : 'Loading PDF…' }}</p>
                         <div class="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
@@ -244,8 +246,8 @@
                 <li>
                     <button type="button" data-toc-chapter="{{ $ch['chapter_number'] }}" class="w-full text-left min-h-12 px-3.5 py-2.5 rounded-xl border border-border-warm hover:bg-brand-soft/40 flex items-center justify-between gap-2 cursor-pointer">
                         <span class="text-sm font-medium text-navy">{{ $ch['title'] }}</span>
-                        <span class="text-xs shrink-0 {{ $ch['unlocked'] ? 'text-brand' : 'text-amber-700 font-semibold' }}">
-                            {{ $ch['unlocked'] ? \App\Support\BnNumeral::convert($ch['estimated_minutes']) . 'm' : '🔒' }}
+                        <span class="text-xs shrink-0 {{ $ch['unlocked'] ? 'text-brand' : 'text-navy/60 font-semibold' }}">
+                            {{ $ch['unlocked'] ? \App\Support\BnNumeral::convert($ch['estimated_minutes']) . ($locale === 'bn' ? ' মিনিট' : 'm') : ($locale === 'bn' ? 'লকড' : 'Locked') }}
                         </span>
                     </button>
                 </li>
@@ -300,10 +302,10 @@
                 <div>
                     <label for="setting-line-height" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.settings_panel.line_height') }}</label>
                     <select id="setting-line-height" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                        <option value="1.5">1.5</option>
-                        <option value="1.8">1.8</option>
-                        <option value="2.0">2.0</option>
-                        <option value="2.2">2.2</option>
+                        <option value="1.5">{{ \App\Support\BnNumeral::convert('1.5') }}</option>
+                        <option value="1.8">{{ \App\Support\BnNumeral::convert('1.8') }}</option>
+                        <option value="2.0">{{ \App\Support\BnNumeral::convert('2.0') }}</option>
+                        <option value="2.2">{{ \App\Support\BnNumeral::convert('2.2') }}</option>
                     </select>
                 </div>
                 <div>
@@ -321,6 +323,19 @@
             <label for="setting-brightness" class="block text-xs font-bold uppercase text-navy/70">{{ __('reader.settings_panel.brightness') }}</label>
             <input id="setting-brightness" type="range" min="60" max="100" step="5" value="100" class="w-full accent-brand">
         </div>
+
+        @unless ($isFixedLayout)
+            <div class="space-y-2 pt-3 border-t border-border-warm md:hidden">
+                <p class="text-xs font-bold uppercase text-navy/70">{{ $locale === 'bn' ? 'অতিরিক্ত টুলস' : 'More Tools' }}</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-toggle-drawer="drawer-dictionary" class="min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                    @if (\App\Support\FeatureFlag::enabled('tts_audiobook'))
+                        <button type="button" data-toggle-drawer="drawer-tts" class="min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer">{{ __('engagement.tts.play') }}</button>
+                    @endif
+                    <button type="button" data-toggle-drawer="drawer-offline" class="min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer col-span-2">{{ __('reader.offline') }}</button>
+                </div>
+            </div>
+        @endunless
 
         @if ($isFixedLayout)
             <div class="space-y-2.5 pt-2 border-t border-border-warm">
@@ -432,23 +447,23 @@
         </div>
         <form id="highlight-form" class="space-y-3">
             <div>
-                <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.selected_text') }}</label>
-                <textarea name="selected_text" rows="3" required class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
+                <label for="highlight-selected-text" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.selected_text') }}</label>
+                <textarea id="highlight-selected-text" name="selected_text" rows="3" required class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
             </div>
             <div>
-                <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.color') }}</label>
-                <select name="color" aria-label="Highlight color" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                    <option value="yellow">Yellow</option>
-                    <option value="green">Green</option>
-                    <option value="blue">Blue</option>
-                    <option value="pink">Pink</option>
+                <label for="highlight-color-select" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.color') }}</label>
+                <select id="highlight-color-select" name="color" class="w-full min-h-12 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
+                    <option value="yellow">{{ $locale === 'bn' ? 'হলুদ' : 'Yellow' }}</option>
+                    <option value="green">{{ $locale === 'bn' ? 'সবুজ' : 'Green' }}</option>
+                    <option value="blue">{{ $locale === 'bn' ? 'নীল' : 'Blue' }}</option>
+                    <option value="pink">{{ $locale === 'bn' ? 'গোলাপি' : 'Pink' }}</option>
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.note') }}</label>
-                <textarea name="note" rows="3" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
+                <label for="highlight-note-text" class="block text-xs font-bold uppercase text-navy/70 mb-1">{{ __('reader.highlight_panel.note') }}</label>
+                <textarea id="highlight-note-text" name="note" rows="3" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm text-navy"></textarea>
             </div>
-            <button type="submit" class="w-full min-h-12 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold text-sm cursor-pointer">{{ __('reader.highlight_panel.save') }}</button>
+            <button type="submit" class="w-full min-h-12 rounded-full bg-cta hover:bg-cta-hover text-white font-semibold text-sm cursor-pointer">{{ __('reader.highlight_panel.save') }}</button>
         </form>
     </aside>
 

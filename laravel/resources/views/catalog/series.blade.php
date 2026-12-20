@@ -41,10 +41,20 @@
 
 @section('content')
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <nav aria-label="Breadcrumb" class="text-xs sm:text-sm text-navy/70">
+            <ol class="flex flex-wrap items-center gap-1.5">
+                <li><a href="{{ url($localePrefix) }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.home') }}</a></li>
+                <li aria-hidden="true">/</li>
+                <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.books') }}</a></li>
+                <li aria-hidden="true">/</li>
+                <li class="font-semibold text-brand-deep" aria-current="page">{{ $seriesName }}</li>
+            </ol>
+        </nav>
+
         <div class="space-y-2">
-            <p class="text-xs font-bold uppercase tracking-wider text-brand">Series</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-brand-deep">{{ __('engagement.series.heading', ['name' => $seriesName]) }}</h1>
-            <p class="text-sm text-navy/75">{{ $metaDesc }}</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-brand">{{ $locale === 'bn' ? 'বই সিরিজ' : 'Book Series' }}</p>
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-brand-deep">{{ $seriesName }}</h1>
+            <p class="text-sm text-navy/75">{{ $locale === 'bn' ? 'এই সিরিজের সব বই সঠিক পাঠক্রমে সাজানো হয়েছে।' : 'All volumes in this series ordered for reading.' }}</p>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">

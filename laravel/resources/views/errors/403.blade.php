@@ -1,5 +1,8 @@
 @php
-    $locale = app()->getLocale() === 'bn' ? 'bn' : 'en';
+    $reqPath = ltrim(request()->path(), '/');
+    $cookieLocale = request()->cookie('learnvow_locale');
+    $sessionLocale = session()->isStarted() ? session('locale') : null;
+    $locale = (str_starts_with($reqPath, 'bn/') || $reqPath === 'bn' || $cookieLocale === 'bn' || $sessionLocale === 'bn' || app()->getLocale() === 'bn') ? 'bn' : 'en';
     $homeUrl = url('/' . $locale);
     $browseUrl = url('/' . $locale . '/books');
     $helpUrl = url('/' . $locale . '/help');
@@ -136,8 +139,12 @@
         }
         .btn-secondary:hover { background: #EDF2F6; }
         .help-link {
-            display: inline-block;
-            margin-top: 1.25rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0 0.75rem;
+            margin-top: 0.75rem;
             font-size: 0.875rem;
             font-weight: 600;
             color: #0F5C73;

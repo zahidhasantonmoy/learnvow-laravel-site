@@ -21,12 +21,12 @@ class ReadingCircleWebController extends Controller
         $circles = ReadingCircle::query()
             ->where('status', 'active')
             ->where('is_public', true)
-            ->with(['owner:id,name', 'book:id,title,slug'])
+            ->with(['owner:id,name', 'book:id,title,title_en,slug'])
             ->withCount('members')
             ->latest('id')
             ->paginate(12);
 
-        $books = Book::query()->published()->orderBy('title')->limit(100)->get(['id', 'title']);
+        $books = Book::query()->published()->orderBy('title')->limit(100)->get(['id', 'title', 'title_en']);
 
         return view('clubs.index', [
             'circles' => $circles,

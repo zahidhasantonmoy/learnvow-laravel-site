@@ -67,26 +67,31 @@
 
                 <div>
                     <label for="email" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.email_label') }}</label>
-                    <input id="email" name="email" type="email" required value="{{ old('email', $email) }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
+                    <input id="email" name="email" type="email" autocomplete="email" required value="{{ old('email', $email) }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
                 </div>
 
                 <div>
                     <label for="password" class="block text-sm font-medium text-navy mb-1">
                         {{ app()->getLocale() === 'bn' ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)' : 'New Password (min 8 characters)' }}
                     </label>
-                    <input id="password" name="password" type="password" required minlength="8" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
+                    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
                 </div>
 
                 <div>
                     <label for="password_confirmation" class="block text-sm font-medium text-navy mb-1">
                         {{ app()->getLocale() === 'bn' ? 'পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm Password' }}
                     </label>
-                    <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
+                    <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required minlength="8" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
                 </div>
 
-                <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition cursor-pointer">
+                <button type="submit" class="w-full min-h-12 px-5 rounded-full bg-brand hover:bg-brand-deep text-white font-semibold transition cursor-pointer">
                     {{ app()->getLocale() === 'bn' ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'Reset Password' }}
                 </button>
+                <div class="text-center pt-1">
+                    <a href="{{ url('/' . (app()->getLocale() === 'bn' ? 'bn' : 'en') . '/login') }}" class="min-h-11 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline">
+                        ← {{ app()->getLocale() === 'bn' ? 'লগইনে ফিরে যান' : 'Back to Login' }}
+                    </a>
+                </div>
             </form>
         </section>
     </main>

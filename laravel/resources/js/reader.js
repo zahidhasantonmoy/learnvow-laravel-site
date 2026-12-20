@@ -24,7 +24,7 @@ const THEMES = {
     paper: { bg: '#FDF8EE', fg: '#14304A', panel: '#FAF5EA', border: '#E5DEC9' },
     sepia: { bg: '#F4ECD8', fg: '#3B2F23', panel: '#ECE1C7', border: '#D7C7A5' },
     night: { bg: '#111820', fg: '#E5E7EB', panel: '#18222D', border: '#2A3948' },
-    white: { bg: '#FFFFFF', fg: '#111827', panel: '#F9FAFB', border: '#E5E7EB' },
+    white: { bg: '#F6F8FA', fg: '#111827', panel: '#FFFFFF', border: '#DCE4EC' },
 };
 
 const FONT_SIZES = [15, 17, 19, 22, 25];
@@ -42,7 +42,7 @@ function readSettings() {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
         return {
             mode: saved.mode === 'scroll' ? 'scroll' : 'paginated',
-            theme: THEMES[saved.theme] ? saved.theme : 'paper',
+            theme: THEMES[saved.theme] ? saved.theme : 'white',
             fontFamily: FONT_STACKS[saved.fontFamily] ? saved.fontFamily : 'Noto Serif Bengali',
             sizeStep: Math.min(5, Math.max(1, Number(saved.sizeStep || 3))),
             lineHeight: Number(saved.lineHeight || 1.8),
@@ -52,7 +52,7 @@ function readSettings() {
     } catch {
         return {
             mode: 'paginated',
-            theme: 'paper',
+            theme: 'white',
             fontFamily: 'Noto Serif Bengali',
             sizeStep: 3,
             lineHeight: 1.8,
@@ -741,7 +741,7 @@ class LearnVowReader {
     }
 
     applyShellAppearance() {
-        const theme = THEMES[this.settings.theme] || THEMES.paper;
+        const theme = THEMES[this.settings.theme] || THEMES.white;
         if (this.shellEl) {
             this.shellEl.style.backgroundColor = theme.bg;
             this.shellEl.style.color = theme.fg;
@@ -791,7 +791,7 @@ class LearnVowReader {
 
     applyRenditionTheme() {
         if (!this.rendition) return;
-        const theme = THEMES[this.settings.theme] || THEMES.paper;
+        const theme = THEMES[this.settings.theme] || THEMES.white;
         const px = FONT_SIZES[this.settings.sizeStep - 1];
         const marginPx = MARGINS[this.settings.margin];
 

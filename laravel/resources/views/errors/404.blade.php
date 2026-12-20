@@ -1,5 +1,8 @@
 @php
-    $locale = app()->getLocale() === 'bn' ? 'bn' : 'en';
+    $reqPath = ltrim(request()->path(), '/');
+    $cookieLocale = request()->cookie('learnvow_locale');
+    $sessionLocale = session()->isStarted() ? session('locale') : null;
+    $locale = (str_starts_with($reqPath, 'bn/') || $reqPath === 'bn' || $cookieLocale === 'bn' || $sessionLocale === 'bn' || app()->getLocale() === 'bn') ? 'bn' : 'en';
     $homeUrl = url('/' . $locale);
     $browseUrl = url('/' . $locale . '/books');
     $freeBooksUrl = url('/' . $locale . '/books?filter=free');

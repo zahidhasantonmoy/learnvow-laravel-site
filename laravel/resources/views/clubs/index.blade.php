@@ -47,9 +47,9 @@
                     <div>
                         <label for="club-book" class="block text-xs font-bold text-navy mb-1">{{ __('engagement.clubs.book_label') }}</label>
                         <select id="club-book" name="book_id" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                            <option value="">Choose a club book (optional)…</option>
+                            <option value="">{{ $locale === 'bn' ? 'একটি বই বেছে নিন (ঐচ্ছিক)…' : 'Choose a club book (optional)…' }}</option>
                             @foreach ($books as $bk)
-                                <option value="{{ $bk->id }}">{{ $bk->title }}</option>
+                                <option value="{{ $bk->id }}">{{ $locale === 'bn' ? $bk->title : ($bk->title_en ?: $bk->title) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -66,22 +66,31 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             @foreach ($circles as $circle)
-                <a href="{{ url($localePrefix . '/clubs/' . $circle->slug) }}" class="rounded-2xl bg-surface border border-border-warm p-6 hover:border-brand transition flex flex-col justify-between gap-4">
+                @php
+                    $memberCountDisplay = \App\Support\BnNumeral::convert($circle->members_count);
+                    $memberLabel = $locale === 'bn'
+                        ? $memberCountDisplay . ' জন সদস্য'
+                        : $circle->members_count . ' ' . ($circle->members_count === 1 ? 'member' : 'members');
+                    $circleBookTitle = $circle->book
+                        ? ($locale === 'bn' ? $circle->book->title : ($circle->book->title_en ?: $circle->book->title))
+                        : null;
+                @endphp
+                <a href="{{ url($localePrefix . '/clubs/' . $circle->slug) }}" class="rounded-2xl bg-surface border border-border-warm p-6 hover:border-brand transition flex flex-col justify-between gap-4 shadow-xs">
                     <div class="space-y-2">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
                             <h2 class="font-serif text-xl font-bold text-brand-deep">{{ $circle->name }}</h2>
-                            <span class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
-                                {{ $circle->members_count }} {{ $circle->members_count === 1 ? 'member' : 'members' }}
+                            <span class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold shrink-0">
+                                {{ $memberLabel }}
                             </span>
                         </div>
-                        @if ($circle->book)
-                            <p class="text-xs font-semibold text-brand">Reading: {{ $circle->book->title }}</p>
+                        @if ($circleBookTitle)
+                            <p class="text-xs font-semibold text-brand">{{ $locale === 'bn' ? 'পঠিত বই:' : 'Reading:' }} {{ $circleBookTitle }}</p>
                         @endif
                         @if ($circle->description)
                             <p class="text-sm text-navy/80 line-clamp-2">{{ $circle->description }}</p>
                         @endif
                     </div>
-                    <p class="text-xs text-navy/60">Hosted by {{ $circle->owner?->name ?? 'LearnVow Reader' }}</p>
+                    <p class="text-xs text-navy/65">{{ $locale === 'bn' ? 'সঞ্চালক:' : 'Hosted by' }} {{ $circle->owner?->name ?? 'LearnVow Reader' }}</p>
                 </a>
             @endforeach
         </div>

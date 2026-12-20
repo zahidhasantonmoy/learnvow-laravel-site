@@ -10,12 +10,12 @@
 
 @section('content')
     <article class="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <a href="{{ url($prefix.'/blog') }}" class="text-xs font-semibold text-brand hover:underline">
+        <a href="{{ url($prefix.'/blog') }}" class="min-h-11 px-1 inline-flex items-center text-sm font-semibold text-brand hover:underline">
             ← {{ $locale === 'bn' ? 'সব নিবন্ধে ফিরুন' : 'Back to all articles' }}
         </a>
 
         <header class="space-y-2 border-b border-border-warm pb-5">
-            <p class="text-xs font-bold uppercase text-brand">{{ $article['category'] }} · {{ $article['published_at'] }}</p>
+            <p class="text-xs font-bold uppercase text-brand">{{ $article['category'] }} · {{ \App\Support\BnNumeral::convert((string) $article['published_at']) }}</p>
             <h1 class="font-serif text-3xl sm:text-4xl font-bold text-brand-deep leading-tight">{{ $article['title'] }}</h1>
             <p class="text-base text-navy/80">{{ $article['excerpt'] }}</p>
         </header>

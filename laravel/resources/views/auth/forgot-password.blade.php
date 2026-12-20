@@ -42,7 +42,7 @@
                 <span>{{ __('learnvow.brand') }}</span>
                 <span class="hidden sm:inline-flex text-xs font-medium text-brand bg-brand-soft px-2 py-0.5 rounded-full">{{ __('learnvow.tagline_bn') }}</span>
             </a>
-            <a href="{{ route('login') }}" class="min-h-11 px-4 inline-flex items-center rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy">
+            <a href="{{ url('/' . (app()->getLocale() === 'bn' ? 'bn' : 'en') . '/login') }}" class="min-h-11 px-4 inline-flex items-center rounded-lg border border-border-warm bg-surface text-sm font-medium text-navy hover:bg-paper-alt transition">
                 {{ app()->getLocale() === 'bn' ? 'লগইনে ফিরুন' : 'Back to Login' }}
             </a>
         </div>
@@ -83,11 +83,16 @@
                     <label for="reset-email" class="block text-sm font-medium text-navy mb-1">
                         {{ __('auth.ui.email_label') }}
                     </label>
-                    <input id="reset-email" name="email" type="email" required autofocus value="{{ old('email') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand">
+                    <input id="reset-email" name="email" type="email" autocomplete="email" required autofocus value="{{ old('email') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand">
                 </div>
-                <button type="submit" class="w-full min-h-12 px-5 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition cursor-pointer">
+                <button type="submit" class="w-full min-h-12 px-5 rounded-full bg-cta hover:bg-cta-hover text-white font-semibold transition cursor-pointer">
                     {{ app()->getLocale() === 'bn' ? 'রিসেট লিংক পাঠান' : 'Email Password Reset Link' }}
                 </button>
+                <div class="text-center pt-1">
+                    <a href="{{ url('/' . (app()->getLocale() === 'bn' ? 'bn' : 'en') . '/login') }}" class="min-h-11 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline">
+                        ← {{ app()->getLocale() === 'bn' ? 'লগইনে ফিরে যান' : 'Back to Login' }}
+                    </a>
+                </div>
             </form>
         </section>
     </main>

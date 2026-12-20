@@ -133,11 +133,11 @@
                         >
                     @else
                         <div class="w-full h-full bg-gradient-to-br from-brand-deep to-brand text-paper p-6 flex flex-col justify-between">
-                            <span class="text-xs uppercase tracking-widest opacity-80">{{ $book->category?->name_en ?? 'LearnVow' }}</span>
+                            <span class="text-xs {{ $locale === 'bn' ? '' : 'uppercase tracking-widest' }} opacity-80">{{ $locale === 'bn' ? ($book->category?->name ?? 'লার্নভাউ') : ($book->category?->name_en ?? 'LearnVow') }}</span>
                             <div class="my-auto space-y-2">
-                                <p class="font-serif text-2xl sm:text-3xl font-bold leading-snug">{{ $book->title }}</p>
-                                @if ($book->title_en && $book->title_en !== $book->title)
-                                    <p class="text-sm opacity-85">{{ $book->title_en }}</p>
+                                <p class="font-serif text-2xl sm:text-3xl font-bold leading-snug">{{ $primaryTitle }}</p>
+                                @if ($secondaryTitle)
+                                    <p class="text-sm opacity-85">{{ $secondaryTitle }}</p>
                                 @endif
                             </div>
                             <p class="text-sm border-t border-white/25 pt-3 opacity-90">{{ $authorName }}</p>
@@ -152,12 +152,12 @@
                     <div class="flex flex-wrap items-center gap-2">
                         @if ($book->is_public_domain)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft text-brand-deep">{{ __('catalog.book.public_domain') }}</span>
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900">{{ __('drm.drm_free_badge') }}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft border border-brand/25 text-brand-deep">{{ __('drm.drm_free_badge') }}</span>
                         @elseif ($book->is_free)
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft text-brand-deep">{{ __('catalog.book.free') }}</span>
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-900">{{ __('drm.drm_free_badge') }}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-soft border border-brand/25 text-brand-deep">{{ __('drm.drm_free_badge') }}</span>
                         @elseif ($book->is_subscription_included)
-                            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-deep text-paper">{{ __('catalog.book.in_premium') }}</span>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold" style="background-color: #EEF0FB; color: #3E4BB3;">{{ __('catalog.book.in_premium') }}</span>
                         @else
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface-muted text-navy">{{ __('catalog.book.not_in_premium') }}</span>
                         @endif
@@ -167,7 +167,7 @@
                         @endif
 
                         @if (\App\Support\FeatureFlag::enabled('wishlist_collections') && $book->series_slug && $book->series_name)
-                            <a href="{{ url($localePrefix . '/series/' . $book->series_slug) }}" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 transition">
+                            <a href="{{ url($localePrefix . '/series/' . $book->series_slug) }}" class="min-h-9 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border transition" style="background-color: #EEF0FB; border-color: rgba(91, 106, 208, 0.35); color: #3E4BB3;">
                                 {{ __('engagement.series.badge', ['order' => \App\Support\BnNumeral::convert($book->series_order ?: 1), 'name' => $book->series_name]) }}
                             </a>
                         @endif
@@ -176,8 +176,8 @@
                             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border-warm text-navy">{{ __('catalog.book.print_available') }}</span>
                         @endif
 
-                        <a href="{{ url($localePrefix . '/books/' . $book->slug . '/license') }}" class="px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-brand/30 text-brand-deep hover:bg-brand-soft transition">
-                            📜 {{ $locale === 'bn' ? 'লাইসেন্স ও কপিরাইট' : 'License & Copyright' }}
+                        <a href="{{ url($localePrefix . '/books/' . $book->slug . '/license') }}" class="min-h-9 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-brand/30 text-brand-deep hover:bg-brand-soft transition">
+                            {{ $locale === 'bn' ? 'লাইসেন্স ও কপিরাইট' : 'License & Copyright' }}
                         </a>
                     </div>
 

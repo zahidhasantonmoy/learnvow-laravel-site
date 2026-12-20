@@ -42,7 +42,7 @@ return [
     'search' => [
         'placeholder' => 'বই বা লেখকের নাম লিখুন (যেমন: গীতাঞ্জলি, Gitanjali, ঢাকা, BCS)...',
         'button' => 'খুঁজুন',
-        'results_count' => ':count টি বই পাওয়া গেছে',
+        'results_count' => ':countটি বই পাওয়া গেছে',
         'did_you_mean' => 'আপনি কি এটি খুঁজছিলেন',
         'empty_title' => 'কোনো বই পাওয়া যায়নি',
         'empty_body' => 'ভিন্ন বানান বা ছোট শব্দ দিয়ে খুঁজুন, অথবা সক্রিয় ফিল্টারগুলো মুছে দিন।',
@@ -91,7 +91,7 @@ return [
         'publisher_badge' => 'প্রকাশক',
         'author_badge' => 'যাচাইকৃত লেখক',
         'followers' => ':count জন ফলোয়ার',
-        'books_count' => ':count টি প্রকাশিত বই',
+        'books_count' => ':countটি প্রকাশিত বই',
         'follow' => 'ফলো করুন ও নতুন বইয়ের খবর পান',
         'following' => 'ফলো করছেন (নতুন বইয়ের অ্যালার্ট চালু)',
         'login_to_follow' => 'ফলো করতে লগইন করুন',

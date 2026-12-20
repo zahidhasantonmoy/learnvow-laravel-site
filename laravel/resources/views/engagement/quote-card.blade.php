@@ -28,12 +28,19 @@
         </figure>
 
         <div class="flex flex-wrap items-center gap-3">
-            <a href="{{ $imageUrl }}" download="learnvow-quote-{{ $card->share_token }}.svg" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold">
+            <a href="{{ $imageUrl }}" download="learnvow-quote-{{ $card->share_token }}.svg" class="min-h-12 px-6 inline-flex items-center rounded-full bg-cta hover:bg-cta-hover text-white text-sm font-semibold">
                 {{ __('engagement.quotes.download_btn') }}
             </a>
+            <button
+                type="button"
+                onclick="navigator.clipboard?.writeText('{{ $canonical }}'); this.textContent='{{ app()->getLocale() === 'bn' ? 'লিংক কপি হয়েছে' : 'Link Copied' }}';"
+                class="min-h-12 px-5 inline-flex items-center rounded-full border border-border-warm bg-surface hover:bg-paper-alt text-navy text-sm font-semibold cursor-pointer"
+            >
+                {{ app()->getLocale() === 'bn' ? 'লিংক কপি করুন' : 'Copy Link' }}
+            </button>
             @if ($card->book)
-                <a href="{{ url('/'.app()->getLocale().'/books/'.$card->book->slug) }}" class="min-h-12 px-5 inline-flex items-center rounded-xl border border-brand text-brand-deep bg-surface text-sm font-semibold">
-                    Explore Book →
+                <a href="{{ url('/'.app()->getLocale().'/books/'.$card->book->slug) }}" class="min-h-12 px-5 inline-flex items-center rounded-full border border-brand text-brand-deep bg-surface hover:bg-brand-soft text-sm font-semibold">
+                    {{ app()->getLocale() === 'bn' ? 'বইটি দেখুন →' : 'Explore Book →' }}
                 </a>
             @endif
         </div>

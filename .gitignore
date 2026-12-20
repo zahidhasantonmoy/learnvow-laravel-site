@@ -34,3 +34,4 @@ qa-reports/**/progress.lock
 qa-reports/**/fix-progress.lock
 qa-reports/**/*.tmp
 qa-reports/**/*.bak
+qa-reports/screenshots/

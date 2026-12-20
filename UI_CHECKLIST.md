@@ -33,16 +33,16 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 
 ### Counts Across All 114 Mapped Screens + 3 PDF/Download Templates
 
-| Group / Role | Total Entries | `APPLIED` | `PARTIAL` | `NOT_APPLIED` | `NO_DESIGN` | `MISSING_SCREEN` |
-|---|---:|---:|---:|---:|---:|---:|
-| **Shared / Public (Guest)** | 30 | 26 | 2 | 0 | 0 | 2 |
-| **Reader** | 31 *(30 + invoice PDF)* | 23 | 0 | 0 | 8 | 0 |
-| **Author** | 14 *(13 + payout PDF)* | 8 | 0 | 0 | 6 | 0 |
-| **Admin** | 15 | 10 | 0 | 0 | 5 | 0 |
-| **Support / Moderator** | 8 | 8 | 0 | 0 | 0 | 0 |
-| **Print Partner** | 5 | 5 | 0 | 0 | 0 | 0 |
-| **Super Admin** | 13 | 10 | 0 | 0 | 3 | 0 |
-| **Total** | **116** | **90** | **2** | **0** | **22** | **2** |
+| Group / Role | Total Entries | `DONE` *(browser-verified)* | `APPLIED` | `PARTIAL` | `NOT_APPLIED` | `NO_DESIGN` | `MISSING_SCREEN` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Shared / Public (Guest)** | 30 | 28 | 0 | 0 | 0 | 0 | 2 |
+| **Reader** | 31 *(30 + invoice PDF)* | 0 | 23 | 0 | 0 | 8 | 0 |
+| **Author** | 14 *(13 + payout PDF)* | 0 | 8 | 0 | 0 | 6 | 0 |
+| **Admin** | 15 | 0 | 10 | 0 | 0 | 5 | 0 |
+| **Support / Moderator** | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
+| **Print Partner** | 5 | 0 | 5 | 0 | 0 | 0 | 0 |
+| **Super Admin** | 13 | 0 | 10 | 0 | 0 | 3 | 0 |
+| **Total** | **116** | **28** | **64** | **0** | **0** | **22** | **2** |
 
 > **Stitch Variant Note (from live `list_screens`):** In Stitch MCP, `01 Guest` (30), `02 Reader` (23), and `03 Author` (8) currently have `Desktop EN` (2x duplicate) + `Desktop BN` + `Mobile EN`, with `Mobile BN` not yet generated in Stitch. Laravel implements responsive EN & BN mobile (`375px`) via `layouts/app.blade.php` and Tailwind responsive utilities.
 
@@ -50,40 +50,40 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 
 ## 3. Shared / Public Screens (Guest — `LearnVow Web 01 Guest`)
 
-*All public routes (`/` and `/{locale}/...`), shared auth entry screens, public reader/audio samples, help/legal/blog, and branded error pages. Storefront views extend `layouts/app.blade.php` (Quiet Daylight runtime tokens + folded-page SVG logo in header & footer).*
+*All public routes (`/` and `/{locale}/...`), shared auth entry screens, public reader/audio samples, help/legal/blog, and branded error pages. Audited locally on `http://127.0.0.1:8000` (Desktop `1280×800` & Mobile `375×812`, EN & BN). Full report: `qa-reports/shared-ui-ux-audit.md`; screenshots: `qa-reports/screenshots/shared/`.*
 
 | Screen ID | Screen Name | Route(s) | Blade File | Matching Stitch Screen | Status | Code-Verified Notes |
 |---|---|---|---|---|---|---|
-| `LV-001` | Home | `/`, `/{locale}` | `resources/views/catalog/home.blade.php` | `LV-001 Home` | **`DONE`** | Browser-verified (EN/BN, Desktop/Mobile). Fixed hero trust-badge spacing, unified header/footer folded-page `#0F5C73` SVG, fixed book-card badge overlap & BN cover labels. Screenshot: `shared-lv001-home-en-fixed.png`, `shared-lv001-home-bn-fixed.png`, `shared-lv001-mobile-bn.png`. |
-| `LV-002` | Book Detail | `/books/{slug}`, `/{locale}/books/{slug}` | `resources/views/catalog/book-detail.blade.php` | `LV-002 Book Detail` | **`DONE`** | Browser-verified (EN/BN, Desktop/Mobile), 0 console errors, 0 overflow. Screenshot: `shared-lv002-book-en.png`. |
-| `LV-003` | EPUB Reader — Main View | `/reader/{slug}` | `resources/views/reader/show.blade.php` | `LV-003 EPUB Reader — Main View` | **`DONE`** | Browser-verified (Desktop/Mobile). Fixed P0 paginated column collapse (`w-full` on `#reader-stage`) & P1 mobile toolbar overflow (`454px` → `375px`). Screenshot: `shared-lv003-reader-fixed.png`. |
-| `LV-004` | Login | `/login`, `/{locale}/login` | `resources/views/auth/login.blade.php` | `LV-004 Login` | **`DONE`** | Browser-verified (EN/BN, Desktop/Mobile). Fixed BN footer year to `২০২৬`; 48px tap targets, `#F6F8FA`/`#0F5C73`. Screenshot: `shared-lv004-login-en.png`. |
-| `LV-005` | Reader — TOC & In-Book Search | `/reader/{slug}#toc` | `resources/views/reader/show.blade.php` | `LV-005 Reader — TOC & In-Book Search` | **`DONE`** | Browser-verified drawer opens cleanly inside `/reader/gitanjali`. |
-| `LV-006` | Reader — Typography & Display Settings | `/reader/{slug}#settings` | `resources/views/reader/show.blade.php` | `LV-006 Reader — Typography & Display Settings` | **`DONE`** | Browser-verified popover; fixed legacy `#1B5E3F` green toggles/sliders to Quiet Daylight `#0F5C73`. Screenshot: `shared-lv003-reader-fixed.png`. |
-| `LV-007` | Reader — Bengali/English Dictionary Popup | `/reader/{slug}#dictionary` | `resources/views/reader/show.blade.php` | `LV-007 Reader — Bengali/English Dictionary Popup` | **`APPLIED`** | Word-tap popup inside `reader/show.blade.php`. |
-| `LV-010` | PDF Fixed-Layout Reader | `/reader/{slug}` *(PDF mode)* | `resources/views/reader/show.blade.php` | `LV-010 PDF Fixed-Layout Reader` | **`APPLIED`** | PDF.js fixed-layout mode inside `reader/show.blade.php`. |
-| `LV-011` | Register Account | `/login#register` (`POST /register`) | `resources/views/auth/login.blade.php` | `LV-011 Register Account` | **`DONE`** | Browser-verified expandable Register section inside `auth/login.blade.php` (EN/BN, Desktop/Mobile, 48px inputs/CTA). Screenshot: `shared-lv011-register-bn.png`. |
-| `LV-012` | Phone OTP Verification | `/login#otp` (`POST /login/otp/verify`) | `resources/views/auth/login.blade.php` | `LV-012 Phone OTP Verification` | **`DONE`** | Browser-verified Phone + OTP section inside `auth/login.blade.php` (EN/BN, Desktop/Mobile). Screenshot: `shared-lv004-login-en.png`. |
-| `LV-013` | Google Sign-In & Account Linking | `/auth/google/redirect`, `/auth/google/callback` | *(None — controller redirect only)* | `LV-013 Google Sign-In & Account Linking` | **`MISSING_SCREEN`** | Needs backend work (pending-link session/token + password/OTP ownership check before linking). |
-| `LV-014` | Forgot Password | `/forgot-password`, `/{locale}/forgot-password` | `resources/views/auth/forgot-password.blade.php` | `LV-014 Forgot Password` | **`DONE`** | Browser-verified (EN/BN, Desktop/Mobile), 0 console errors, 0 overflow. |
-| `LV-015` | Onboarding (Language, Interests & Passkey) | `/onboarding` *(not defined)* | *(None)* | `LV-015 Onboarding (Language, Interests & Passkey)` | **`MISSING_SCREEN`** | Needs backend work (`onboarding_completed_at`, `category_user` pivot, optional WebAuthn/Passkey). |
-| `LV-016` | Catalog / Browse & Filters | `/books`, `/{locale}/books` | `resources/views/catalog/browse.blade.php` | `LV-016 Catalog / Browse & Filters` | **`DONE`** | Browser-verified (EN/BN, Desktop/Mobile); book-card badge overlap & BN cover labels fixed. Screenshot: `shared-lv016-browse-bn.png`. |
-| `LV-017` | Search (Bangla, English & Transliteration) | `/search`, `/{locale}/search` | `resources/views/catalog/browse.blade.php` | `LV-017 Search` | **`DONE`** | Browser-verified `/en/search?q=gitanjali`, 0 errors, 0 overflow. |
-| `LV-018` | Categories & Category Detail | `/categories/{slug}`, `/{locale}/categories/{slug}` | `resources/views/catalog/browse.blade.php` | `LV-018 Categories & Category Detail` | **`DONE`** | Browser-verified `/bn/categories/bangla-literature`, 0 errors, 0 overflow. |
-| `LV-019` | Book Series Detail | `/series/{slug}`, `/{locale}/series/{slug}` | `resources/views/catalog/series.blade.php` | `LV-019 Book Series Detail` | **`APPLIED`** | Extends `layouts.app`; not browser-tested (no seeded series record in local DB). |
-| `LV-020` | Author Public Profile | `/authors/{slug}`, `/{locale}/authors/{slug}` | `resources/views/catalog/author.blade.php` | `LV-020 Author Public Profile` | **`DONE`** | Browser-verified `/en/authors/tanvir-ahmed` & `/bn/authors/tanvir-ahmed` (Desktop/Mobile). |
-| `LV-027` | Reading Circles (Book Clubs) Directory | `/clubs`, `/{locale}/clubs` | `resources/views/clubs/index.blade.php` | `LV-027 Reading Circles Directory` | **`DONE`** | Browser-verified `/en/clubs` & `/bn/clubs` (Desktop/Mobile), 0 errors, 0 overflow. |
-| `LV-028` | Shareable Quote Card Public Page | `/quotes/{token}` | `resources/views/engagement/quote-card.blade.php` | `LV-028 Shareable Quote Card Public Page` | **`APPLIED`** | Extends `layouts.app`; not browser-tested (no seeded quote token in local DB). |
-| `LV-029` | Audiobook Player | `/audiobook/{slug}` | `resources/views/reader/audiobook.blade.php` | `LV-029 Audiobook Player` | **`DONE`** | Browser-verified `/audiobook/gitanjali`; fixed legacy `#FDF8EE` cream background to Quiet Daylight `#F6F8FA`. |
-| `LV-048` | Help Center & Searchable FAQs | `/help`, `/{locale}/help` | `resources/views/legal/faq.blade.php` | `LV-048 Help Center & Searchable FAQs` | **`DONE`** | Browser-verified `/en/help` & `/bn/help` (Desktop/Mobile), 0 errors, 0 overflow. |
-| `LV-049` | Book Copyright & License Page | `/books/{slug}/license`, `/{locale}/books/{slug}/license` | `resources/views/catalog/book-license.blade.php` | `LV-049 Book Copyright & License Page` | **`DONE`** | Browser-verified `/en/books/gitanjali/license` & `/bn/books/gitanjali/license`, 0 errors. |
-| `LV-050` | Legal Policies, Royalty & Publishing Guide | `/legal/{slug}`, `/royalty-policy`, `/publishing-guide` | `resources/views/legal/show.blade.php` | `LV-050 Legal Policies, Royalty & Publishing Guide` | **`DONE`** | Browser-verified `/royalty-policy` & `/publishing-guide` (Desktop/Mobile), 0 errors, 0 overflow. |
-| `LV-093` | Reset Password | `/reset-password/{token}` | `resources/views/auth/reset-password.blade.php` | `LV-093 Reset Password` | **`DONE`** | Browser-verified `/reset-password/sample-qa-token?email=test@example.com`, 0 errors. |
-| `LV-094` | Reading Circle Room & Discussion | `/clubs/{slug}`, `/{locale}/clubs/{slug}` | `resources/views/clubs/show.blade.php` | `LV-094 Reading Circle Room & Discussion` | **`APPLIED`** | Extends `layouts.app`; not browser-tested (no seeded public club in local DB). |
-| `LV-095` | Blog Index | `/blog`, `/{locale}/blog` | `resources/views/blog/index.blade.php` | `LV-095 Blog Index` | **`DONE`** | Browser-verified `/en/blog` & `/bn/blog` (Desktop/Mobile), 0 errors, 0 overflow. |
-| `LV-096` | Blog Article Detail | `/blog/{slug}`, `/{locale}/blog/{slug}` | `resources/views/blog/show.blade.php` | `LV-096 Blog Article Detail` | **`APPLIED`** | Extends `layouts.app`; not browser-tested (no seeded blog article in local DB). |
-| `LV-097` | Branded 404 Not Found Page | `/*` *(HTTP 404)* | `resources/views/errors/404.blade.php` | `LV-097 Branded 404 Not Found Page` | **`DONE`** | Browser-verified `/this-route-does-not-exist-qa` (Desktop/Mobile), Quiet Daylight + inline search. Screenshot: `shared-lv097-404-en.png`. |
-| `LV-098` | Branded 403 Access Denied Page | `/*` *(HTTP 403)* | `resources/views/errors/403.blade.php` | `LV-098 Branded 403 Access Denied Page` | **`APPLIED`** | Standalone Quiet Daylight (`#F6F8FA`, `#5B6AD0` badge, `#0F5C73` CTA), folded-page SVG, EN/BN copy. |
+| `LV-001` | Home | `/`, `/{locale}` | `resources/views/catalog/home.blade.php` | `LV-001 Home` | **`DONE`** | Browser-verified EN/BN Desktop & Mobile (`shared-lv001-home-en.png`, `shared-lv001-home-bn-mobile.png`). Fixed search placeholder clipping, BN digit toggle, localized login URLs, cover tone. |
+| `LV-002` | Book Detail | `/books/{slug}`, `/{locale}/books/{slug}` | `resources/views/catalog/book-detail.blade.php` | `LV-002 Book Detail` | **`DONE`** | Browser-verified EN/BN (`shared-lv002-book-en.png`). Zero emerald/amber badges, localized BN cover category, `min-h-9` License pill. |
+| `LV-003` | EPUB Reader — Main View | `/reader/{slug}` | `resources/views/reader/show.blade.php` | `LV-003 EPUB Reader — Main View` | **`DONE`** | Browser-verified Desktop & Mobile (`shared-lv003-reader-desktop.png`, `shared-lv003-reader-mobile.png`). Default Quiet Daylight `#F6F8FA` / `#FFFFFF` (Paper opt-in), `40px` mobile toolbar, 0 unlabeled inputs. |
+| `LV-004` | Login | `/login`, `/{locale}/login` | `resources/views/auth/login.blade.php` | `LV-004 Login` | **`DONE`** | Browser-verified EN/BN Desktop & Mobile (`shared-lv004-login-en.png`, `shared-lv004-login-mobile.png`). `5fr 7fr` split card, vanilla-JS tabs, static `type="password"` + Show/Hide, `#0F5C73` CTAs. |
+| `LV-005` | Reader — TOC & In-Book Search | `/reader/{slug}#toc` | `resources/views/reader/show.blade.php` | `LV-005 Reader — TOC & In-Book Search` | **`DONE`** | Browser-verified; locked indicator slate-muted, BN duration `"মিনিট"`. |
+| `LV-006` | Reader — Typography & Display Settings | `/reader/{slug}#settings` | `resources/views/reader/show.blade.php` | `LV-006 Reader — Typography & Display Settings` | **`DONE`** | Browser-verified; BN line-height numerals, mobile `More Tools` inside `Aa` drawer. |
+| `LV-007` | Reader — Bengali/English Dictionary Popup | `/reader/{slug}#dictionary` | `resources/views/reader/show.blade.php` | `LV-007 Reader — Bengali/English Dictionary Popup` | **`DONE`** | Browser-verified; reachable on both Desktop & Mobile (`Aa` → `More Tools`). |
+| `LV-010` | PDF Fixed-Layout Reader | `/reader/{slug}` *(PDF mode)* | `resources/views/reader/show.blade.php` | `LV-010 PDF Fixed-Layout Reader` | **`DONE`** | Browser-verified container/toolbar; `#EDF2F6` Quiet Daylight backdrop. |
+| `LV-011` | Register Account | `/login#register` (`POST /register`) | `resources/views/auth/login.blade.php` | `LV-011 Register Account` | **`DONE`** | Browser-verified EN/BN (`shared-lv011-register-bn.png`); dedicated vanilla-JS tab inside `login.blade.php`, static `type="password"`, `autocomplete="new-password"`. |
+| `LV-012` | Phone OTP Verification | `/login#otp` (`POST /login/otp/verify`) | `resources/views/auth/login.blade.php` | `LV-012 Phone OTP Verification` | **`DONE`** | Browser-verified Step 1 UI inside `login.blade.php` (no real SMS sent); `autocomplete="one-time-code"` & centered monospace input. |
+| `LV-013` | Google Sign-In & Account Linking | `/auth/google/redirect`, `/auth/google/callback` | *(None — controller redirect only)* | `LV-013 Google Sign-In & Account Linking` | **`MISSING_SCREEN`** | Deferred — requires backend pending-link session/token flow + `GET/POST /auth/google/link`. |
+| `LV-014` | Forgot Password | `/forgot-password`, `/{locale}/forgot-password` | `resources/views/auth/forgot-password.blade.php` | `LV-014 Forgot Password` | **`DONE`** | Browser-verified EN/BN; added `← Back to Login` (`min-h-11`), localized login link, `autocomplete="email"`. |
+| `LV-015` | Onboarding (Language, Interests & Passkey) | `/onboarding` *(not defined)* | *(None)* | `LV-015 Onboarding (Language, Interests & Passkey)` | **`MISSING_SCREEN`** | Deferred — requires backend `onboarding_completed_at`, `category_user` pivot, and WebAuthn/Passkey tables & routes. |
+| `LV-016` | Catalog / Browse & Filters | `/books`, `/{locale}/books` | `resources/views/catalog/browse.blade.php` | `LV-016 Catalog / Browse & Filters` | **`DONE`** | Browser-verified EN/BN; plural copy fixed, concise chips, `min-h-10` category pills, zero amber. |
+| `LV-017` | Search (Bangla, English & Transliteration) | `/search`, `/{locale}/search` | `resources/views/catalog/browse.blade.php` | `LV-017 Search` | **`DONE`** | Browser-verified populated & empty states; Search breadcrumb + Free Classics/category shortcuts. |
+| `LV-018` | Categories & Category Detail | `/categories/{slug}`, `/{locale}/categories/{slug}` | `resources/views/catalog/browse.blade.php` | `LV-018 Categories & Category Detail` | **`DONE`** | Browser-verified EN/BN; shares fixed catalog layout & i18n copy. |
+| `LV-019` | Book Series Detail | `/series/{slug}`, `/{locale}/series/{slug}` | `resources/views/catalog/series.blade.php` | `LV-019 Book Series Detail` | **`DONE`** | Browser-verified EN/BN; localized `"বই সিরিজ"` eyebrow, breadcrumb added, redundant text removed. |
+| `LV-020` | Author Public Profile | `/authors/{slug}`, `/{locale}/authors/{slug}` | `resources/views/catalog/author.blade.php` | `LV-020 Author Public Profile` | **`DONE`** | Browser-verified EN/BN; fixed `books`/`followers` copy & BN spacing. |
+| `LV-027` | Reading Circles (Book Clubs) Directory | `/clubs`, `/{locale}/clubs` | `resources/views/clubs/index.blade.php` | `LV-027 Reading Circles Directory` | **`DONE`** | Browser-verified EN/BN (`Reading: Gitanjali` fixed on `/en/clubs` + BN labels localized). |
+| `LV-028` | Shareable Quote Card Public Page | `/quotes/{token}` | `resources/views/engagement/quote-card.blade.php` | `LV-028 Shareable Quote Card Public Page` | **`DONE`** | Browser-verified (`1200×630` SVG renders); added `Copy Link` & localized `Explore Book →`. |
+| `LV-029` | Audiobook Player | `/audiobook/{slug}` | `resources/views/reader/audiobook.blade.php` | `LV-029 Audiobook Player` | **`DONE`** | Browser-verified EN/BN Desktop & Mobile (`shared-lv029-audiobook-en.png`, `shared-lv029-audiobook-bn.png`). White `#FFFFFF` card (`220px 1fr`), 0 amber, 100% BN localized. |
+| `LV-048` | Help Center & Searchable FAQs | `/help`, `/{locale}/help` | `resources/views/legal/faq.blade.php` | `LV-048 Help Center & Searchable FAQs` | **`DONE`** | Browser-verified EN/BN (`shared-lv048-help-en.png`); live Alpine FAQ search filters `6`→`3` on `"bKash"`. |
+| `LV-049` | Book Copyright & License Page | `/books/{slug}/license`, `/{locale}/books/{slug}/license` | `resources/views/catalog/book-license.blade.php` | `LV-049 Book Copyright & License Page` | **`DONE`** | Browser-verified EN/BN (`shared-lv049-license-en.png`, `shared-lv049-license-bn.png`). Zero emerald, zero cross-locale leaks. |
+| `LV-050` | Legal Policies, Royalty & Publishing Guide | `/legal/{slug}`, `/royalty-policy`, `/publishing-guide` | `resources/views/legal/show.blade.php` | `LV-050 Legal Policies, Royalty & Publishing Guide` | **`DONE`** | Browser-verified EN/BN (`shared-lv050-legal-bn.png`); sticky sidebar nav & localized updated date. |
+| `LV-093` | Reset Password | `/reset-password/{token}` | `resources/views/auth/reset-password.blade.php` | `LV-093 Reset Password` | **`DONE`** | Browser-verified; added `autocomplete` attrs & `← Back to Login` (`min-h-11`). |
+| `LV-094` | Reading Circle Room & Discussion | `/clubs/{slug}`, `/{locale}/clubs/{slug}` | `resources/views/clubs/show.blade.php` | `LV-094 Reading Circle Room & Discussion` | **`DONE`** | Browser-verified EN/BN; breadcrumb, localized labels/digits, Quiet Daylight moderation pills. |
+| `LV-095` | Blog Index | `/blog`, `/{locale}/blog` | `resources/views/blog/index.blade.php` | `LV-095 Blog Index` | **`DONE`** | Browser-verified EN/BN (`shared-lv095-blog-en.png`); featured hero + topic chips + 3-col grid. |
+| `LV-096` | Blog Article Detail | `/blog/{slug}`, `/{locale}/blog/{slug}` | `resources/views/blog/show.blade.php` | `LV-096 Blog Article Detail` | **`DONE`** | Browser-verified EN/BN; `min-h-11` back link, BN date digits. |
+| `LV-097` | Branded 404 Not Found Page | `/*` *(HTTP 404)* | `resources/views/errors/404.blade.php` | `LV-097 Branded 404 Not Found Page` | **`DONE`** | Browser-verified EN/BN (`shared-lv097-404-bn.png`); `/bn/*` renders Bengali 404 with inline search. |
+| `LV-098` | Branded 403 Access Denied Page | `/*` *(HTTP 403)* | `resources/views/errors/403.blade.php` | `LV-098 Branded 403 Access Denied Page` | **`DONE`** | Browser-verified HTTP `403` EN/BN; `min-h-11` Help link, `/bn` prefix detection. |
 
 ---
 

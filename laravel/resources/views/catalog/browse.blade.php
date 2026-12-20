@@ -82,6 +82,9 @@
                 @if ($category)
                     <li aria-hidden="true">/</li>
                     <li class="font-semibold text-brand-deep" aria-current="page">{{ $heading }}</li>
+                @elseif ($query !== '')
+                    <li aria-hidden="true">/</li>
+                    <li class="font-semibold text-brand-deep" aria-current="page">{{ $locale === 'bn' ? 'অনুসন্ধান' : 'Search' }}</li>
                 @endif
             </ol>
         </nav>
@@ -152,12 +155,12 @@
             {{-- Category Pills --}}
             <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-warm/80">
                 <a href="{{ url($localePrefix . '/books') }}"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ $category === null ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
+                   class="min-h-10 px-3.5 inline-flex items-center rounded-lg text-xs font-semibold {{ $category === null ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
                     {{ __('catalog.filters.category_all') }}
                 </a>
                 @foreach ($categories as $cat)
                     <a href="{{ url($localePrefix . '/categories/' . $cat->slug) }}"
-                       class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ $category?->id === $cat->id ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
+                       class="min-h-10 px-3.5 inline-flex items-center rounded-lg text-xs font-semibold {{ $category?->id === $cat->id ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
                         {{ $locale === 'bn' ? $cat->name : $cat->name_en }}
                         ({{ \App\Support\BnNumeral::convert($cat->published_books_count) }})
                     </a>
@@ -165,9 +168,8 @@
             </div>
         </form>
 
-        {{-- Did You Mean Suggestion --}}
         @if ($didYouMean)
-            <div class="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-950">
+            <div class="rounded-2xl border px-4 py-3 text-sm" style="background-color: #EEF0FB; border-color: rgba(91, 106, 208, 0.35); color: #3E4BB3;">
                 {{ __('catalog.search.did_you_mean') }}:
                 <a href="{{ url($localePrefix . '/search?q=' . urlencode($didYouMean)) }}" class="font-bold underline text-brand-deep">
                     {{ $didYouMean }}
@@ -179,14 +181,27 @@
             {{ __('catalog.search.results_count', ['count' => \App\Support\BnNumeral::convert($books->total())]) }}
         </p>
 
-        {{-- Book Grid --}}
         @if ($books->isEmpty())
-            <div class="rounded-2xl bg-surface border border-border-warm p-10 text-center space-y-3">
+            <div class="rounded-2xl bg-surface border border-border-warm p-10 text-center space-y-4">
                 <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('catalog.search.empty_title') }}</h2>
                 <p class="text-sm text-navy/75 max-w-md mx-auto">{{ __('catalog.search.empty_body') }}</p>
-                <a href="{{ url($localePrefix . '/books') }}" class="min-h-12 px-5 inline-flex items-center rounded-xl bg-brand text-white text-sm font-semibold">
-                    {{ __('catalog.filters.clear') }}
-                </a>
+                <div class="flex flex-wrap justify-center gap-2 pt-1">
+                    <a href="{{ url($localePrefix . '/books') }}" class="min-h-11 px-5 inline-flex items-center rounded-full bg-brand text-white text-sm font-semibold">
+                        {{ __('catalog.filters.clear') }}
+                    </a>
+                    <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-11 px-5 inline-flex items-center rounded-full border border-border-warm bg-paper-alt text-brand-deep text-sm font-semibold">
+                        {{ $locale === 'bn' ? 'ফ্রি বই দেখুন' : 'Browse Free Classics' }}
+                    </a>
+                </div>
+                @if ($categories->isNotEmpty())
+                    <div class="flex flex-wrap justify-center gap-2 pt-3 border-t border-border-warm">
+                        @foreach ($categories->take(5) as $cat)
+                            <a href="{{ url($localePrefix . '/categories/' . $cat->slug) }}" class="min-h-10 px-3.5 inline-flex items-center rounded-full bg-paper-alt hover:bg-brand-soft text-xs font-semibold text-navy">
+                                {{ $locale === 'bn' ? $cat->name : $cat->name_en }}
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         @else
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">

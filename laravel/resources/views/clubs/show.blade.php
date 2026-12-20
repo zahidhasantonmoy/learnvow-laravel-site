@@ -27,13 +27,38 @@
 @endpush
 
 @section('content')
+    @php
+        $memberCountDisplay = \App\Support\BnNumeral::convert($circle->members_count);
+        $memberLabel = $locale === 'bn'
+            ? $memberCountDisplay . ' জন সদস্য'
+            : $circle->members_count . ' ' . ($circle->members_count === 1 ? 'member' : 'members');
+        $clubBookTitle = $circle->book
+            ? ($locale === 'bn' ? $circle->book->title : ($circle->book->title_en ?: $circle->book->title))
+            : null;
+        $clubBookAltTitle = ($circle->book && $circle->book->title !== $clubBookTitle)
+            ? $circle->book->title
+            : null;
+        $clubAuthorName = $circle->book?->author
+            ? ($locale === 'bn' ? $circle->book->author->pen_name : ($circle->book->author->pen_name_en ?: $circle->book->author->pen_name))
+            : null;
+    @endphp
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        <section class="rounded-3xl bg-surface border border-border-warm p-6 sm:p-8 space-y-4">
+        <nav aria-label="Breadcrumb" class="text-xs sm:text-sm text-navy/70">
+            <ol class="flex flex-wrap items-center gap-1.5">
+                <li><a href="{{ url($localePrefix) }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.home') }}</a></li>
+                <li aria-hidden="true">/</li>
+                <li><a href="{{ url($localePrefix . '/clubs') }}" class="hover:text-brand">{{ __('engagement.clubs.title') }}</a></li>
+                <li aria-hidden="true">/</li>
+                <li class="font-semibold text-brand-deep" aria-current="page">{{ $circle->name }}</li>
+            </ol>
+        </nav>
+
+        <section class="rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 space-y-4 shadow-xs">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="space-y-1.5">
                     <p class="text-xs font-bold uppercase tracking-wider text-brand">{{ __('engagement.clubs.title') }}</p>
                     <h1 class="font-serif text-3xl font-bold text-brand-deep">{{ $circle->name }}</h1>
-                    <p class="text-xs text-navy/70">Hosted by {{ $circle->owner?->name }} · {{ $circle->members_count }} {{ $circle->members_count === 1 ? 'member' : 'members' }}</p>
+                    <p class="text-xs text-navy/70">{{ $locale === 'bn' ? 'সঞ্চালক:' : 'Hosted by' }} {{ $circle->owner?->name }} · {{ $memberLabel }}</p>
                 </div>
 
                 @auth
@@ -56,7 +81,7 @@
                         </form>
                     @endif
                 @else
-                    <a href="{{ route('login') }}" class="min-h-12 px-5 inline-flex items-center rounded-xl bg-cta text-white text-sm font-semibold">
+                    <a href="{{ url($localePrefix . '/login') }}" class="min-h-12 px-5 inline-flex items-center rounded-full bg-cta text-white text-sm font-semibold">
                         {{ __('engagement.clubs.join_btn') }}
                     </a>
                 @endauth
@@ -70,17 +95,21 @@
                 <div class="rounded-2xl bg-paper-alt border border-border-warm p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <p class="text-xs uppercase font-bold text-brand">{{ __('engagement.clubs.book_label') }}</p>
-                        <p class="font-serif text-lg font-bold text-navy">{{ $circle->book->title }}</p>
-                        <p class="text-xs text-navy/70">{{ $circle->book->author?->pen_name }}</p>
+                        <p class="font-serif text-lg font-bold text-navy">{{ $clubBookTitle }}</p>
+                        @if ($clubBookAltTitle)
+                            <p class="text-xs text-navy/65">{{ $clubBookAltTitle }}</p>
+                        @endif
+                        @if ($clubAuthorName)
+                            <p class="text-xs text-navy/70">{{ $clubAuthorName }}</p>
+                        @endif
                     </div>
-                    <a href="{{ url($localePrefix . '/books/' . $circle->book->slug) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold">
-                        View Book →
+                    <a href="{{ url($localePrefix . '/books/' . $circle->book->slug) }}" class="min-h-11 px-4 inline-flex items-center rounded-full bg-brand text-white text-xs font-semibold">
+                        {{ $locale === 'bn' ? 'বই দেখুন →' : 'View Book →' }}
                     </a>
                 </div>
             @endif
         </section>
 
-        {{-- Discussion Board --}}
         <section class="space-y-5">
             <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('engagement.clubs.discussion_heading') }}</h2>
 
@@ -98,13 +127,13 @@
 
             <div class="space-y-4">
                 @foreach ($posts as $post)
-                    <article class="rounded-2xl bg-surface border border-border-warm p-5 space-y-3 {{ $post->status !== 'published' ? 'opacity-65 border-amber-300' : '' }}">
+                    <article class="rounded-2xl bg-surface border border-border-warm p-5 space-y-3 {{ $post->status !== 'published' ? 'opacity-70' : '' }}">
                         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-navy/70">
-                            <span class="font-bold text-navy">{{ $post->user?->name ?? 'Member' }}</span>
+                            <span class="font-bold text-navy">{{ $post->user?->name ?? ($locale === 'bn' ? 'সদস্য' : 'Member') }}</span>
                             <div class="flex items-center gap-2">
-                                <span>{{ $post->created_at?->diffForHumans() }}</span>
+                                <span>{{ \App\Support\BnNumeral::convert((string) $post->created_at?->diffForHumans()) }}</span>
                                 @if ($post->status !== 'published')
-                                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold uppercase">{{ $post->status }}</span>
+                                    <span class="px-2 py-0.5 rounded-full font-semibold uppercase" style="background-color: #EEF0FB; color: #3E4BB3;">{{ $post->status }}</span>
                                 @endif
                             </div>
                         </div>
@@ -117,7 +146,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status" value="hidden">
-                                        <button type="submit" class="min-h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold cursor-pointer">
+                                        <button type="submit" class="min-h-10 px-3.5 rounded-lg border border-border-warm bg-paper-alt text-navy text-xs font-semibold cursor-pointer">
                                             {{ __('engagement.clubs.hide_post') }}
                                         </button>
                                     </form>
@@ -126,7 +155,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status" value="published">
-                                        <button type="submit" class="min-h-9 px-3 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold cursor-pointer">
+                                        <button type="submit" class="min-h-10 px-3.5 rounded-lg border border-brand/30 bg-brand-soft text-brand-deep text-xs font-semibold cursor-pointer">
                                             {{ __('engagement.clubs.unhide_post') }}
                                         </button>
                                     </form>
