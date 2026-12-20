@@ -9,8 +9,10 @@ use App\Models\Author;
 use App\Models\User;
 use App\Services\AuthorApplicationService;
 use App\Services\AuthorStudioService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
@@ -61,137 +63,195 @@ class AuthorResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('pen_name')->label('Pen Name')->searchable()->sortable(),
-                TextColumn::make('user.name')->label('Reader Account')->searchable(),
-                TextColumn::make('user.phone')->label('Phone'),
-                TextColumn::make('type')->badge(),
-                TextColumn::make('revenue_share_pct')->label('Share %')->suffix('%'),
-                TextColumn::make('status')
+                TextColumn::make('pen_name')
+                    ->label(__('admin.authors.pen_name'))
+                    ->description(fn (Author $record): ?string => $record->user?->phone ? BnNumeral::convert($record->user->phone) : null)
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('user.name')
+                    ->label(__('admin.authors.reader_account'))
+                    ->searchable(),
+                TextColumn::make('user.phone')
+                    ->label(__('admin.authors.phone'))
+                    ->formatStateUsing(fn (?string $state): ?string => $state ? BnNumeral::convert($state) : null)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('type')
+                    ->label(__('admin.authors.type'))
                     ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $t = __('admin.authors.types.'.$state);
+
+                        return $t === 'admin.authors.types.'.$state ? ucfirst($state) : $t;
+                    }),
+                TextColumn::make('revenue_share_pct')
+                    ->label(__('admin.authors.share_pct'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert($state).'%'),
+                TextColumn::make('status')
+                    ->label(__('admin.authors.status'))
+                    ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $t = __('admin.authors.statuses.'.$state);
+
+                        return $t === 'admin.authors.statuses.'.$state ? ucfirst($state) : $t;
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'approved' => 'success',
                         'pending' => 'warning',
                         'rejected', 'suspended' => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('created_at')->dateTime()->sortable(),
+                TextColumn::make('created_at')
+                    ->label(__('admin.authors.applied_at'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'pending' => 'Pending',
-                        'approved' => 'Approved',
-                        'rejected' => 'Rejected',
-                        'suspended' => 'Suspended',
+                    ->label(__('admin.authors.status'))
+                    ->options(fn (): array => [
+                        'pending' => __('admin.authors.statuses.pending'),
+                        'approved' => __('admin.authors.statuses.approved'),
+                        'rejected' => __('admin.authors.statuses.rejected'),
+                        'suspended' => __('admin.authors.statuses.suspended'),
                     ]),
             ])
             ->recordActions([
                 ViewAction::make(),
-                Action::make('approve')
-                    ->label('Approve')
-                    ->color('success')
-                    ->visible(fn (Author $record): bool => $record->status === 'pending')
-                    ->authorize(fn (Author $record): bool => auth()->user()?->can('approve', $record) ?? false)
-                    ->requiresConfirmation()
-                    ->action(function (Author $record): void {
-                        app(AuthorApplicationService::class)->approve(
-                            author: $record,
-                            approver: auth()->user(),
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('reject')
-                    ->label('Reject')
-                    ->color('danger')
-                    ->visible(fn (Author $record): bool => $record->status === 'pending')
-                    ->authorize(fn (Author $record): bool => auth()->user()?->can('approve', $record) ?? false)
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Rejection Reason')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Author $record, array $data): void {
-                        app(AuthorApplicationService::class)->reject(
-                            author: $record,
-                            reviewer: auth()->user(),
-                            reason: (string) $data['reason'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
-                Action::make('suspend')
-                    ->label('Suspend Author')
-                    ->color('danger')
-                    ->visible(fn (Author $record): bool => $record->status === 'approved')
-                    ->authorize(fn (): bool => auth()->user()?->isSuperAdmin() ?? false)
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Suspension Reason')
-                            ->helperText('Stops new sales immediately while existing buyers keep permanent access.')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Author $record, array $data): void {
-                        app(AuthorStudioService::class)->suspendAuthor(
-                            author: $record,
-                            superAdmin: auth()->user(),
-                            reason: (string) $data['reason'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    }),
+                ActionGroup::make([
+                    Action::make('approve')
+                        ->label(__('admin.authors.approve'))
+                        ->color('success')
+                        ->visible(fn (Author $record): bool => $record->status === 'pending')
+                        ->authorize(fn (Author $record): bool => auth()->user()?->can('approve', $record) ?? false)
+                        ->requiresConfirmation()
+                        ->action(function (Author $record): void {
+                            app(AuthorApplicationService::class)->approve(
+                                author: $record,
+                                approver: auth()->user(),
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('reject')
+                        ->label(__('admin.authors.reject'))
+                        ->color('danger')
+                        ->visible(fn (Author $record): bool => $record->status === 'pending')
+                        ->authorize(fn (Author $record): bool => auth()->user()?->can('approve', $record) ?? false)
+                        ->form([
+                            Textarea::make('reason')
+                                ->label(__('admin.authors.reject_reason'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Author $record, array $data): void {
+                            app(AuthorApplicationService::class)->reject(
+                                author: $record,
+                                reviewer: auth()->user(),
+                                reason: (string) $data['reason'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                    Action::make('suspend')
+                        ->label(__('admin.authors.suspend'))
+                        ->color('danger')
+                        ->visible(fn (Author $record): bool => $record->status === 'approved')
+                        ->authorize(fn (): bool => auth()->user()?->isSuperAdmin() ?? false)
+                        ->form([
+                            Textarea::make('reason')
+                                ->label(__('admin.authors.suspend_reason'))
+                                ->helperText(__('admin.authors.suspend_help'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Author $record, array $data): void {
+                            app(AuthorStudioService::class)->suspendAuthor(
+                                author: $record,
+                                superAdmin: auth()->user(),
+                                reason: (string) $data['reason'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        }),
+                ])->tooltip(__('admin.common.actions')),
             ]);
     }
 
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Author Profile & Account')
+            Section::make(__('admin.authors.section_profile'))
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('pen_name')->label('Pen Name'),
-                    TextEntry::make('slug')->label('Public Slug'),
-                    TextEntry::make('type')->badge(),
-                    TextEntry::make('status')
+                    TextEntry::make('pen_name')->label(__('admin.authors.pen_name')),
+                    TextEntry::make('slug')->label(__('admin.authors.slug')),
+                    TextEntry::make('type')
+                        ->label(__('admin.authors.type'))
                         ->badge()
+                        ->formatStateUsing(function (string $state): string {
+                            $t = __('admin.authors.types.'.$state);
+
+                            return $t === 'admin.authors.types.'.$state ? ucfirst($state) : $t;
+                        }),
+                    TextEntry::make('status')
+                        ->label(__('admin.authors.status'))
+                        ->badge()
+                        ->formatStateUsing(function (string $state): string {
+                            $t = __('admin.authors.statuses.'.$state);
+
+                            return $t === 'admin.authors.statuses.'.$state ? ucfirst($state) : $t;
+                        })
                         ->color(fn (string $state): string => match ($state) {
                             'approved' => 'success',
                             'pending' => 'warning',
                             'rejected', 'suspended' => 'danger',
                             default => 'gray',
                         }),
-                    TextEntry::make('user.name')->label('Reader Account'),
-                    TextEntry::make('user.email')->label('Email')->placeholder('—'),
-                    TextEntry::make('user.phone')->label('Phone')->placeholder('—'),
-                    TextEntry::make('revenue_share_pct')->label('Revenue Share')->suffix('%'),
-                    TextEntry::make('bio')->label('Bio')->columnSpanFull()->placeholder('No bio provided.'),
+                    TextEntry::make('user.name')->label(__('admin.authors.reader_account')),
+                    TextEntry::make('user.email')->label(__('admin.authors.email'))->placeholder('—'),
+                    TextEntry::make('user.phone')->label(__('admin.authors.phone'))->placeholder('—'),
+                    TextEntry::make('revenue_share_pct')
+                        ->label(__('admin.authors.revenue_share'))
+                        ->formatStateUsing(fn ($state): string => BnNumeral::convert($state).'%'),
+                    TextEntry::make('bio')
+                        ->label(__('admin.authors.bio'))
+                        ->columnSpanFull()
+                        ->placeholder(__('admin.authors.no_bio')),
                 ]),
-            Section::make('Payout & Verification Details')
+            Section::make(__('admin.authors.section_payout'))
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('bkash_number')->label('bKash Payout Number')->placeholder('Not provided'),
-                    TextEntry::make('bank_account_name')->label('Bank Account Name')->placeholder('—'),
-                    TextEntry::make('bank_name')->label('Bank Name')->placeholder('—'),
+                    TextEntry::make('bkash_number')
+                        ->label(__('admin.authors.bkash_number'))
+                        ->placeholder(__('admin.authors.not_provided')),
+                    TextEntry::make('bank_account_name')->label(__('admin.authors.bank_account_name'))->placeholder('—'),
+                    TextEntry::make('bank_name')->label(__('admin.authors.bank_name'))->placeholder('—'),
                     TextEntry::make('bank_account_number')
-                        ->label('Bank Account Number')
+                        ->label(__('admin.authors.bank_account_number'))
                         ->formatStateUsing(fn (?string $state): string => $state ? '••••'.substr($state, -4) : '—'),
                     TextEntry::make('nid_number')
-                        ->label('NID / Verification Document')
-                        ->formatStateUsing(fn (?string $state): string => $state ? 'Verified (••••'.substr($state, -4).')' : 'Not submitted'),
+                        ->label(__('admin.authors.nid'))
+                        ->formatStateUsing(fn (?string $state): string => $state
+                            ? __('admin.authors.verified_masked', ['masked' => '••••'.substr($state, -4)])
+                            : __('admin.authors.not_submitted')),
                     TextEntry::make('books_count')
-                        ->label('Total Books')
-                        ->state(fn (Author $record): int => $record->books()->count()),
+                        ->label(__('admin.authors.total_books'))
+                        ->state(fn (Author $record): string => BnNumeral::convert($record->books()->count())),
                 ]),
-            Section::make('Approval & Audit History')
+            Section::make(__('admin.authors.section_history'))
                 ->columns(2)
                 ->schema([
-                    TextEntry::make('created_at')->label('Applied At')->dateTime(),
-                    TextEntry::make('approved_at')->label('Approved At')->dateTime()->placeholder('Not yet approved'),
-                    TextEntry::make('rejection_reason')->label('Rejection / Suspension Reason')->columnSpanFull()->placeholder('—'),
+                    TextEntry::make('created_at')
+                        ->label(__('admin.authors.applied_at'))
+                        ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null),
+                    TextEntry::make('approved_at')
+                        ->label(__('admin.authors.approved_at'))
+                        ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                        ->placeholder(__('admin.authors.not_approved')),
+                    TextEntry::make('rejection_reason')->label(__('admin.authors.reason_label'))->columnSpanFull()->placeholder('—'),
                     TextEntry::make('audit_history')
-                        ->label('Recent Audit Events')
+                        ->label(__('admin.authors.recent_audit'))
                         ->columnSpanFull()
                         ->state(function (Author $record): string {
                             $events = AuditLog::query()
@@ -203,18 +263,33 @@ class AuthorResource extends Resource
                                 ->get();
 
                             if ($events->isEmpty()) {
-                                return 'No audit events recorded yet.';
+                                return __('admin.authors.no_audit');
                             }
 
                             return $events->map(fn (AuditLog $log): string => sprintf(
-                                '%s — %s (by %s)',
-                                $log->created_at?->format('Y-m-d H:i') ?? '—',
+                                '%s — %s (%s)',
+                                $log->created_at ? static::formatDateTime($log->created_at) : '—',
                                 $log->action,
-                                $log->actor?->name ?? 'System',
+                                $log->actor?->name ?? __('admin.audit.system'),
                             ))->implode("\n");
                         }),
                 ]),
         ]);
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**

@@ -189,7 +189,7 @@ it('ADMIN-004 & ADMIN-015: keeps /admin/audit-logs Super Admin only, renders bra
         ->assertForbidden()
         ->assertSee('LearnVow')
         ->assertSee('ERROR 403')
-        ->assertSee('Back to Home')
+        ->assertSee('Go to Home')
         ->assertDontSee('vendor/laravel');
 
     // Super Admin can view /admin/audit-logs and sees Admin's action.
@@ -206,7 +206,7 @@ it('ADMIN-004 & ADMIN-015: keeps /admin/audit-logs Super Admin only, renders bra
         ->assertNotFound()
         ->assertSee('LearnVow')
         ->assertSee('ERROR 404')
-        ->assertSee('Browse Catalogue')
+        ->assertSee('Browse Free Books')
         ->assertDontSee('vendor/laravel');
 });
 

@@ -21,13 +21,12 @@ class ViewAuthor extends ViewRecord
     {
         return [
             Action::make('approve')
-                ->label('Approve Application')
+                ->label(__('admin.authors.approve'))
                 ->color('success')
                 ->visible(fn (): bool => $this->record instanceof Author && $this->record->status === 'pending')
                 ->authorize(fn (): bool => auth()->user()?->can('approve', $this->record) ?? false)
                 ->requiresConfirmation()
                 ->action(function (): void {
-                    /** @var Author $author */
                     $author = $this->record;
                     app(AuthorApplicationService::class)->approve(
                         author: $author,
@@ -38,18 +37,17 @@ class ViewAuthor extends ViewRecord
                     $this->refreshFormData(['status', 'approved_at', 'approved_by']);
                 }),
             Action::make('reject')
-                ->label('Reject Application')
+                ->label(__('admin.authors.reject'))
                 ->color('danger')
                 ->visible(fn (): bool => $this->record instanceof Author && $this->record->status === 'pending')
                 ->authorize(fn (): bool => auth()->user()?->can('approve', $this->record) ?? false)
                 ->form([
                     Textarea::make('reason')
-                        ->label('Rejection Reason')
+                        ->label(__('admin.authors.reject_reason'))
                         ->required()
                         ->maxLength(1000),
                 ])
                 ->action(function (array $data): void {
-                    /** @var Author $author */
                     $author = $this->record;
                     app(AuthorApplicationService::class)->reject(
                         author: $author,

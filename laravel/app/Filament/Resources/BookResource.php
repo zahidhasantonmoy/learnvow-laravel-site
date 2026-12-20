@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\User;
 use App\Services\AdminOperationsService;
 use App\Services\AuthorStudioService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -66,32 +67,46 @@ class BookResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('title')
-                    ->label('Title')
+                    ->label(__('admin.books.title'))
                     ->limit(38)
                     ->wrap()
                     ->description(fn (Book $record): string => \Illuminate\Support\Str::limit((string) ($record->title_en ?? ''), 42))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('author.pen_name')
-                    ->label('Author')
+                    ->label(__('admin.books.author'))
                     ->limit(24)
                     ->searchable(),
                 TextColumn::make('book_type')
-                    ->label('Format')
-                    ->badge(),
+                    ->label(__('admin.books.format'))
+                    ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $t = __('admin.books.types.'.$state);
+
+                        return $t === 'admin.books.types.'.$state ? ucfirst($state) : $t;
+                    }),
                 TextColumn::make('price_bdt')
-                    ->label('Price')
-                    ->formatStateUsing(fn (int $state, Book $record): string => $record->is_free ? 'Free' : '৳'.number_format($state / 100, 2)),
+                    ->label(__('admin.books.price'))
+                    ->formatStateUsing(fn (int $state, Book $record): string => BnNumeral::formatBookPrice($state, (bool) $record->is_free)),
                 TextColumn::make('files_count')
                     ->counts('files')
-                    ->label('Files')
+                    ->label(__('admin.books.files'))
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert((int) $state))
                     ->toggleable(),
                 TextColumn::make('is_preorder')
-                    ->label('Pre-Order')
-                    ->formatStateUsing(fn (bool $state, Book $record): string => $state && $record->release_at ? 'Releases '.$record->release_at->format('d M Y') : '—')
+                    ->label(__('admin.books.preorder'))
+                    ->formatStateUsing(fn (bool $state, Book $record): string => $state && $record->release_at
+                        ? __('admin.books.releases', ['date' => BnNumeral::convert($record->release_at->format('d M Y'))])
+                        : '—')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
+                    ->label(__('admin.books.status'))
                     ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $t = __('admin.books.statuses.'.$state);
+
+                        return $t === 'admin.books.statuses.'.$state ? ucfirst($state) : $t;
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'published' => 'success',
                         'in_review' => 'warning',
@@ -100,34 +115,38 @@ class BookResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('updated_at')
-                    ->dateTime()
+                    ->label(__('admin.books.updated_at'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? BnNumeral::convert($state->format('d M Y, H:i')) : null)
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'in_review' => 'In Review',
-                        'draft' => 'Draft',
-                        'published' => 'Published',
-                        'rejected' => 'Rejected',
-                        'taken_down' => 'Taken Down',
+                    ->label(__('admin.books.status'))
+                    ->options(fn (): array => [
+                        'in_review' => __('admin.books.statuses.in_review'),
+                        'draft' => __('admin.books.statuses.draft'),
+                        'published' => __('admin.books.statuses.published'),
+                        'rejected' => __('admin.books.statuses.rejected'),
+                        'taken_down' => __('admin.books.statuses.taken_down'),
                     ]),
                 SelectFilter::make('book_type')
-                    ->options([
-                        'ebook' => 'eBook',
-                        'audiobook' => 'Audiobook',
-                        'both' => 'eBook + Audiobook',
+                    ->label(__('admin.books.format'))
+                    ->options(fn (): array => [
+                        'ebook' => __('admin.books.types.ebook'),
+                        'audiobook' => __('admin.books.types.audiobook'),
+                        'both' => __('admin.books.types.both'),
                     ]),
             ])
             ->recordActions([
                 Action::make('preview')
-                    ->label('Inspect')
-                    ->tooltip('Inspect Files & Metadata')
+                    ->label(__('admin.books.inspect'))
+                    ->tooltip(__('admin.books.inspect_tooltip'))
                     ->icon('heroicon-o-eye')
                     ->color('info')
-                    ->modalHeading(fn (Book $record): string => 'Metadata & File Check: '.$record->title)
+                    ->modalHeading(fn (Book $record): string => __('admin.books.modal_heading', ['title' => $record->title]))
                     ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('admin.common.close'))
                     ->modalContent(function (Book $record): View {
                         $record->loadMissing(['author', 'category', 'files']);
 
@@ -139,7 +158,7 @@ class BookResource extends Resource
                     }),
                 ActionGroup::make([
                     Action::make('approve')
-                        ->label('Approve & Publish')
+                        ->label(__('admin.books.approve'))
                         ->color('success')
                         ->visible(fn (Book $record): bool => in_array($record->status, ['in_review', 'draft', 'rejected'], true))
                         ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
@@ -153,13 +172,13 @@ class BookResource extends Resource
                             );
                         }),
                     Action::make('reject')
-                        ->label('Reject')
+                        ->label(__('admin.books.reject'))
                         ->color('danger')
                         ->visible(fn (Book $record): bool => $record->status === 'in_review')
                         ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
                         ->form([
                             Textarea::make('reason')
-                                ->label('Rejection Reason')
+                                ->label(__('admin.books.reject_reason'))
                                 ->required()
                                 ->maxLength(1000),
                         ])
@@ -173,13 +192,13 @@ class BookResource extends Resource
                             );
                         }),
                     Action::make('hide')
-                        ->label('Hide / Takedown')
+                        ->label(__('admin.books.hide'))
                         ->color('warning')
                         ->visible(fn (Book $record): bool => $record->status === 'published')
                         ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
                         ->form([
                             Textarea::make('reason')
-                                ->label('Moderation / Takedown Reason')
+                                ->label(__('admin.books.hide_reason'))
                                 ->required()
                                 ->maxLength(1000),
                         ])
@@ -194,13 +213,13 @@ class BookResource extends Resource
                             );
                         }),
                     Action::make('unhide')
-                        ->label('Restore / Unhide')
+                        ->label(__('admin.books.unhide'))
                         ->color('success')
                         ->visible(fn (Book $record): bool => $record->status === 'taken_down')
                         ->authorize(fn (Book $record): bool => auth()->user()?->can('hideReported', $record) ?? false)
                         ->form([
                             Textarea::make('reason')
-                                ->label('Restore Note')
+                                ->label(__('admin.books.unhide_reason'))
                                 ->required()
                                 ->maxLength(1000),
                         ])
@@ -214,7 +233,7 @@ class BookResource extends Resource
                                 userAgent: request()->userAgent(),
                             );
                         }),
-                ])->label('Actions'),
+                ])->tooltip(__('admin.common.actions')),
             ]);
     }
 

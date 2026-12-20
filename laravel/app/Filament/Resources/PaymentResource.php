@@ -6,8 +6,10 @@ use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\BillingService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -68,53 +70,80 @@ class PaymentResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('order.order_number')
-                    ->label('Order #')
-                    ->searchable()
+                    ->label(__('admin.payments.order_number'))
+                    ->fontFamily('mono')
+                    ->description(fn (Payment $record): string => strtoupper((string) $record->provider).' · '.($record->trx_id ?: '—'))
+                    ->searchable(['order.order_number', 'trx_id'])
                     ->sortable(),
                 TextColumn::make('order.type')
-                    ->label('Type')
+                    ->label(__('admin.payments.type'))
                     ->badge()
+                    ->formatStateUsing(function (?string $state): string {
+                        if ($state === null || $state === '') {
+                            return '—';
+                        }
+                        $t = __('admin.orders.types.'.$state);
+
+                        return $t === 'admin.orders.types.'.$state ? ucfirst($state) : $t;
+                    })
                     ->color(fn (?string $state): string => match ($state) {
                         'book' => 'info',
                         'gift' => 'success',
                         'wallet_topup' => 'warning',
                         'subscription' => 'primary',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.name')
-                    ->label('Customer')
-                    ->description(fn (Payment $record): string => (string) ($record->user?->phone ?? ''))
+                    ->label(__('admin.payments.customer'))
+                    ->description(fn (Payment $record): string => $record->user?->phone ? BnNumeral::convert($record->user->phone) : '')
                     ->searchable(),
                 TextColumn::make('provider')
-                    ->label('Provider')
+                    ->label(__('admin.payments.provider'))
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => strtoupper((string) $state)),
+                    ->formatStateUsing(function (?string $state): string {
+                        if ($state === null || $state === '') {
+                            return '—';
+                        }
+                        $key = strtolower($state);
+                        $t = __('admin.payments.providers.'.$key);
+
+                        return $t === 'admin.payments.providers.'.$key ? strtoupper($state) : $t;
+                    })
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('trx_id')
-                    ->label('TrxID')
+                    ->label(__('admin.payments.trx_id'))
                     ->copyable()
                     ->searchable()
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('amount_poisha')
-                    ->label('Submitted')
-                    ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2))
-                    ->description(fn (Payment $record): string => 'Expected: ৳'.number_format(((int) ($record->order?->total_poisha ?? 0)) / 100, 2)),
+                    ->label(__('admin.payments.submitted'))
+                    ->formatStateUsing(fn (int $state): string => BnNumeral::formatMoney($state))
+                    ->description(fn (Payment $record): string => __('admin.payments.expected', ['amount' => BnNumeral::formatMoney((int) ($record->order?->total_poisha ?? 0))])),
                 TextColumn::make('flags')
-                    ->label('Risk Flags')
+                    ->label(__('admin.payments.risk_flags'))
                     ->state(function (Payment $record): string {
                         $flags = [];
                         if ($record->duplicate_trx_flagged) {
-                            $flags[] = 'DUP TrxID ('.$record->duplicate_attempts_count.')';
+                            $flags[] = __('admin.payments.dup_trx', ['count' => BnNumeral::convert((int) $record->duplicate_attempts_count)]);
                         }
                         if ($record->amount_mismatch) {
-                            $flags[] = 'AMOUNT MISMATCH';
+                            $flags[] = __('admin.payments.amount_mismatch');
                         }
 
-                        return $flags === [] ? 'Clean' : implode(' · ', $flags);
+                        return $flags === [] ? __('admin.payments.clean') : implode(' · ', $flags);
                     })
                     ->badge()
-                    ->color(fn (string $state): string => $state === 'Clean' ? 'success' : 'danger'),
+                    ->color(fn (string $state): string => $state === __('admin.payments.clean') ? 'success' : 'danger'),
                 TextColumn::make('status')
+                    ->label(__('admin.payments.status'))
                     ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $t = __('admin.payments.statuses.'.$state);
+
+                        return $t === 'admin.payments.statuses.'.$state ? ucfirst($state) : $t;
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         'verified' => 'success',
                         'submitted', 'pending' => 'warning',
@@ -122,79 +151,101 @@ class PaymentResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('verifier.name')
-                    ->label('Reviewed By')
-                    ->placeholder('Pending'),
+                    ->label(__('admin.payments.reviewed_by'))
+                    ->placeholder(__('admin.payments.pending_placeholder'))
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable(),
+                    ->label(__('admin.payments.created_at'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'submitted' => 'Submitted (Pending Review)',
-                        'pending' => 'Pending',
-                        'verified' => 'Verified',
-                        'rejected' => 'Rejected',
-                        'refunded' => 'Refunded',
+                    ->label(__('admin.payments.status'))
+                    ->options(fn (): array => [
+                        'submitted' => __('admin.payments.statuses.submitted'),
+                        'pending' => __('admin.payments.statuses.pending'),
+                        'verified' => __('admin.payments.statuses.verified'),
+                        'rejected' => __('admin.payments.statuses.rejected'),
+                        'refunded' => __('admin.payments.statuses.refunded'),
                     ]),
                 SelectFilter::make('provider')
-                    ->options([
-                        'bkash' => 'bKash',
-                        'nagad' => 'Nagad',
-                        'wallet' => 'Account Balance',
+                    ->label(__('admin.payments.provider'))
+                    ->options(fn (): array => [
+                        'bkash' => __('admin.payments.providers.bkash'),
+                        'nagad' => __('admin.payments.providers.nagad'),
+                        'wallet' => __('admin.payments.providers.wallet'),
                     ]),
                 Filter::make('duplicate_flagged')
-                    ->label('Duplicate TrxID Flagged')
+                    ->label(__('admin.payments.filter_duplicate'))
                     ->query(fn (Builder $query): Builder => $query->where('duplicate_trx_flagged', true)),
                 Filter::make('amount_mismatch')
-                    ->label('Amount Mismatch')
+                    ->label(__('admin.payments.filter_mismatch'))
                     ->query(fn (Builder $query): Builder => $query->where('amount_mismatch', true)),
             ])
             ->recordActions([
-                Action::make('approve')
-                    ->label('Approve')
-                    ->color('success')
-                    ->visible(fn (Payment $record): bool => $record->isPendingVerification())
-                    ->authorize(fn (Payment $record): bool => auth()->user()?->can('verify', $record) ?? false)
-                    ->form([
-                        Textarea::make('note')
-                            ->label('Verification Note (Mandatory)')
-                            ->helperText('Confirm bKash/Nagad SMS receipt & exact amount match before approving.')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Payment $record, array $data): void {
-                        app(BillingService::class)->approvePayment(
-                            payment: $record,
-                            admin: auth()->user(),
-                            note: (string) $data['note'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    })
-                    ->successRedirectUrl(fn (): string => static::getUrl('index')),
-                Action::make('reject')
-                    ->label('Reject')
-                    ->color('danger')
-                    ->visible(fn (Payment $record): bool => $record->isPendingVerification())
-                    ->authorize(fn (Payment $record): bool => auth()->user()?->can('verify', $record) ?? false)
-                    ->form([
-                        Textarea::make('note')
-                            ->label('Rejection Reason (Mandatory)')
-                            ->required()
-                            ->maxLength(1000),
-                    ])
-                    ->action(function (Payment $record, array $data): void {
-                        app(BillingService::class)->rejectPayment(
-                            payment: $record,
-                            admin: auth()->user(),
-                            note: (string) $data['note'],
-                            ip: request()->ip(),
-                            userAgent: request()->userAgent(),
-                        );
-                    })
-                    ->successRedirectUrl(fn (): string => static::getUrl('index')),
+                ActionGroup::make([
+                    Action::make('approve')
+                        ->label(__('admin.payments.approve'))
+                        ->color('success')
+                        ->visible(fn (Payment $record): bool => $record->isPendingVerification())
+                        ->authorize(fn (Payment $record): bool => auth()->user()?->can('verify', $record) ?? false)
+                        ->form([
+                            Textarea::make('note')
+                                ->label(__('admin.payments.verify_note'))
+                                ->helperText(__('admin.payments.verify_help'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Payment $record, array $data): void {
+                            app(BillingService::class)->approvePayment(
+                                payment: $record,
+                                admin: auth()->user(),
+                                note: (string) $data['note'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        })
+                        ->successRedirectUrl(fn (): string => static::getUrl('index')),
+                    Action::make('reject')
+                        ->label(__('admin.payments.reject'))
+                        ->color('danger')
+                        ->visible(fn (Payment $record): bool => $record->isPendingVerification())
+                        ->authorize(fn (Payment $record): bool => auth()->user()?->can('verify', $record) ?? false)
+                        ->form([
+                            Textarea::make('note')
+                                ->label(__('admin.payments.reject_note'))
+                                ->required()
+                                ->maxLength(1000),
+                        ])
+                        ->action(function (Payment $record, array $data): void {
+                            app(BillingService::class)->rejectPayment(
+                                payment: $record,
+                                admin: auth()->user(),
+                                note: (string) $data['note'],
+                                ip: request()->ip(),
+                                userAgent: request()->userAgent(),
+                            );
+                        })
+                        ->successRedirectUrl(fn (): string => static::getUrl('index')),
+                ])->tooltip(__('admin.common.actions')),
             ]);
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**
