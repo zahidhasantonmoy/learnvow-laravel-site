@@ -6,6 +6,7 @@ use App\Filament\Resources\DeviceResource\Pages\ListDevices;
 use App\Models\Device;
 use App\Models\User;
 use App\Services\DeviceService;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -52,12 +53,35 @@ class DeviceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('user.name')->label(__('admin.devices.user'))->searchable()->sortable(),
-                TextColumn::make('user.phone')->label(__('admin.users.phone'))->searchable(),
+                TextColumn::make('user.name')
+                    ->label(__('admin.devices.user'))
+                    ->description(fn (Device $record): ?string => $record->user?->phone ? BnNumeral::convert($record->user->phone) : null)
+                    ->searchable(['user.name', 'user.phone'])
+                    ->sortable(),
+                TextColumn::make('user.phone')
+                    ->label(__('admin.users.phone'))
+                    ->searchable()
+                    ->formatStateUsing(fn (?string $state): ?string => $state !== null ? BnNumeral::convert($state) : null)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('device_name')->label(__('admin.devices.device_name'))->searchable(),
-                TextColumn::make('device_id')->label(__('admin.devices.device_id'))->fontFamily('mono')->limit(24),
-                TextColumn::make('platform')->label(__('admin.devices.platform'))->badge(),
-                TextColumn::make('last_seen_at')->label(__('admin.devices.last_seen'))->dateTime()->sortable(),
+                TextColumn::make('device_id')
+                    ->label(__('admin.devices.device_id'))
+                    ->fontFamily('mono')
+                    ->limit(16)
+                    ->tooltip(fn (Device $record): string => (string) $record->device_id),
+                TextColumn::make('platform')
+                    ->label(__('admin.devices.platform'))
+                    ->badge()
+                    ->formatStateUsing(function (string $state): string {
+                        $key = strtolower($state);
+                        $translated = __("admin.devices.platforms.{$key}");
+
+                        return $translated === "admin.devices.platforms.{$key}" ? ucfirst($state) : $translated;
+                    }),
+                TextColumn::make('last_seen_at')
+                    ->label(__('admin.devices.last_seen'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                    ->sortable(),
                 TextColumn::make('revoked_at')
                     ->label(__('admin.common.status'))
                     ->getStateUsing(fn (Device $record): string => $record->revoked_at === null ? __('admin.common.active') : __('admin.common.revoked'))
@@ -81,6 +105,21 @@ class DeviceResource extends Resource
                         );
                     }),
             ]);
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**

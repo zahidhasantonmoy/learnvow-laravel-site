@@ -14,14 +14,13 @@
         </div>
 
         @if ($isPlaceholderMerchant)
-            <div class="lv-banner lv-banner--warn">
+            <div class="lv-banner lv-banner--info">
                 <strong>{{ __('admin.settings.prelaunch_title') }}</strong>
                 {{ __('admin.settings.prelaunch_body') }}
             </div>
         @endif
 
         <form wire:submit="save" class="lv-page">
-            {{-- Card 1: Manual Payment Accounts --}}
             <section class="lv-card">
                 <h2 class="lv-h2">{{ __('admin.settings.section_accounts') }}</h2>
                 <p class="lv-muted">{{ __('admin.settings.section_accounts_desc') }}</p>
@@ -38,7 +37,6 @@
                 </div>
             </section>
 
-            {{-- Card 2: Pricing, Fees & Policy Windows --}}
             <section class="lv-card">
                 <h2 class="lv-h2">{{ __('admin.settings.section_pricing') }}</h2>
                 <p class="lv-muted">{{ __('admin.settings.section_pricing_desc') }}</p>
@@ -80,7 +78,6 @@
                 </div>
             </section>
 
-            {{-- Card 3: Author Economics & Sample Limits --}}
             <section class="lv-card">
                 <h2 class="lv-h2">{{ __('admin.settings.section_economics') }}</h2>
                 <p class="lv-muted">{{ __('admin.settings.section_economics_desc') }}</p>
@@ -109,7 +106,6 @@
                 </div>
             </section>
 
-            {{-- Card 4: International Payments & Currency --}}
             <section class="lv-card">
                 <h2 class="lv-h2">{{ __('admin.settings.section_international') }}</h2>
                 <p class="lv-muted">{{ __('admin.settings.section_international_desc') }}</p>
@@ -139,7 +135,6 @@
                 </div>
             </section>
 
-            {{-- Sticky Save Bar --}}
             <div class="lv-sticky-bar">
                 <span class="lv-xs" style="margin:0;">{{ __('admin.common.audit_notice') }}</span>
                 <x-filament::button type="submit" color="primary">
@@ -148,10 +143,9 @@
             </div>
         </form>
 
-        {{-- Finance Exports Card --}}
         <section class="lv-card">
-            <h2 class="lv-h2">{{ __('admin.analytics.export_orders') }} &amp; {{ __('admin.analytics.export_payouts') }}</h2>
-            <p class="lv-muted">{{ __('admin.common.audit_notice') }}</p>
+            <h2 class="lv-h2">{{ __('admin.settings.exports_heading') }}</h2>
+            <p class="lv-muted">{{ __('admin.settings.exports_desc') }}</p>
 
             <div class="lv-flex-wrap" style="margin-top: 1rem;">
                 <a href="{{ route('admin.exports.orders') }}" class="lv-btn-pill lv-btn-pill--primary">

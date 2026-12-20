@@ -60,11 +60,13 @@ class RoleResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')
+                ->label(__('admin.roles.role_name'))
                 ->required()
                 ->maxLength(64)
                 ->unique(ignoreRecord: true)
                 ->disabled(fn (?Role $record): bool => $record !== null && in_array($record->name, config('learnvow.roles', []), true)),
             CheckboxList::make('permissions')
+                ->label(__('admin.roles.permissions'))
                 ->relationship('permissions', 'name')
                 ->columns(3),
         ]);

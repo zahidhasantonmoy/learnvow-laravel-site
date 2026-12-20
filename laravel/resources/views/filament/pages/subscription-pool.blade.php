@@ -52,7 +52,7 @@
                                     <td style="font-weight:600;">{{ $row->author?->pen_name ?? '—' }}</td>
                                     <td>{{ $row->book?->title ?? '—' }}</td>
                                     <td class="lv-accent">{{ BnNumeral::formatMoney((int) $row->net_poisha) }}</td>
-                                    <td class="lv-xs" style="margin:0;">{{ $row->created_at?->format('d M Y') }}</td>
+                                    <td class="lv-xs" style="margin:0;">{{ $row->created_at ? BnNumeral::convert($row->created_at->format('d M Y')) : '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -17,9 +17,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/**
- * Admin can VIEW author payout requests; ONLY Super Admin can approve, reject, or mark paid.
- */
 class AuthorPayoutResource extends Resource
 {
     protected static ?string $model = AuthorPayout::class;
@@ -73,6 +70,7 @@ class AuthorPayoutResource extends Resource
                     ->sortable(),
                 TextColumn::make('period_month')
                     ->label(__('admin.payouts.period'))
+                    ->formatStateUsing(fn (?string $state): ?string => $state !== null ? BnNumeral::convert($state) : null)
                     ->sortable(),
                 TextColumn::make('amount_poisha')
                     ->label(__('admin.payouts.amount'))
@@ -80,10 +78,12 @@ class AuthorPayoutResource extends Resource
                 TextColumn::make('method')
                     ->label(__('admin.payouts.method'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state): string => strtoupper($state)),
+                    ->formatStateUsing(fn (string $state): string => strtoupper($state))
+                    ->description(fn (AuthorPayout $record): ?string => static::maskDestination($record->destination_snapshot)),
                 TextColumn::make('status')
                     ->label(__('admin.payouts.status'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => __("admin.payouts.statuses.{$state}"))
                     ->color(fn (string $state): string => match ($state) {
                         'paid' => 'success',
                         'approved' => 'info',
@@ -93,31 +93,36 @@ class AuthorPayoutResource extends Resource
                     }),
                 TextColumn::make('trx_reference')
                     ->label(__('admin.payouts.reference'))
-                    ->placeholder('—'),
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('approver.name')
-                    ->label(__('admin.payouts.approve'))
-                    ->placeholder('—'),
+                    ->label(__('admin.payouts.approved_by'))
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('paid_at')
-                    ->dateTime()
-                    ->placeholder('—'),
+                    ->label(__('admin.payouts.paid_at'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options([
-                        'requested' => 'Requested',
-                        'approved' => 'Approved',
-                        'paid' => 'Paid',
-                        'rejected' => 'Rejected',
+                    ->label(__('admin.payouts.status'))
+                    ->options(fn (): array => [
+                        'requested' => __('admin.payouts.statuses.requested'),
+                        'approved' => __('admin.payouts.statuses.approved'),
+                        'paid' => __('admin.payouts.statuses.paid'),
+                        'rejected' => __('admin.payouts.statuses.rejected'),
                     ]),
             ])
             ->recordActions([
                 Action::make('approve')
-                    ->label('Approve (Super Admin)')
+                    ->label(__('admin.payouts.approve'))
                     ->color('info')
                     ->visible(fn (AuthorPayout $record): bool => $record->status === 'requested')
                     ->authorize(fn (AuthorPayout $record): bool => auth()->user()?->can('approve', $record) ?? false)
                     ->form([
-                        Textarea::make('note')->label('Approval Note')->maxLength(500),
+                        Textarea::make('note')->label(__('admin.payouts.approval_note'))->maxLength(500),
                     ])
                     ->action(function (AuthorPayout $record, array $data): void {
                         app(AuthorEarningService::class)->approvePayout(
@@ -129,16 +134,16 @@ class AuthorPayoutResource extends Resource
                         );
                     }),
                 Action::make('markPaid')
-                    ->label('Mark Paid (Super Admin)')
+                    ->label(__('admin.payouts.mark_paid'))
                     ->color('success')
                     ->visible(fn (AuthorPayout $record): bool => in_array($record->status, ['approved', 'requested'], true))
                     ->authorize(fn (AuthorPayout $record): bool => auth()->user()?->can('markPaid', $record) ?? false)
                     ->form([
                         TextInput::make('trx_reference')
-                            ->label('bKash Disbursement Reference')
+                            ->label(__('admin.payouts.bkash_ref_label'))
                             ->required()
                             ->maxLength(100),
-                        Textarea::make('note')->label('Note')->maxLength(500),
+                        Textarea::make('note')->label(__('admin.payouts.note'))->maxLength(500),
                     ])
                     ->action(function (AuthorPayout $record, array $data): void {
                         app(AuthorEarningService::class)->markPayoutPaid(
@@ -151,12 +156,12 @@ class AuthorPayoutResource extends Resource
                         );
                     }),
                 Action::make('reject')
-                    ->label('Reject (Super Admin)')
+                    ->label(__('admin.payouts.reject'))
                     ->color('danger')
                     ->visible(fn (AuthorPayout $record): bool => in_array($record->status, ['requested', 'approved'], true))
                     ->authorize(fn (AuthorPayout $record): bool => auth()->user()?->can('approve', $record) ?? false)
                     ->form([
-                        Textarea::make('reason')->label('Rejection Reason')->required()->maxLength(500),
+                        Textarea::make('reason')->label(__('admin.payouts.reject_reason_label'))->required()->maxLength(500),
                     ])
                     ->action(function (AuthorPayout $record, array $data): void {
                         app(AuthorEarningService::class)->rejectPayout(
@@ -168,6 +173,45 @@ class AuthorPayoutResource extends Resource
                         );
                     }),
             ]);
+    }
+
+    private static function maskDestination(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        $raw = trim($value);
+        $decoded = json_decode($raw, true);
+
+        if (is_array($decoded)) {
+            $candidate = $decoded['number'] ?? $decoded['account'] ?? $decoded['phone'] ?? reset($decoded);
+            if (is_scalar($candidate) && trim((string) $candidate) !== '') {
+                $raw = trim((string) $candidate);
+            }
+        }
+
+        $length = mb_strlen($raw);
+        if ($length <= 5) {
+            return str_repeat('•', $length);
+        }
+
+        return BnNumeral::convert(mb_substr($raw, 0, 3).'••••••'.mb_substr($raw, -2));
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**

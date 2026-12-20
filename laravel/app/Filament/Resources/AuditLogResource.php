@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\AuditLogResource\Pages\ListAuditLogs;
 use App\Models\AuditLog;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -70,14 +71,20 @@ class AuditLogResource extends Resource
         return $table
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('id')->label('#')->sortable(),
-                TextColumn::make('created_at')->label(__('admin.audit.timestamp'))->dateTime()->sortable(),
+                TextColumn::make('id')
+                    ->label('#')
+                    ->formatStateUsing(fn ($state): string => BnNumeral::convert($state))
+                    ->sortable(),
+                TextColumn::make('created_at')
+                    ->label(__('admin.audit.timestamp'))
+                    ->formatStateUsing(fn ($state): ?string => $state ? static::formatDateTime($state) : null)
+                    ->sortable(),
                 TextColumn::make('actor.name')
                     ->label(__('admin.audit.actor'))
                     ->description(fn (AuditLog $record): ?string => $record->actor?->email
                         ?: ($record->actor_id ? "User #{$record->actor_id}" : null))
                     ->searchable(['actor.name', 'actor.email'])
-                    ->placeholder('System'),
+                    ->placeholder(__('admin.audit.system')),
                 TextColumn::make('action')
                     ->label(__('admin.audit.action'))
                     ->badge()
@@ -91,21 +98,28 @@ class AuditLogResource extends Resource
                 TextColumn::make('subject_type')
                     ->label(__('admin.audit.target'))
                     ->formatStateUsing(fn (?string $state, AuditLog $record): string => $state
-                        ? class_basename($state).' #'.$record->subject_id
+                        ? class_basename($state).' #'.BnNumeral::convert((string) $record->subject_id)
                         : '—'),
                 TextColumn::make('after')
                     ->label(__('admin.audit.before').' → '.__('admin.audit.after'))
                     ->getStateUsing(fn (AuditLog $record): string => static::formatDiffSummary($record))
+                    ->limit(95)
                     ->wrap(),
-                TextColumn::make('ip_address')->label(__('admin.audit.ip_address'))->placeholder('—'),
+                TextColumn::make('ip_address')
+                    ->label(__('admin.audit.ip_address'))
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
                 Action::make('inspect')
                     ->label(__('admin.audit.view_diff'))
                     ->icon('heroicon-o-eye')
-                    ->modalHeading(fn (AuditLog $record): string => "Audit Log #{$record->id} — {$record->action}")
+                    ->modalHeading(fn (AuditLog $record): string => __('admin.audit.modal_heading', [
+                        'id' => BnNumeral::convert($record->id),
+                        'action' => $record->action,
+                    ]))
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel(__('admin.common.cancel'))
+                    ->modalCancelActionLabel(__('admin.common.close'))
                     ->modalContent(fn (AuditLog $record): HtmlString => static::renderDetailHtml($record)),
             ])
             ->filters([
@@ -119,9 +133,6 @@ class AuditLogResource extends Resource
             ]);
     }
 
-    /**
-     * Format concise before -> after diff lines for the table column (SUPER-005 / SUPER-008).
-     */
     public static function formatDiffSummary(AuditLog $record): string
     {
         $before = is_array($record->before) ? $record->before : [];
@@ -201,6 +212,21 @@ class AuditLogResource extends Resource
             .'<div class="lv-card lv-card--compact"><p class="lv-kpi-label lv-accent">'.$afterLabel.'</p><pre class="lv-pre lv-mono">'.$afterJson.'</pre></div>'
             .'</div></div>'
         );
+    }
+
+    private static function formatDateTime($date): string
+    {
+        $monthsBn = [
+            1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+            5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+            9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+        ];
+
+        if (app()->getLocale() === 'bn') {
+            return BnNumeral::convert($date->format('d')).' '.$monthsBn[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
     }
 
     /**

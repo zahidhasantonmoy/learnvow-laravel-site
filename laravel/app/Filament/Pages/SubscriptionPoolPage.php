@@ -6,6 +6,7 @@ use App\Models\AuthorEarning;
 use App\Models\Order;
 use App\Models\ReadingProgress;
 use App\Models\Subscription;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Gate;
@@ -82,13 +83,32 @@ class SubscriptionPoolPage extends Page
             ->limit(20)
             ->get();
 
+        $monthNamesBn = [
+            1 => 'জানুয়ারি',
+            2 => 'ফেব্রুয়ারি',
+            3 => 'মার্চ',
+            4 => 'এপ্রিল',
+            5 => 'মে',
+            6 => 'জুন',
+            7 => 'জুলাই',
+            8 => 'আগস্ট',
+            9 => 'সেপ্টেম্বর',
+            10 => 'অক্টোবর',
+            11 => 'নভেম্বর',
+            12 => 'ডিসেম্বর',
+        ];
+        $now = now();
+        $periodLabel = app()->getLocale() === 'bn'
+            ? ($monthNamesBn[(int) $now->format('n')].' '.BnNumeral::convert($now->format('Y')))
+            : $now->format('F Y');
+
         return [
             'activeSubscribers' => $activeSubscribers,
             'monthlyGrossPoisha' => $monthlyGrossPoisha,
             'authorPoolPoisha' => $authorPoolPoisha,
             'qualifiedReads' => $qualifiedReads,
             'recentDistributions' => $recentDistributions,
-            'periodLabel' => now()->format('F Y'),
+            'periodLabel' => $periodLabel,
         ];
     }
 }
