@@ -6,6 +6,7 @@ use App\Filament\Resources\BannerResource\Pages\CreateBanner;
 use App\Filament\Resources\BannerResource\Pages\EditBanner;
 use App\Filament\Resources\BannerResource\Pages\ListBanners;
 use App\Models\Banner;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -18,7 +19,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
+use Illuminate\Support\Carbon;
 
 class BannerResource extends Resource
 {
@@ -56,15 +57,24 @@ class BannerResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('title')->required()->maxLength(191),
-            TextInput::make('title_bn')->label('Title (Bengali)')->maxLength(191),
-            TextInput::make('subtitle')->maxLength(255),
-            TextInput::make('subtitle_bn')->label('Subtitle (Bengali)')->maxLength(255),
+            TextInput::make('title')
+                ->label(__('admin.banners.title'))
+                ->required()
+                ->maxLength(191),
+            TextInput::make('title_bn')
+                ->label(__('admin.banners.title_bn'))
+                ->maxLength(191),
+            TextInput::make('subtitle')
+                ->label(__('admin.banners.subtitle'))
+                ->maxLength(255),
+            TextInput::make('subtitle_bn')
+                ->label(__('admin.banners.subtitle_bn'))
+                ->maxLength(255),
             TextInput::make('image_url')
-                ->label('Banner Image URL (or upload below)')
+                ->label(__('admin.banners.image_url'))
                 ->maxLength(500),
             FileUpload::make('image_upload')
-                ->label('Upload Banner Image (JPG/PNG/WebP)')
+                ->label(__('admin.banners.image_upload'))
                 ->image()
                 ->disk('public')
                 ->directory('banners')
@@ -75,19 +85,31 @@ class BannerResource extends Resource
                         $set('image_url', '/storage/'.ltrim((string) $state, '/'));
                     }
                 }),
-            TextInput::make('link_url')->maxLength(500),
+            TextInput::make('link_url')
+                ->label(__('admin.banners.link_url'))
+                ->maxLength(500),
             Select::make('placement')
+                ->label(__('admin.banners.placement'))
                 ->required()
                 ->options([
-                    'home_hero' => 'Home Hero',
-                    'home_mid' => 'Home Mid',
-                    'catalog_top' => 'Catalog Top',
+                    'home_hero' => __('admin.banners.placements.home_hero'),
+                    'home_mid' => __('admin.banners.placements.home_mid'),
+                    'catalog_top' => __('admin.banners.placements.catalog_top'),
                 ])
                 ->default('home_hero'),
-            TextInput::make('sort_order')->numeric()->default(0),
-            DateTimePicker::make('starts_at')->nullable(),
-            DateTimePicker::make('ends_at')->nullable(),
-            Toggle::make('is_active')->default(true),
+            TextInput::make('sort_order')
+                ->label(__('admin.banners.sort_order'))
+                ->numeric()
+                ->default(0),
+            DateTimePicker::make('starts_at')
+                ->label(__('admin.banners.starts_at'))
+                ->nullable(),
+            DateTimePicker::make('ends_at')
+                ->label(__('admin.banners.ends_at'))
+                ->nullable(),
+            Toggle::make('is_active')
+                ->label(__('admin.banners.is_active'))
+                ->default(true),
         ]);
     }
 
@@ -96,21 +118,60 @@ class BannerResource extends Resource
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                TextColumn::make('title')->searchable()->sortable(),
-                TextColumn::make('placement')->badge(),
-                TextColumn::make('sort_order')->sortable(),
-                TextColumn::make('starts_at')->dateTime()->placeholder('Immediate'),
-                TextColumn::make('ends_at')->dateTime()->placeholder('Open'),
-                IconColumn::make('is_active')->boolean()->label('Active'),
+                TextColumn::make('title')
+                    ->label(__('admin.banners.title'))
+                    ->limit(28)
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('placement')
+                    ->label(__('admin.banners.placement'))
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => self::translatePlacement($state)),
+                TextColumn::make('sort_order')
+                    ->label(__('admin.banners.sort_order'))
+                    ->formatStateUsing(fn (int|string $state): string => BnNumeral::convert((string) $state))
+                    ->sortable(),
+                TextColumn::make('starts_at')
+                    ->label(__('admin.banners.starts_at'))
+                    ->formatStateUsing(fn (Carbon|string|null $state): string => $state ? self::formatDateTime($state) : __('admin.banners.immediate'))
+                    ->placeholder(__('admin.banners.immediate')),
+                TextColumn::make('ends_at')
+                    ->label(__('admin.banners.ends_at'))
+                    ->formatStateUsing(fn (Carbon|string|null $state): string => $state ? self::formatDateTime($state) : __('admin.banners.open'))
+                    ->placeholder(__('admin.banners.open')),
+                IconColumn::make('is_active')
+                    ->boolean()
+                    ->label(__('admin.banners.is_active')),
             ])
             ->recordActions([
                 EditAction::make(),
             ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    private static function translatePlacement(string $state): string
+    {
+        $key = 'admin.banners.placements.'.$state;
+        $translated = __($key);
+
+        return $translated !== $key ? $translated : ucwords(str_replace('_', ' ', $state));
+    }
+
+    private static function formatDateTime(Carbon|string $state): string
+    {
+        $date = $state instanceof Carbon ? $state : Carbon::parse($state);
+        if (app()->getLocale() === 'bn') {
+            $months = [
+                1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+                5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+                9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+            ];
+
+            return BnNumeral::convert($date->format('d')).' '.$months[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
+    }
+
     public static function getPages(): array
     {
         return [

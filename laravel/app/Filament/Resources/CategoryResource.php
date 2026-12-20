@@ -6,6 +6,7 @@ use App\Filament\Resources\CategoryResource\Pages\CreateCategory;
 use App\Filament\Resources\CategoryResource\Pages\EditCategory;
 use App\Filament\Resources\CategoryResource\Pages\ListCategories;
 use App\Models\Category;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -17,7 +18,6 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class CategoryResource extends Resource
 {
@@ -56,7 +56,7 @@ class CategoryResource extends Resource
     {
         return $schema->components([
             Select::make('parent_id')
-                ->label('Parent Category')
+                ->label(__('admin.categories.parent'))
                 ->searchable()
                 ->nullable()
                 ->options(fn (?Category $record): array => Category::query()
@@ -65,25 +65,33 @@ class CategoryResource extends Resource
                     ->pluck('name', 'id')
                     ->all()),
             TextInput::make('name')
-                ->label('Name (Bengali / Primary)')
+                ->label(__('admin.categories.name_form'))
                 ->required()
                 ->maxLength(120),
             TextInput::make('name_en')
-                ->label('Name (English)')
+                ->label(__('admin.categories.name_en_form'))
                 ->maxLength(120),
             TextInput::make('slug')
+                ->label(__('admin.categories.slug'))
                 ->required()
                 ->maxLength(120)
                 ->unique(ignoreRecord: true),
             Textarea::make('description')
-                ->label('Description (Bengali)')
+                ->label(__('admin.categories.description_bn'))
                 ->rows(3),
             Textarea::make('description_en')
-                ->label('Description (English)')
+                ->label(__('admin.categories.description_en'))
                 ->rows(3),
-            TextInput::make('icon')->maxLength(64),
-            TextInput::make('sort_order')->numeric()->default(0),
-            Toggle::make('is_active')->default(true),
+            TextInput::make('icon')
+                ->label(__('admin.categories.icon'))
+                ->maxLength(64),
+            TextInput::make('sort_order')
+                ->label(__('admin.categories.sort_order'))
+                ->numeric()
+                ->default(0),
+            Toggle::make('is_active')
+                ->label(__('admin.categories.is_active'))
+                ->default(true),
         ]);
     }
 
@@ -92,21 +100,33 @@ class CategoryResource extends Resource
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('name_en')->label('English')->searchable(),
-                TextColumn::make('slug')->searchable(),
-                TextColumn::make('books_count')->counts('books')->label('Books'),
-                TextColumn::make('sort_order')->sortable(),
-                IconColumn::make('is_active')->boolean()->label('Active'),
+                TextColumn::make('name')
+                    ->label(__('admin.categories.name'))
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('name_en')
+                    ->label(__('admin.categories.name_en'))
+                    ->searchable(),
+                TextColumn::make('slug')
+                    ->label(__('admin.categories.slug'))
+                    ->searchable(),
+                TextColumn::make('books_count')
+                    ->counts('books')
+                    ->label(__('admin.categories.books'))
+                    ->formatStateUsing(fn (int|string $state): string => BnNumeral::convert((string) $state)),
+                TextColumn::make('sort_order')
+                    ->label(__('admin.categories.sort_order'))
+                    ->formatStateUsing(fn (int|string $state): string => BnNumeral::convert((string) $state))
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->boolean()
+                    ->label(__('admin.categories.is_active')),
             ])
             ->recordActions([
                 EditAction::make(),
             ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public static function getPages(): array
     {
         return [

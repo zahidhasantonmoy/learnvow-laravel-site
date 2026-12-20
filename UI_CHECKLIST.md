@@ -38,11 +38,11 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 | **Shared / Public (Guest)** | 30 | 28 | 0 | 0 | 0 | 0 | 2 |
 | **Reader** | 31 *(30 + invoice PDF)* | 0 | 23 | 0 | 0 | 8 | 0 |
 | **Author** | 14 *(13 + payout PDF)* | 0 | 8 | 0 | 0 | 6 | 0 |
-| **Admin** | 15 | 0 | 10 | 0 | 0 | 5 | 0 |
+| **Admin** | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
 | **Support / Moderator** | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | **Print Partner** | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | **Super Admin** | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **116** | **54** | **41** | **0** | **0** | **19** | **2** |
+| **Total** | **116** | **69** | **31** | **0** | **0** | **14** | **2** |
 
 > **Stitch Variant Note (from live `list_screens`):** In Stitch MCP, `01 Guest` (30), `02 Reader` (23), and `03 Author` (8) currently have `Desktop EN` (2x duplicate) + `Desktop BN` + `Mobile EN`, with `Mobile BN` not yet generated in Stitch. Laravel implements responsive EN & BN mobile (`375px`) via `layouts/app.blade.php` and Tailwind responsive utilities.
 
@@ -164,13 +164,13 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 | `LV-068` | Admin — Subscriptions Management | `/admin/subscriptions` | `Filament: SubscriptionResource` | `LV-068 Admin — Subscriptions Management` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit, localized headers/statuses/BN dates, `0` console errors. |
 | `LV-069` | Admin — Print Orders Queue & Assignment | `/admin/print-orders` | `Filament: PrintOrderResource` | `LV-069 Admin — Print Orders Queue & Assignment` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit (was `1579px`), `ActionGroup`, localized statuses (incl. `assigned`/`অ্যাসাইনড`), actions & BN dates, `0` console errors. |
 | `LV-070` | Admin — Coupons Management | `/admin/coupons` | `Filament: CouponResource` | `LV-070 Admin — Coupons Management` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit (was `932px`), `ActionGroup`, localized headers/types/values/dates; EN `'Paisa'` create labels preserved, `0` console errors. |
-| `LV-071` | Admin — Author Payouts (Read-Only) | `/admin/author-payouts` | `Filament: AuthorPayoutResource` | `LV-071 Admin — Author Payouts (Read-Only)` | **`APPLIED`** | Quiet Daylight Filament panel + policy-enforced read-only for Admin. |
-| `LV-104` | Admin — Account Balance Transactions Ledger | `/admin/transactions` | `Filament: TransactionResource` | `LV-104 Admin — Account Balance Transactions Ledger` | **`APPLIED`** | Quiet Daylight Filament panel + `Account Balance` / `অ্যাকাউন্ট ব্যালেন্স` labels. |
-| `LV-105` | Admin — Readers Directory (Read-Only) | `/admin/readers` | `Filament: ReaderDirectoryResource` | `LV-105 Admin — Readers Directory (Read-Only)` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
-| `LV-106` | Admin — Categories Management | `/admin/categories` | `Filament: CategoryResource` | `LV-106 Admin — Categories Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
-| `LV-107` | Admin — Homepage Banners Management | `/admin/banners` | `Filament: BannerResource` | `LV-107 Admin — Homepage Banners Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
-| `LV-108` | Admin — CMS Pages Management | `/admin/pages` | `Filament: PageResource` | `LV-108 Admin — CMS Pages Management` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
-| `LV-109` | Admin — Author Promotions Moderation | `/admin/author-promotions` | `Filament: AuthorPromotionResource` | `LV-109 Admin — Author Promotions Moderation` | **`APPLIED`** | Quiet Daylight Filament panel + EN/BN localized resource. |
+| `LV-071` | Admin — Author Payouts (Read-Only) | `/admin/author-payouts` | `Filament: AuthorPayoutResource` | `LV-071 Admin — Author Payouts (Read-Only)` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit, policy-enforced read-only (`0` Approve/Mark Paid/Reject buttons), localized BN labels & numerals, `0` console errors. |
+| `LV-104` | Admin — Account Balance Transactions Ledger | `/admin/transactions` | `Filament: TransactionResource` | `LV-104 Admin — Account Balance Transactions Ledger` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` fit (was `1015px`), `0` `"wallet"`/`"ওয়ালেট"` matches, localized headers/types/amounts/dates, `reference` subline, `0` console errors. |
+| `LV-105` | Admin — Readers Directory (Read-Only) | `/admin/readers` | `Filament: ReaderDirectoryResource` | `LV-105 Admin — Readers Directory (Read-Only)` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `879/879` fit (was `1014px`), `0` Edit/Delete/Suspend/Ban buttons, localized headers/roles/plans/statuses/dates, `0` console errors. |
+| `LV-106` | Admin — Categories Management | `/admin/categories` | `Filament: CategoryResource` | `LV-106 Admin — Categories Management` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit, localized headers & Bengali numerals, `0` console errors. |
+| `LV-107` | Admin — Homepage Banners Management | `/admin/banners` | `Filament: BannerResource` | `LV-107 Admin — Homepage Banners Management` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit (was `899px`), localized headers/placements/Immediate/Open/Bengali numerals, `0` console errors. |
+| `LV-108` | Admin — CMS Pages Management | `/admin/pages` | `Filament: PageResource` | `LV-108 Admin — CMS Pages Management` | **`DONE`** | Browser-verified (BN & EN, `1280×800`); `894/894` fit (was `963px`), localized headers/types/Bengali dates, `0` console errors. |
+| `LV-109` | Admin — Author Promotions Moderation | `/admin/author-promotions` | `Filament: AuthorPromotionResource` | `LV-109 Admin — Author Promotions Moderation` | **`DONE`** | Browser-verified (BN & EN, `1280×800` & `375×812`); `894/894` fit (was `1000px`), `ActionGroup` (no clipped `Cancel Promo`), localized headers/types/statuses/amounts/dates, `0` console errors. |
 
 ---
 

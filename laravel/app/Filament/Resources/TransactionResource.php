@@ -5,13 +5,14 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\TransactionResource\Pages\ListTransactions;
 use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use UnitEnum;
+use Illuminate\Support\Carbon;
 
 class TransactionResource extends Resource
 {
@@ -70,50 +71,89 @@ class TransactionResource extends Resource
         return $table
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('id')->label('#')->sortable(),
+                TextColumn::make('id')
+                    ->label(__('admin.transactions.id'))
+                    ->formatStateUsing(fn (int|string $state): string => BnNumeral::convert((string) $state))
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.name')
-                    ->label('User')
+                    ->label(__('admin.transactions.user'))
                     ->description(fn (WalletTransaction $record): string => (string) ($record->user?->email ?? $record->user?->phone ?? ''))
+                    ->limit(22)
                     ->searchable(),
                 TextColumn::make('type')
+                    ->label(__('admin.transactions.type'))
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => self::translateType($state))
                     ->color(fn (string $state): string => match (true) {
                         str_contains($state, 'topup'), str_contains($state, 'credit'), str_contains($state, 'refund') => 'success',
                         str_contains($state, 'purchase'), str_contains($state, 'debit'), str_contains($state, 'renewal') => 'warning',
                         default => 'info',
                     }),
                 TextColumn::make('amount_poisha')
-                    ->label('Amount')
-                    ->formatStateUsing(fn (int $state): string => ($state >= 0 ? '+৳' : '-৳').number_format(abs($state) / 100, 2)),
+                    ->label(__('admin.transactions.amount'))
+                    ->formatStateUsing(fn (int $state): string => ($state >= 0 ? '+' : '-').BnNumeral::formatMoney(abs($state))),
                 TextColumn::make('balance_after_poisha')
-                    ->label('Balance After')
-                    ->formatStateUsing(fn (int $state): string => '৳'.number_format($state / 100, 2)),
+                    ->label(__('admin.transactions.balance_after'))
+                    ->formatStateUsing(fn (int $state): string => BnNumeral::formatMoney($state)),
                 TextColumn::make('reference')
+                    ->label(__('admin.transactions.reference'))
+                    ->limit(18)
                     ->placeholder('—')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('description')
-                    ->limit(50)
+                    ->label(__('admin.transactions.description'))
+                    ->description(fn (WalletTransaction $record): string => (string) ($record->reference ?? ''))
+                    ->limit(36)
                     ->wrap()
                     ->placeholder('—'),
                 TextColumn::make('created_at')
-                    ->label('When')
-                    ->dateTime()
+                    ->label(__('admin.transactions.created_at'))
+                    ->formatStateUsing(fn (Carbon|string|null $state): string => self::formatDateTime($state))
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('type')
+                    ->label(__('admin.transactions.type'))
                     ->options(fn (): array => WalletTransaction::query()
                         ->select('type')
                         ->distinct()
                         ->orderBy('type')
-                        ->pluck('type', 'type')
+                        ->pluck('type')
+                        ->mapWithKeys(fn (string $type): array => [$type => self::translateType($type)])
                         ->all()),
             ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    private static function translateType(string $state): string
+    {
+        $key = 'admin.transactions.types.'.$state;
+        $translated = __($key);
+
+        return $translated !== $key ? $translated : ucwords(str_replace('_', ' ', $state));
+    }
+
+    private static function formatDateTime(Carbon|string|null $state): string
+    {
+        if (! $state) {
+            return '—';
+        }
+
+        $date = $state instanceof Carbon ? $state : Carbon::parse($state);
+        if (app()->getLocale() === 'bn') {
+            $months = [
+                1 => 'জানু', 2 => 'ফেব্রু', 3 => 'মার্চ', 4 => 'এপ্রিল',
+                5 => 'মে', 6 => 'জুন', 7 => 'জুলাই', 8 => 'আগস্ট',
+                9 => 'সেপ্টে', 10 => 'অক্টো', 11 => 'নভে', 12 => 'ডিসে',
+            ];
+
+            return BnNumeral::convert($date->format('d')).' '.$months[(int) $date->format('n')].' '.BnNumeral::convert($date->format('Y, H:i'));
+        }
+
+        return $date->format('d M Y, H:i');
+    }
+
     public static function getPages(): array
     {
         return [
