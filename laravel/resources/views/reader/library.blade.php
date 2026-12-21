@@ -49,17 +49,28 @@
                         @endphp
                         <article class="rounded-2xl bg-surface border border-border-warm p-5 flex flex-col justify-between gap-4">
                             <div class="space-y-1">
-                                <span class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-deep text-xs font-bold uppercase">{{ $entry->source }}</span>
+                                @php
+                                $prog = $progressByBook->get($entry->book->id);
+                                $pct = $prog ? round((float) $prog->progress_percent) : 0;
+                                $sourceLabel = match($entry->source) {
+                                    'owned' => $locale === 'bn' ? 'কেনা বই' : 'Owned',
+                                    'subscription' => $locale === 'bn' ? 'সাবস্ক্রিপশন' : 'Subscription',
+                                    default => ucfirst($entry->source),
+                                };
+                            @endphp
+                            <span class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand-deep text-xs font-bold uppercase">{{ $sourceLabel }}</span>
                                 <h2 class="font-serif text-lg font-bold text-navy pt-1">{{ $entry->book->title }}</h2>
                                 <p class="text-xs text-navy/70">{{ $entry->book->author?->pen_name ?? '' }}</p>
-                                <p class="text-xs text-brand-deep font-semibold pt-1">Progress: {{ $pct }}%</p>
+                                <p class="text-xs text-brand-deep font-semibold pt-1">
+                                    {{ $locale === 'bn' ? 'অগ্রগতি:' : 'Progress:' }} {{ \App\Support\BnNumeral::convert($pct) }}%
+                                </p>
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 <a href="{{ route('reader.show', $entry->book->slug) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold">
-                                    {{ $pct > 0 ? 'Continue Reading' : 'Start Reading' }}
+                                    {{ $pct > 0 ? ($locale === 'bn' ? 'পড়া চালিয়ে যান' : 'Continue Reading') : ($locale === 'bn' ? 'পড়া শুরু করুন' : 'Start Reading') }}
                                 </a>
                                 <a href="{{ url('/'.$locale.'/books/'.$entry->book->slug) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl border border-border-warm bg-paper text-xs font-semibold text-navy">
-                                    Details
+                                    {{ $locale === 'bn' ? 'বিস্তারিত' : 'Details' }}
                                 </a>
                             </div>
                         </article>

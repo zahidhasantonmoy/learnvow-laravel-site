@@ -33,8 +33,8 @@
         <section class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="font-serif text-xl font-bold text-brand-deep">Downloaded Chapters</h2>
-                    <p id="offline-total-size" class="text-xs text-navy/70">Inspecting browser storage…</p>
+                    <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('launch.pwa.offline_library_title') }}</h2>
+                    <p id="offline-total-size" class="text-xs text-navy/70">{{ __('launch.pwa.clear_all_btn') }}</p>
                 </div>
                 <button type="button" id="btn-clear-all-offline" class="min-h-11 px-4 rounded-xl border border-red-200 bg-red-50 text-red-800 text-xs font-semibold cursor-pointer">
                     {{ __('launch.pwa.clear_all_btn') }}

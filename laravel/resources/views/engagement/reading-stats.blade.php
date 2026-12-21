@@ -30,9 +30,9 @@
                 <p class="text-xs text-navy/70 mt-1">Started: {{ \App\Support\BnNumeral::convert($stats['books_started']) }}</p>
             </div>
             <div class="rounded-2xl bg-surface border border-border-warm p-5">
-                <p class="text-xs font-bold uppercase text-navy/65">Yearly Target</p>
+                <p class="text-xs font-bold uppercase text-navy/65">{{ __('engagement.insights.yearly_target') }}</p>
                 <p class="text-3xl font-bold text-brand-deep mt-1">{{ \App\Support\BnNumeral::convert($stats['books_completed']) }} / {{ \App\Support\BnNumeral::convert($stats['goal']->yearly_books_target) }}</p>
-                <p class="text-xs text-navy/70 mt-1">Weekly target: {{ \App\Support\BnNumeral::convert($stats['goal']->weekly_books_target) }}</p>
+                <p class="text-xs text-navy/70 mt-1">{{ __('engagement.insights.weekly_target') }}: {{ \App\Support\BnNumeral::convert($stats['goal']->weekly_books_target) }}</p>
             </div>
         </section>
 
