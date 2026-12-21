@@ -3,7 +3,7 @@
 return [
     'brand_name' => 'LearnVow',
     'badge' => 'প্রিন্ট পার্টনার',
-    'queue_nav' => 'অ্যাসাইনড অর্ডার',
+    'queue_nav' => 'আমার প্রিন্ট কিউ',
     'queue_singular' => 'অ্যাসাইনড প্রিন্ট অর্ডার',
     'queue_plural' => 'অ্যাসাইনড প্রিন্ট অর্ডারসমূহ',
     'history_nav' => 'সম্পন্ন ইতিহাস',

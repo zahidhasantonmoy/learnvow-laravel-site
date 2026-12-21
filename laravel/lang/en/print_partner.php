@@ -3,7 +3,7 @@
 return [
     'brand_name' => 'LearnVow',
     'badge' => 'Print Partner',
-    'queue_nav' => 'Assigned Orders',
+    'queue_nav' => 'My Print Queue',
     'queue_singular' => 'Assigned Print Order',
     'queue_plural' => 'Assigned Print Orders',
     'history_nav' => 'Completed History',

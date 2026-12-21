@@ -305,7 +305,7 @@
                         <div>
                             <div class="flex items-center justify-between mb-1 gap-2">
                                 <label for="login-password" class="block text-sm font-medium text-navy">{{ __('auth.ui.password_label') }}</label>
-                                <a href="{{ url($localePrefix . '/forgot-password') }}" class="min-h-10 px-1 inline-flex items-center text-xs font-semibold text-brand hover:underline">
+                                <a href="{{ route('password.request') }}" class="min-h-10 px-1 inline-flex items-center text-xs font-semibold text-brand hover:underline">
                                     {{ $locale === 'bn' ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?' }}
                                 </a>
                             </div>

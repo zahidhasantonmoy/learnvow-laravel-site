@@ -82,7 +82,7 @@ class OrderResource extends Resource
                         ? $state.' (-'.BnNumeral::formatMoney((int) $record->discount_poisha).')'
                         : '—')
                     ->placeholder('—')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('fee_poisha')
                     ->label(__('admin.orders.fee'))
                     ->formatStateUsing(fn (int $state): string => BnNumeral::formatMoney($state))

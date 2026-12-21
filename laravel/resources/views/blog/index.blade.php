@@ -19,7 +19,7 @@
         <div class="space-y-4">
             <div class="space-y-1.5">
                 <h1 class="font-serif text-3xl sm:text-4xl font-bold text-brand-deep">
-                    {{ $locale === 'bn' ? 'লার্নভাউ ব্লগ ও গাইড' : 'LearnVow Journal & Guides' }}
+                    {{ $locale === 'bn' ? 'LearnVow ব্লগ' : 'LearnVow Blog' }}
                 </h1>
                 <p class="text-sm sm:text-base text-navy/80 max-w-2xl">
                     {{ $locale === 'bn'

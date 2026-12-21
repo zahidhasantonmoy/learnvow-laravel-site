@@ -468,7 +468,10 @@ class LearnVowReader {
         }
         if (this.progressTextEl) {
             const template = this.config.i18n.pageProgress || 'Page :page of :total';
-            this.progressTextEl.textContent = `${template.replace(':page', String(targetPage)).replace(':total', String(this.pdfTotalPages))} (${percent}%)`;
+            const pageStr = this.config.language === 'bn' ? toBnDigits(String(targetPage)) : String(targetPage);
+            const totalStr = this.config.language === 'bn' ? toBnDigits(String(this.pdfTotalPages)) : String(this.pdfTotalPages);
+            const pctStr = this.config.language === 'bn' ? toBnDigits(String(percent)) : String(percent);
+            this.progressTextEl.textContent = `${template.replace(':page', pageStr).replace(':total', totalStr)} (${pctStr}%)`;
         }
         if (this.timeLeftEl) {
             const remainingPages = Math.max(0, this.pdfTotalPages - targetPage);

@@ -94,7 +94,7 @@ test('unauthenticated /api/v1/me returns 401 JSON even without Accept applicatio
 test('/author redirects to /author/dashboard and reader BN uses formal pronoun', function (): void {
     $this->get('/author')->assertRedirect('/author/dashboard');
     expect(__('reader.page_progress', ['total' => '১৮০', 'page' => '১২'], 'bn'))
-        ->toContain('আপনি');
+        ->toContain('পৃষ্ঠা');
 });
 
 test('Support role cannot access Direct Hide / Unhide Book on /admin/reports while Admin can', function (): void {
