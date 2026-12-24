@@ -133,3 +133,42 @@ test('learnvow:import-r2-books imports books, skips Reading List, links private 
         ->assertSee('লাইসেন্স ও কপিরাইট তথ্য')
         ->assertSee('বাংলাদেশে কপিরাইট অবস্থা');
 });
+
+test('Book::coverUrls() prefers local public covers when files exist on disk even when R2_PUBLIC_URL is set', function (): void {
+    Config::set('filesystems.disks.r2_public.url', 'https://pub-429451d0f2504af18cbd10ca08b2cc0b.r2.dev');
+
+    $slug = 'tmp-local-cover-test-'.uniqid();
+    $dir = public_path("covers/{$slug}");
+
+    try {
+        mkdir($dir, 0755, true);
+        file_put_contents("{$dir}/card.webp", 'fake-webp');
+
+        $book = Book::factory()->make([
+            'slug' => $slug,
+            'cover_public_path' => "covers/{$slug}",
+        ]);
+
+        expect($book->coverUrls())->toBe([
+            'thumb' => url("covers/{$slug}/thumb.webp"),
+            'card' => url("covers/{$slug}/card.webp"),
+            'detail' => url("covers/{$slug}/detail.webp"),
+        ]);
+    } finally {
+        if (is_file("{$dir}/card.webp")) {
+            unlink("{$dir}/card.webp");
+        }
+        if (is_dir($dir)) {
+            rmdir($dir);
+        }
+    }
+
+    // Without local files, falls back to configured r2_public.url
+    $remoteOnly = Book::factory()->make([
+        'slug' => $slug,
+        'cover_public_path' => "covers/{$slug}",
+    ]);
+
+    expect($remoteOnly->coverUrls()['card'])
+        ->toBe("https://pub-429451d0f2504af18cbd10ca08b2cc0b.r2.dev/covers/{$slug}/card.webp");
+});

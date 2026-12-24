@@ -142,24 +142,32 @@ class Book extends Model implements HasMedia
         if (! empty($this->cover_public_path)) {
             $prefix = trim((string) $this->cover_public_path, '/');
 
-            if (str_starts_with($prefix, 'covers/')) {
-            $baseUrl = rtrim((string) (config('filesystems.disks.r2_public.url') ?: env('R2_PUBLIC_URL', '')), '/');
+            if ($prefix !== '') {
+                if (is_file(public_path("{$prefix}/card.webp")) || is_file(public_path("{$prefix}/thumb.webp"))) {
+                    return [
+                        'thumb' => url("{$prefix}/thumb.webp"),
+                        'card' => url("{$prefix}/card.webp"),
+                        'detail' => url("{$prefix}/detail.webp"),
+                    ];
+                }
 
-            return [
-                'thumb' => $baseUrl !== '' ? "{$baseUrl}/{$prefix}/thumb.webp" : url("{$prefix}/thumb.webp"),
-                'card' => $baseUrl !== '' ? "{$baseUrl}/{$prefix}/card.webp" : url("{$prefix}/card.webp"),
-                'detail' => $baseUrl !== '' ? "{$baseUrl}/{$prefix}/detail.webp" : url("{$prefix}/detail.webp"),
-            ];
-        }
+                $baseUrl = rtrim((string) (config('filesystems.disks.r2_public.url') ?: env('R2_PUBLIC_URL', '')), '/');
 
-            $baseUrl = rtrim((string) (config('filesystems.disks.r2_public.url') ?: env('R2_PUBLIC_URL', '')), '/');
+                if ($baseUrl !== '') {
+                    return [
+                        'thumb' => "{$baseUrl}/{$prefix}/thumb.webp",
+                        'card' => "{$baseUrl}/{$prefix}/card.webp",
+                        'detail' => "{$baseUrl}/{$prefix}/detail.webp",
+                    ];
+                }
 
-            if ($baseUrl !== '' && $prefix !== '') {
-                return [
-                    'thumb' => "{$baseUrl}/{$prefix}/thumb.webp",
-                    'card' => "{$baseUrl}/{$prefix}/card.webp",
-                    'detail' => "{$baseUrl}/{$prefix}/detail.webp",
-                ];
+                if (str_starts_with($prefix, 'covers/')) {
+                    return [
+                        'thumb' => url("{$prefix}/thumb.webp"),
+                        'card' => url("{$prefix}/card.webp"),
+                        'detail' => url("{$prefix}/detail.webp"),
+                    ];
+                }
             }
         }
 
