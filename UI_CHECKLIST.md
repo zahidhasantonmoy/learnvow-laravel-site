@@ -36,13 +36,13 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 | Group / Role | Total Entries | `DONE` *(browser-verified)* | `APPLIED` | `PARTIAL` | `NOT_APPLIED` | `NO_DESIGN` | `MISSING_SCREEN` |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **Shared / Public (Guest)** | 30 | 28 | 0 | 0 | 0 | 0 | 2 |
-| **Reader** | 31 *(30 + invoice PDF)* | 0 | 23 | 0 | 0 | 8 | 0 |
+| **Reader** | 32 *(31 + invoice PDF)* | 0 | 23 | 0 | 0 | 9 | 0 |
 | **Author** | 14 *(13 + payout PDF)* | 0 | 8 | 0 | 0 | 6 | 0 |
 | **Admin** | 15 | 15 | 0 | 0 | 0 | 0 | 0 |
 | **Support / Moderator** | 8 | 8 | 0 | 0 | 0 | 0 | 0 |
 | **Print Partner** | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | **Super Admin** | 13 | 13 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **116** | **69** | **31** | **0** | **0** | **14** | **2** |
+| **Total** | **117** | **69** | **31** | **0** | **0** | **15** | **2** |
 
 > **Stitch Variant Note (from live `list_screens`):** In Stitch MCP, `01 Guest` (30), `02 Reader` (23), and `03 Author` (8) currently have `Desktop EN` (2x duplicate) + `Desktop BN` + `Mobile EN`, with `Mobile BN` not yet generated in Stitch. Laravel implements responsive EN & BN mobile (`375px`) via `layouts/app.blade.php` and Tailwind responsive utilities.
 
@@ -124,6 +124,7 @@ All **7 launch roles** are seeded in `laravel/database/seeders/RolesAndSuperAdmi
 | `LV-099` | Vocabulary Flashcard Quiz | `/vocabulary/quiz` | `resources/views/engagement/vocabulary-quiz.blade.php` | `LV-099 Vocabulary Flashcard Quiz` | **`DONE`** | Extends `layouts.app`; multiline `@php` fixed, zero legacy hex; i18n: BN/EN labels for quiz question, "Meaning" / "অর্থ", "Answer" / "উত্তর", "Next"/" পরবর্তী", "Score"/" স্কোর", "Start Quiz"/" quiz আরম্ভ" via `lang/bn/vocabulary.php` / `lang/en/vocabulary.php`. |
 | `LV-100` | Email & Phone Purchase Verification Gates | `/email/verify`, `/phone/verify` | `resources/views/auth/verify-email.blade.php`, `resources/views/auth/verify-phone.blade.php` | `LV-100 Email & Phone Purchase Verification Gates` | **`DONE`** | Both extend `layouts.app`; Quiet Daylight tokens, zero legacy hex; i18n: BN/EN labels for verification labels, "Send verification code"/"অভিপ্র chiedা পাঠায়", "Enter verification code"/"ভেরিফিকেশন কোড লিখুন", "Resend"/"প Hartford", "Verification successful"/"ভেরিফিকেশন সফল" via `lang/bn/auth.php` / `lang/en/auth.php`. |
 | `LV-101` | Abuse & Copyright Takedown Report Form | `/reports/create` | `resources/views/engagement/report-create.blade.php` | `LV-101 Abuse & Copyright Takedown Report Form` | **`DONE`** | Extends `layouts.app`; 48h SLA badge, EN & formal `আপনি` BN translations; i18n: BN/EN labels for report title, "Your name"/"আপনার নাম", "Book slug"/"বই শlés'", "Description"/"বিবরণ", "Submit report"/"রিপোর্ট জমা দিন", 48h SLA notice via `lang/bn/reports.php` / `lang/en/reports.php`. |
+| `LV-101b` | My Reports (Abuse & Copyright Report List) | `/reports` | `resources/views/engagement/report-index.blade.php` | *(no Stitch screen)* | **`NO_DESIGN`** | Added 2026-12-24 for QA audit BUG-03: `GET /reports` previously answered POST only and returned 405, so a reader could file a report and never learn what became of it. Lists the signed-in reader's OWN reports only (scoped to `reporter_id` from the session user), each with status, filing date, 48h SLA due date and the moderation response; empty state and pagination included. Quiet Daylight surfaces, `lv-tap` targets, EN/BN via `engagement.report.*`, linked from the account menu and `/reports/create`. |
 
 ---
 
