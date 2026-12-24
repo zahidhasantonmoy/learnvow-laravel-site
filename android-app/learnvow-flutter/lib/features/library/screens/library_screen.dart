@@ -215,7 +215,7 @@ class _LibraryItemCard extends ConsumerWidget {
             width: 70,
             child: InkWell(
               onTap: () => context.push('/books/${item.slug}'),
-              child: BookCover(url: item.covers.best, radius: 8),
+              child: BookCover(covers: item.covers, radius: 8),
             ),
           ),
           const SizedBox(width: 12),

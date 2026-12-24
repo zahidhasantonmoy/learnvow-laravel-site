@@ -223,7 +223,7 @@ class _ContinueCard extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              SizedBox(width: 70, child: BookCover(url: item.covers.best, radius: 8)),
+              SizedBox(width: 70, child: BookCover(covers: item.covers, radius: 8)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

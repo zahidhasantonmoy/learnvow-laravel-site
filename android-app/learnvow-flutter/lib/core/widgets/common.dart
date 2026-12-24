@@ -394,44 +394,116 @@ class _Chip extends StatelessWidget {
   }
 }
 
+/// A 2:3 book cover that decodes at the size it is actually drawn at.
+///
+/// Flutter decodes an image to its full pixel size unless told otherwise, and a decoded
+/// bitmap costs width * height * 4 bytes of RAM however small it is painted. A 360x540
+/// "card" cover is 777 KB decoded and a 720x1080 "detail" cover is 3.1 MB, so a grid of
+/// twenty covers could hold tens of megabytes of bitmaps for thumbnails a few dozen pixels
+/// wide. On a 1-2 GB phone that means constant GC and dropped frames while scrolling.
+///
+/// LayoutBuilder reports the width this cover will occupy, which is then used both to pick
+/// the smallest adequate variant from [covers] (saving download bytes on slow data) and to
+/// cap the decode via memCacheWidth / cacheWidth (saving RAM and decode time). The painted
+/// result does not change: the cap is the physical pixel width, so the cover is still
+/// pixel-exact at the device's own resolution.
 class BookCover extends StatelessWidget {
   const BookCover({
     super.key,
     this.url,
+    this.covers,
     this.localPath,
     this.radius = 10,
     this.fit = BoxFit.cover,
   });
 
   final String? url;
+
+  /// Every published size. When given, the smallest variant that still covers the
+  /// measured width is preferred over [url].
+  final CoverSet? covers;
+
   final String? localPath;
   final double radius;
   final BoxFit fit;
 
+  /// The widest cover we ever need: the book-detail hero on a large tablet.
+  static const int _maxDecodeWidth = 1080;
+
+  /// Below this there is nothing left to save, and clamping avoids a degenerate decode.
+  static const int _minDecodeWidth = 48;
+
+  /// Physical pixels this cover is painted into, or null when the width is unbounded,
+  /// where capping the decode could visibly soften the image.
+  int? _decodeWidth(BuildContext context, double maxWidth) {
+    if (!maxWidth.isFinite || maxWidth <= 0) {
+      return null;
+    }
+    final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+
+    return (maxWidth * ratio).round().clamp(_minDecodeWidth, _maxDecodeWidth);
+  }
+
+  /// The smallest published variant with enough pixels for [decodeWidth].
+  String? _bestUrl(int? decodeWidth) {
+    final set = covers;
+    if (set == null) {
+      return url;
+    }
+    if (decodeWidth == null) {
+      return set.detail ?? set.card ?? set.thumb ?? url;
+    }
+    // These widths track the server's Book::registerMediaConversions().
+    if (decodeWidth <= 180 && set.thumb != null) {
+      return set.thumb;
+    }
+    if (decodeWidth <= 360 && set.card != null) {
+      return set.card;
+    }
+
+    return set.detail ?? set.card ?? set.thumb ?? url;
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget child;
-    if (localPath != null && localPath!.isNotEmpty) {
-      child = Image.file(
-        File(localPath!),
-        fit: fit,
-        errorBuilder: (_, __, ___) => _fallback(context),
-      );
-    } else if (url != null && url!.isNotEmpty) {
-      child = CachedNetworkImage(
-        imageUrl: url!,
-        fit: fit,
-        fadeInDuration: const Duration(milliseconds: 150),
-        placeholder: (_, __) => ColoredBox(color: scheme.surfaceContainerHighest),
-        errorWidget: (_, __, ___) => _fallback(context),
-      );
-    } else {
-      child = _fallback(context);
-    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: AspectRatio(aspectRatio: 2 / 3, child: child),
+      child: AspectRatio(
+        aspectRatio: 2 / 3,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final decodeWidth = _decodeWidth(context, constraints.maxWidth);
+
+            if (localPath != null && localPath!.isNotEmpty) {
+              return Image.file(
+                File(localPath!),
+                fit: fit,
+                cacheWidth: decodeWidth,
+                filterQuality: FilterQuality.low,
+                errorBuilder: (_, __, ___) => _fallback(context),
+              );
+            }
+
+            final imageUrl = _bestUrl(decodeWidth);
+            if (imageUrl == null || imageUrl.isEmpty) {
+              return _fallback(context);
+            }
+
+            return CachedNetworkImage(
+              imageUrl: imageUrl,
+              fit: fit,
+              memCacheWidth: decodeWidth,
+              maxWidthDiskCache: _maxDecodeWidth,
+              filterQuality: FilterQuality.low,
+              fadeInDuration: const Duration(milliseconds: 150),
+              placeholder: (_, __) => ColoredBox(color: scheme.surfaceContainerHighest),
+              errorWidget: (_, __, ___) => _fallback(context),
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -472,7 +544,7 @@ class BookCard extends ConsumerWidget {
           children: [
             Stack(
               children: [
-                BookCover(url: book.covers.best),
+                BookCover(covers: book.covers),
                 if (book.isFree || book.isPublicDomain)
                   Positioned(
                     top: 6,
@@ -588,6 +660,61 @@ class _IconBadge extends StatelessWidget {
   }
 }
 
+/// Layout maths shared by the grid widgets, so a sliver and a plain grid agree.
+SliverGridDelegate _bookGridDelegate(double width) {
+  const spacing = 12.0;
+  final columns = width >= 720 ? 4 : (width >= 520 ? 3 : 2);
+  final cardWidth = (width - (columns - 1) * spacing) / columns;
+
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: columns,
+    crossAxisSpacing: spacing,
+    mainAxisSpacing: 16,
+    mainAxisExtent: cardWidth * 1.5 + 112,
+  );
+}
+
+/// A virtualised grid of book cards, for a [CustomScrollView].
+///
+/// Prefer this to [BookGrid] on any screen that can grow: a grid nested in a ListView has to
+/// set shrinkWrap, which makes it lay out and build every card at once to measure its own
+/// height. On a paginated screen that compounds — after three taps of "load more" a shrink-
+/// wrapped grid is holding sixty built cards and sixty decoded covers, which is exactly the
+/// jank and memory pressure a cheap phone cannot absorb. As a sliver the grid shares the
+/// parent's viewport and builds only the rows on screen, whatever the item count.
+class BookGridSliver extends StatelessWidget {
+  const BookGridSliver({super.key, required this.books, required this.onTap, this.padding});
+
+  final List<BookSummary> books;
+  final void Function(BookSummary book) onTap;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 8);
+
+    return SliverPadding(
+      padding: resolved,
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          return SliverGrid.builder(
+            gridDelegate: _bookGridDelegate(constraints.crossAxisExtent),
+            itemCount: books.length,
+            itemBuilder: (context, index) => BookCard(
+              book: books[index],
+              onTap: () => onTap(books[index]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A standalone scrolling grid of book cards, for a screen that is nothing but the grid.
+///
+/// This scrolls on its own, so do not nest it inside another scroll view: compose
+/// [BookGridSliver] into that view's slivers instead.
 class BookGrid extends StatelessWidget {
   const BookGrid({super.key, required this.books, required this.onTap, this.padding});
 
@@ -597,27 +724,10 @@ class BookGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        const spacing = 12.0;
-        final columns = width >= 720 ? 4 : (width >= 520 ? 3 : 2);
-        final cardWidth = (width - (columns - 1) * spacing) / columns;
-        final extent = cardWidth * 1.5 + 112;
-        return GridView.builder(
-          padding: padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: spacing,
-            mainAxisSpacing: 16,
-            mainAxisExtent: extent,
-          ),
-          itemCount: books.length,
-          itemBuilder: (context, index) => BookCard(book: books[index], onTap: () => onTap(books[index])),
-        );
-      },
+    return CustomScrollView(
+      slivers: [
+        BookGridSliver(books: books, onTap: onTap, padding: padding),
+      ],
     );
   }
 }

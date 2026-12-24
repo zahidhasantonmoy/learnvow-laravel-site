@@ -252,27 +252,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        BookGrid(
+    // A CustomScrollView, not a ListView wrapping a shrink-wrapped grid: results
+    // accumulate page by page, so only the rows on screen should ever be built.
+    return CustomScrollView(
+      slivers: [
+        BookGridSliver(
           books: _items,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           onTap: (book) => context.push('/books/${book.slug}'),
         ),
-        if (_loadingMore)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (_page < _lastPage)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: OutlinedButton(
-              onPressed: () => _runSearch(reset: false),
-              child: Text(context.isBengali ? 'আরও দেখুন' : 'Load more'),
-            ),
-          ),
+        SliverToBoxAdapter(
+          child: _loadingMore
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : _page < _lastPage
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      child: OutlinedButton(
+                        onPressed: () => _runSearch(reset: false),
+                        child: Text(context.isBengali ? 'আরও দেখুন' : 'Load more'),
+                      ),
+                    )
+                  : const SizedBox(height: 24),
+        ),
       ],
     );
   }

@@ -61,53 +61,54 @@ class _AuthorScreenState extends ConsumerState<AuthorScreen> {
           }
           final author = snapshot.data!;
           final bio = locale == 'bn' ? (author.bio ?? author.bioEn) : (author.bioEn ?? author.bio);
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 28),
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                      child: Text(
-                        author.displayName(locale).isEmpty ? 'L' : author.displayName(locale).characters.first,
-                        style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: Theme.of(context).colorScheme.onPrimaryContainer),
+          return CustomScrollView(
+            slivers: [
+              SliverList.list(children: [
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                        child: Text(
+                          author.displayName(locale).isEmpty ? 'L' : author.displayName(locale).characters.first,
+                          style: Theme.of(context).textTheme.headlineLarge?.copyWith(color: Theme.of(context).colorScheme.onPrimaryContainer),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(author.displayName(locale), style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
-                    if (author.followersCount != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        context.isBengali ? '${author.followersCount} জন অনুসরণ করছেন' : '${author.followersCount} followers',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      const SizedBox(height: 10),
+                      Text(author.displayName(locale), style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                      if (author.followersCount != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          context.isBengali ? '${author.followersCount} জন অনুসরণ করছেন' : '${author.followersCount} followers',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _follow,
+                        icon: Icon(_following ? Icons.check_rounded : Icons.person_add_alt_1_rounded),
+                        label: Text(_following ? (context.isBengali ? 'অনুসরণ করছেন' : 'Following') : (context.isBengali ? 'অনুসরণ করুন' : 'Follow')),
                       ),
                     ],
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _follow,
-                      icon: Icon(_following ? Icons.check_rounded : Icons.person_add_alt_1_rounded),
-                      label: Text(_following ? (context.isBengali ? 'অনুসরণ করছেন' : 'Following') : (context.isBengali ? 'অনুসরণ করুন' : 'Follow')),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              if (bio != null && bio.isNotEmpty)
+                if (bio != null && bio.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: InfoCard(child: Text(bio, style: Theme.of(context).textTheme.bodyLarge)),
+                  ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: InfoCard(child: Text(bio, style: Theme.of(context).textTheme.bodyLarge)),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                  child: Text(context.l10n.browse, style: Theme.of(context).textTheme.titleLarge),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Text(context.l10n.browse, style: Theme.of(context).textTheme.titleLarge),
-              ),
-              if (author.books.isEmpty)
-                AppEmptyView(title: context.l10n.emptyBooks)
-              else
-                BookGrid(
+                if (author.books.isEmpty) AppEmptyView(title: context.l10n.emptyBooks),
+              ]),
+              if (author.books.isNotEmpty)
+                BookGridSliver(
                   books: author.books,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                   onTap: (book) => context.push('/books/${book.slug}'),
                 ),
             ],
@@ -157,15 +158,17 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           if (series.books.isEmpty) {
             return AppEmptyView(title: context.l10n.emptyBooks);
           }
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 28),
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(series.name, style: Theme.of(context).textTheme.headlineMedium),
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(series.name, style: Theme.of(context).textTheme.headlineMedium),
+                ),
               ),
-              BookGrid(
+              BookGridSliver(
                 books: series.books,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                 onTap: (book) => context.push('/books/${book.slug}'),
               ),
             ],

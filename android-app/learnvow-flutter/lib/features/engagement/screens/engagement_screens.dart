@@ -43,7 +43,11 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
           if (snapshot.hasError) return AppErrorView(message: friendlyError(context, snapshot.error!), onRetry: _reload);
           final books = snapshot.data ?? const [];
           if (books.isEmpty) return AppEmptyView(title: context.l10n.wishlist, icon: Icons.favorite_border_rounded);
-          return ListView(children: [BookGrid(books: books, onTap: (book) => context.push('/books/${book.slug}').then((_) => _reload()))]);
+          return BookGrid(
+            books: books,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            onTap: (book) => context.push('/books/${book.slug}').then((_) => _reload()),
+          );
         },
       ),
     );
@@ -275,7 +279,7 @@ class _CollectionDetailScreenState extends ConsumerState<CollectionDetailScreen>
                     itemBuilder: (context, index) {
                       final book = candidates[index];
                       return ListTile(
-                        leading: SizedBox(width: 36, child: BookCover(url: book.covers.thumb, radius: 4)),
+                        leading: SizedBox(width: 36, child: BookCover(covers: book.covers, radius: 4)),
                         title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text(book.author?.penName ?? ''),
                         onTap: () => Navigator.pop(sheetContext, book),

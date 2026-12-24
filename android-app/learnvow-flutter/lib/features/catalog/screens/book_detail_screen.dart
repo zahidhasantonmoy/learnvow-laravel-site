@@ -204,7 +204,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 190),
-                    child: BookCover(url: book.covers.detail ?? book.covers.best, radius: 14),
+                    child: BookCover(covers: book.covers, radius: 14),
                   ),
                 ),
                 const SizedBox(height: 18),

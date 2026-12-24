@@ -165,7 +165,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               InfoCard(
                 child: Row(
                   children: [
-                    SizedBox(width: 64, child: BookCover(url: book.summary.covers.best, radius: 8)),
+                    SizedBox(width: 64, child: BookCover(covers: book.summary.covers, radius: 8)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
