@@ -92,6 +92,21 @@ void main() {
       );
     });
 
+    testWidgets('keeps a grid card on the card variant even on a 3x screen', (tester) async {
+      // A two-column grid on a 375 px phone gives each card about 165 logical px, which is
+      // 496 physical px at 3x. That is more than the 360 px card holds, but pulling the
+      // 720 px detail for every tile would cost roughly a megabyte more per screen of
+      // results on metered data to fix a stretch nobody can see.
+      await tester.pumpWidget(
+        _host(width: 165, pixelRatio: 3.0, child: BookCover(covers: _book(4).covers)),
+      );
+      await tester.pump();
+
+      final image = tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage));
+      expect(image.imageUrl, 'https://example.test/4-card.webp');
+      expect(image.memCacheWidth, 495);
+    });
+
     testWidgets('still honours a plain url when no cover set is given', (tester) async {
       await tester.pumpWidget(
         _host(width: 64, child: const BookCover(url: 'https://example.test/solo.webp')),

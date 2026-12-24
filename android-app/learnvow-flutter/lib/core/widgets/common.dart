@@ -444,6 +444,19 @@ class BookCover extends StatelessWidget {
     return (maxWidth * ratio).round().clamp(_minDecodeWidth, _maxDecodeWidth);
   }
 
+  /// Server-side conversion widths, from Book::registerMediaConversions().
+  static const int _thumbWidth = 180;
+  static const int _cardWidth = 360;
+
+  /// How far a variant may be stretched before the next size up is worth its bytes.
+  ///
+  /// A cover is a photograph at a fixed 2:3 ratio, where a stretch of this much is not
+  /// visible, and the next variant up is roughly four times the file. Without the
+  /// allowance a two-column grid on a 3x screen needs 496 px a card and so would pull the
+  /// 720 px `detail` for every tile — about a megabyte more per screen of results, paid
+  /// for on metered data, to sharpen something nobody can see.
+  static const double _upscaleAllowance = 1.5;
+
   /// The smallest published variant with enough pixels for [decodeWidth].
   String? _bestUrl(int? decodeWidth) {
     final set = covers;
@@ -453,11 +466,10 @@ class BookCover extends StatelessWidget {
     if (decodeWidth == null) {
       return set.detail ?? set.card ?? set.thumb ?? url;
     }
-    // These widths track the server's Book::registerMediaConversions().
-    if (decodeWidth <= 180 && set.thumb != null) {
+    if (decodeWidth <= _thumbWidth * _upscaleAllowance && set.thumb != null) {
       return set.thumb;
     }
-    if (decodeWidth <= 360 && set.card != null) {
+    if (decodeWidth <= _cardWidth * _upscaleAllowance && set.card != null) {
       return set.card;
     }
 
