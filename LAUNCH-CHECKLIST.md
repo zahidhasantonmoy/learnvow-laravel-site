@@ -103,6 +103,9 @@ php artisan db:seed --class=DictionarySeeder --force
 php artisan catalog:import-launch /path/to/launch-100-books.csv --disk=r2 --verify-files --dry-run
 php artisan catalog:import-launch /path/to/launch-100-books.csv --disk=r2 --verify-files
 
+# Confirm the catalogue is actually sellable (a non-zero exit means nothing is for sale)
+php artisan learnvow:catalog-health
+
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
@@ -146,6 +149,7 @@ Scheduled tasks defined in `laravel/routes/console.php`:
 - `01:30` daily — `backup:run --only-db` (to Cloudflare R2)
 - `02:00` daily — `billing:process-subscriptions` (wallet auto-renew with consent → 3d/1d reminders → 3-day grace → downgrade to Free)
 - `03:00` daily — `billing:reconcile-manual-payments` (daily audit log reconciliation)
+- `03:30` daily — `learnvow:catalog-health` (exits non-zero when the published catalogue has **no sellable book** — the 2026-12-22 audit found production carrying 184 published books of which every one was free, so nothing was for sale and no commerce path could run)
 - `04:00` Sundays — `backup:run` (full DB + files weekly archive to R2)
 
 ---
@@ -181,6 +185,7 @@ Run these checks after **EVERY** deploy (accidentally blocking AI answer bots is
    - [ ] Confirm `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and HTTPS HSTS on Nginx.
    - [ ] Confirm `noindex` meta/header on `/reader/*`, `/audiobook/*`, `/checkout/*`, `/wallet`, `/account/*`, `/books?filter=free`, `/search?q=test`.
    - [ ] Run `php artisan route:list -v` and confirm zero sensitive `/admin/*`, `/print-partner/*`, `/author/*`, or `/api/v1/*` routes lack auth middleware.
+   - [ ] Run `php artisan learnvow:catalog-health` and confirm `sellable` is greater than zero.
 4. **Core Web Vitals & Payload check:**
    - [ ] Primary catalog pages (Home, Browse, Book Detail) total transfer < **1 MB**.
    - [ ] Run PageSpeed Insights / Lighthouse mobile test: targets **LCP <= 2.5s**, **INP <= 200ms**, **CLS <= 0.1**.

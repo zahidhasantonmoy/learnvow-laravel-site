@@ -9,12 +9,40 @@ if (typeof window !== 'undefined' && typeof EventTarget !== 'undefined') {
     };
 }
 
-import ePub from 'epubjs';
-import JSZip from 'jszip';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+// Reader engines are code-split: a book downloads only the engine it actually needs.
+// epub.js + JSZip (reflowable EPUB) and pdf.js + its worker (fixed-layout PDF) are each
+// several hundred KB, and loading both on every reader page was the dominant cost of the
+// reader's LCP. Each loader memoises its promise so repeat calls share a single fetch.
+let epubEnginePromise = null;
+let pdfEnginePromise = null;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+function loadEpubEngine() {
+    if (!epubEnginePromise) {
+        epubEnginePromise = Promise.all([import('epubjs'), import('jszip')]).then(
+            ([epubModule, zipModule]) => ({
+                ePub: epubModule.default ?? epubModule,
+                JSZip: zipModule.default ?? zipModule,
+            })
+        );
+    }
+
+    return epubEnginePromise;
+}
+
+function loadPdfEngine() {
+    if (!pdfEnginePromise) {
+        pdfEnginePromise = Promise.all([
+            import('pdfjs-dist'),
+            import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+        ]).then(([pdfjsLib, workerModule]) => {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default ?? workerModule;
+
+            return pdfjsLib;
+        });
+    }
+
+    return pdfEnginePromise;
+}
 
 const SETTINGS_KEY = 'learnvow_reader_settings_v1';
 const OFFLINE_QUEUE_KEY = 'learnvow_progress_queue_v1';
@@ -80,6 +108,7 @@ function saveSettings(settings) {
 }
 
 async function buildVirtualEpubBlob(bookTitle, chapterTitle, chapterHtml, language = 'bn') {
+    const { JSZip } = await loadEpubEngine();
     const zip = new JSZip();
     zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
     zip.file(
@@ -219,11 +248,15 @@ class LearnVowReader {
 
         if (this.config.pdfSampleLocked) {
             // Paid fixed-layout PDF with no full entitlement: the server will refuse the file,
-            // so show the purchase panel rather than a viewer that can never load.
+            // so show the purchase panel rather than a viewer that can never load. No reader
+            // engine is downloaded at all in this case.
             this.showLockedPanel();
         } else if (this.config.isFixedLayout && this.pdfViewerEl) {
             await this.initPdfReader();
         } else {
+            // Start the EPUB engine download alongside the first chapter fetch rather than
+            // after it, so splitting the bundle costs no extra round trip.
+            loadEpubEngine();
             await this.loadChapter(this.currentChapterNumber);
         }
     }
@@ -238,6 +271,8 @@ class LearnVowReader {
         }
 
         try {
+            // Downloads pdf.js and its worker in parallel with the PDF file request below.
+            const pdfEngine = loadPdfEngine();
             let docSource = null;
             let meta = {};
             const offlineKey = `/offline-pdf/${encodeURIComponent(this.config.bookSlug)}`;
@@ -287,6 +322,7 @@ class LearnVowReader {
                 estimated_minutes: 1,
             };
 
+            const pdfjsLib = await pdfEngine;
             const loadingTask = pdfjsLib.getDocument(docSource);
 
             let firstPageDone = false;
@@ -905,13 +941,21 @@ class LearnVowReader {
     }
 
     async renderChapterContent(book, chapter) {
-        // Always populate accessible fallback layer
+        // Always populate accessible fallback layer, and show it right away: it carries the
+        // same chapter HTML the rendition will, so the reader can start reading while the
+        // EPUB engine is still loading instead of staring at a skeleton.
         if (this.fallbackEl) {
             this.fallbackEl.innerHTML = chapter.content_html || '';
             this.attachWordLongPress(this.fallbackEl);
+            this.fallbackEl.classList.remove('hidden');
         }
 
-        if (!this.viewerEl) return;
+        if (!this.viewerEl) {
+            return;
+        }
+
+        // Hide the skeleton now that real text is on screen.
+        this.viewerEl.classList.add('hidden');
 
         try {
             if (this.bookInstance) {
@@ -928,6 +972,7 @@ class LearnVowReader {
                 this.config.language || 'bn'
             );
 
+            const { ePub } = await loadEpubEngine();
             this.bookInstance = ePub(buffer);
             this.rendition = this.bookInstance.renderTo(this.viewerEl, {
                 width: '100%',

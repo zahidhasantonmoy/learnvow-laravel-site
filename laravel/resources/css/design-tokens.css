@@ -304,3 +304,48 @@ body {
     font-family: var(--lv-font-ui);
     min-height: 100vh;
 }
+
+/* ==========================================================================
+   Tap targets
+   DESIGN.md asks for 48dp targets on cheap Android; WCAG 2.2 Target Size
+   (Minimum) sets the floor at 24px, and the QA audit measured against 44px.
+   Navigation links rendered as plain text sat at 16-23px, which is a real
+   mis-tap risk at 375px. `.lv-tap` lifts one control; `.lv-taplist` lifts every
+   link and button inside a navigation list without a class on each item.
+   The full 48dp applies where fingers are used, relaxing to 44px from `md` up
+   so desktop footers and breadcrumbs do not become unnecessarily airy.
+   ========================================================================== */
+.lv-tap,
+.lv-taplist a,
+.lv-taplist button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--lv-tap-min);
+}
+
+@media (min-width: 768px) {
+    .lv-tap,
+    .lv-taplist a,
+    .lv-taplist button {
+        min-height: 44px;
+    }
+}
+
+/*
+   `.lv-tap-inline` is for a link whose own box must stay small — a clamped book title
+   inside a card, for example. It keeps the text layout untouched and grows the hit area
+   upward from the link's baseline box, so it never overlaps the next link below it.
+   The parent must establish a stacking/position context (`relative`).
+*/
+.lv-tap-inline {
+    position: relative;
+}
+
+.lv-tap-inline::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    min-height: var(--lv-tap-min);
+}

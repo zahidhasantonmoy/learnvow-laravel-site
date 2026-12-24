@@ -68,7 +68,7 @@
 @section('content')
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {{-- Breadcrumb --}}
-        <nav aria-label="Breadcrumb" class="text-xs text-navy/70 flex flex-wrap items-center gap-1.5">
+        <nav aria-label="Breadcrumb" class="lv-taplist text-xs text-navy/70 flex flex-wrap items-center gap-1.5">
             <a href="{{ url($localePrefix) }}" class="hover:text-brand hover:underline">{{ __('catalog.breadcrumbs.home') }}</a>
             <span aria-hidden="true">/</span>
             <a href="{{ $bookUrl }}" class="hover:text-brand hover:underline">{{ $primaryTitle }}</a>

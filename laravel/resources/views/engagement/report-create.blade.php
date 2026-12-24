@@ -8,6 +8,9 @@
             </span>
             <h1 class="font-serif text-3xl font-bold text-navy">{{ __('engagement.report.title') }}</h1>
             <p class="text-sm text-navy/75">{{ __('engagement.report.subtitle') }}</p>
+            <a href="{{ route('reports.index') }}" class="lv-tap text-sm font-semibold text-brand-deep underline underline-offset-4 hover:text-brand">
+                {{ __('engagement.report.index_title') }} &rarr;
+            </a>
         </div>
 
         @if (session('status'))

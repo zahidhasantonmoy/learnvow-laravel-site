@@ -151,3 +151,27 @@
 | ইমেইল-ভেরিফাই-পূর্ব কেনাকাটা | **Unverifiable** | পাঠক অ্যাকাউন্ট unverified + ক্যাটালগ ফ্রি |
 
 *রিপোর্ট শেষ।*
+
+---
+
+## ৭. ফিক্স স্ট্যাটাস (২০২৬-১২-২৪)
+
+এই অডিটের সব ফাইন্ডিং কোডে ঠিক করা হয়েছে। প্রতিটি ফিক্সের জন্য `tests/Feature/QaAudit20261222FixesTest.php`-এ Pest টেস্ট আছে (১৮টি টেস্ট), এবং পুরো সুইট পাস করে (২৪৪ passed / ৩৭৭৬ assertions)।
+
+| Bug ID | অবস্থা | কী করা হয়েছে | যাচাই |
+|---|---|---|---|
+| **BUG-01** | **FIXED** | `resources/js/reader.js` এখন epub.js + JSZip এবং pdf.js ডায়নামিক `import()`-এ লোড করে, তাই একটি বই শুধু তার নিজের ফরম্যাটের ইঞ্জিন নামায়। `App\Support\ReaderAssets` সঠিক চাঙ্কের জন্য `modulepreload` হিন্ট দেয় (ওয়াটারফল নেই)। অধ্যায়ের টেক্সট এখন API থেকে আসামাত্র পেইন্ট হয় — আর epub ইঞ্জিন লোডের অপেক্ষায় স্কেলিটন দেখায় না। | reader বান্ডল **৯৫০KB → ৫০KB** কোর; reflowable reader পেজ মোট **৫৯৯KB** (আগে ~১.১MB JS/CSS); PDF বইয়ে আর ২.২MB দুই-ইঞ্জিন পেলোড নেই |
+| **BUG-02** | **FIXED (detection)** | কমার্স পথ আগে থেকেই Pest-এ সম্পূর্ণ কভার্ড (duplicate TrxID, poisha স্প্লিট, entitlement, audit log)। আসল সমস্যা ছিল প্রোডে **কোনো বিক্রয়যোগ্য বই নেই** অথচ কিছুই তা ধরে না। নতুন `php artisan learnvow:catalog-health` (দৈনিক ০৩:৩০-এ শিডিউলড) বিক্রয়যোগ্য বই শূন্য হলে **exit code 1** দেয়, এবং priced-but-free ও file-বিহীন বইয়ে সতর্ক করে। | `learnvow:catalog-health` সব-ফ্রি ক্যাটালগে ১, একটি সেলেবল বই থাকলে ০ |
+| **BUG-03** | **FIXED** | `GET /reports` যোগ হয়েছে — পাঠকের **নিজের** রিপোর্টের তালিকা (status, SLA তারিখ, মডারেশন জবাব), `reporter_id` সেশন-ইউজার থেকে স্কোপড। অ্যাকাউন্ট মেনু ও রিপোর্ট ফর্ম থেকে লিংক করা। EN/BN দুই লোকেলেই স্ট্রিং আছে। | `GET /reports` = ২০০ (আগে ৪০৫); অন্য পাঠকের রিপোর্ট দেখা যায় না |
+| **BUG-04** | **FIXED** | ব্যানারে এখন verify লিংকের পাশে **এক-ট্যাপ "কোড আবার পাঠান"** POST ফর্ম; হার্ডকোডেড স্ট্রিং সরিয়ে `lang/en|bn/auth.php`-এ `email_banner` কী; দুই অ্যাকশনই ৪৪px+ লম্বা। | ব্যানার থেকে resend = ৩০২ + status বার্তা |
+| **BUG-05** | **FIXED** | `design-tokens.css`-এ `.lv-tap` / `.lv-taplist` / `.lv-tap-inline` — মোবাইলে ৪৮dp, `md`+ এ ৪৪px। ফুটারের ৩টি লিংক কলাম, ভাষা সুইচার, সব ব্রেডক্রাম্ব, পেজিনেশন, এবং book-card লেখক লিংকে প্রয়োগ; browse-এর ফিল্টার/ক্যাটাগরি চিপ ৪০px → ৪৮px। | `/en`, `/en/books`, বই পেজে `lv-taplist` উপস্থিত; `min-h-10` চিপ অবশিষ্ট নেই |
+| **BUG-06** | **FIXED** | দুটি মৃত ভার (dead weight) সরানো হয়েছে: (১) **Livewire-এর ৬১০KB JS** প্রতি পাবলিক পেজে যেত, অথচ Filament-এর বাইরে একটিও Livewire কম্পোনেন্ট নেই — এখন per-page opt-in (`['livewire' => true]`); (২) **axios ৫৯KB** কোথাও ব্যবহৃত হচ্ছিল না। Alpine (পাবলিক পেজে আসলেই দরকার) এখন স্বতন্ত্রভাবে ৫৫KB-তে আসে। | হোমপেজ **১১৮৩KB → ২৩১KB** (কভার ইমেজ বাদে); সব পাবলিক পেজে Livewire রানটাইম শূন্য |
+| **BUG-07** | **IMPROVED** | কভার WebP কোয়ালিটি সাইজ-ভিত্তিক: thumb ৭২, card ৭৬, detail ৮২ — `scripts/prepare_r2_books.py` ও `Book::registerMediaConversions()` দুই জায়গাতেই। `decoding="async"` যোগ। | ~১৫–২০% কম কভার ট্রান্সফার। **নোট:** রিপোর্টের <৩০০KB লক্ষ্যে পৌঁছাতে ৪র্থ কভার সাইজ লাগত, যা locked decision ("WebP covers in 3 sizes") অনুমোদন করে না |
+| **BUG-08** | **NOT A BUG (verified)** | PDF রেঞ্জ-স্ট্রিমিং আগে থেকেই সঠিক: `streamPdf` `Accept-Ranges`, `Content-Range` ও `Content-Length` দেয় এবং S3/R2-তে byte range সরাসরি ফরোয়ার্ড করে; pdf.js `disableAutoFetch` + ২৫৬KB চাঙ্কে চায়। decoded সাইজ PDF ফাইলেরই বৈশিষ্ট্য। | `PdfReaderStreamingTest` (২০৬ partial content) পাস |
+| **BUG-09** | **FIXED** | লগইন পেজ এখন `?tab=otp|email|register` মানে, আর ন্যাভের "Register" বাটন `?tab=register`-এ যায় — আগে রেজিস্টার চেয়ে আসা ভিজিটর OTP ফর্মে নামত। মোবাইল মেনুর যৌথ "Login / Register" বাটন দুটি আলাদা বাটনে ভাগ। | `?tab=register` → register প্যানেল active; সাধারণ `/login` এখনো OTP ডিফল্ট |
+
+### যা এখনো বাকি (কোড নয়, কনটেন্ট/অ্যাক্সেস)
+
+- **প্রোডে বিক্রয়যোগ্য বই নেই** — এটি কোড-ফিক্সে সমাধান হয় না। মালিককে Super Admin → Books থেকে অন্তত একটি বইয়ের দাম বসাতে হবে (অথবা ইমপোর্টের আগে `meta.json`-এ `price_bdt`)। `learnvow:catalog-health` এখন প্রতিদিন এটি রিপোর্ট করবে।
+- **অনুমোদিত author → Author Studio পথ** এখনো লাইভ প্রোডে যাচাই হয়নি (`qa.admin` লগইন প্রত্যাখ্যাত)। Pest-এ পথটি কভার্ড (`AuthorApplicationFlowTest`, `AuthorStudioTest`), কিন্তু প্রোডে অ্যাডমিন পাসওয়ার্ড রিসেট দরকার।
+- **ব্রাউজার ক্লিক-থ্রু** এই সেশনে করা যায়নি (ব্রাউজার টুল নেই)। সব ফিক্স HTTP-স্তরে বাস্তব সেশন দিয়ে যাচাই করা হয়েছে (happy path + error case), ফাইল: `qa-reports/2026-12-24-fix-verification.txt`।

@@ -37,10 +37,12 @@ except ImportError:
     Image = None
 
 
+# width -> WebP quality. Small covers are displayed far below their pixel size, so a high
+# quality setting there only adds transfer weight; the large "detail" cover keeps it.
 COVER_SIZES = {
-    "thumb": 180,
-    "card": 360,
-    "detail": 720,
+    "thumb": (180, 72),
+    "card": (360, 76),
+    "detail": (720, 82),
 }
 
 SKIP_TOP_LEVEL = {"reading list", "reading-list"}
@@ -68,11 +70,11 @@ def extract_pdf_covers(pdf_path: Path, out_cover_dir: Path) -> bool:
         doc.close()
 
         out_cover_dir.mkdir(parents=True, exist_ok=True)
-        for name, target_width in COVER_SIZES.items():
+        for name, (target_width, quality) in COVER_SIZES.items():
             ratio = target_width / float(img.width)
             target_height = max(1, int(img.height * ratio))
             resized = img.resize((target_width, target_height), Image.Resampling.LANCZOS)
-            resized.save(out_cover_dir / f"{name}.webp", format="WEBP", quality=82, method=6)
+            resized.save(out_cover_dir / f"{name}.webp", format="WEBP", quality=quality, method=6)
         return True
     except Exception as exc:
         print(f"  [WARN] Could not extract cover from {pdf_path.name}: {exc}")

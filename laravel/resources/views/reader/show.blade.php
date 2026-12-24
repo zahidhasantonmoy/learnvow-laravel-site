@@ -58,6 +58,12 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $book->title }} — {{ __('reader.title_suffix') }} | {{ __('learnvow.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/reader.js'])
+    {{-- The reader engines are code-split; preload only the one this book needs (see App\Support\ReaderAssets). --}}
+    @unless ($pdfSampleLocked)
+        @foreach (\App\Support\ReaderAssets::enginePreloads($isFixedLayout) as $engineModule)
+            <link rel="modulepreload" href="{{ $engineModule }}">
+        @endforeach
+    @endunless
     <style>
         :root {
             --color-brand: #0F5C73;

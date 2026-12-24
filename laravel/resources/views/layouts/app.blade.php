@@ -18,6 +18,8 @@
     $localePrefix = '/' . $locale;
     // Locale-aware login that returns a Guest to the page they came from after signing in.
     $guestLoginUrl = url($localePrefix . '/login') . '?redirect=' . urlencode(request()->getRequestUri());
+    // Same page, register tab pre-selected — "Register" used to drop visitors on the OTP form.
+    $guestRegisterUrl = $guestLoginUrl . '&tab=register';
 
     $orgJsonLd = [
         '@context' => 'https://schema.org',
@@ -103,7 +105,13 @@
             background-color: #F6F8FA !important;
         }
     </style>
-    @livewireStyles
+    {{-- Livewire is opt-in per page: nothing on the public site renders a Livewire
+         component, and injecting its runtime everywhere cost ~610 KB of JS per page.
+         A view that needs it does @extends('layouts.app', ['livewire' => true]) and then
+         gets Alpine from Livewire instead of resources/js/bootstrap.js. --}}
+    @if ($livewire ?? false)
+        @livewireStyles
+    @endif
 </head>
 <body class="bg-paper text-navy min-h-screen flex flex-col" x-data="{ mobileMenu: false }">
     {{-- Header --}}
@@ -250,6 +258,9 @@
                                 <a href="{{ route('account.devices.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
                                     {{ __('drm.devices.manage_link') }}
                                 </a>
+                                <a href="{{ route('reports.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ __('engagement.report.index_title') }}
+                                </a>
                                 <a href="{{ route('subscription.show') }}" class="block px-4 py-2.5 font-semibold text-brand-deep hover:bg-surface-muted">
                                     {{ $locale === 'bn' ? 'প্রিমিয়াম সাবস্ক্রিপশন' : 'LearnVow Premium' }}
                                 </a>
@@ -266,7 +277,7 @@
                         <a href="{{ $guestLoginUrl }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
                             {{ __('learnvow.nav.login') }}
                         </a>
-                        <a href="{{ $guestLoginUrl }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
+                        <a href="{{ $guestRegisterUrl }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
                             {{ __('learnvow.nav.register') }}
                         </a>
                     @endauth
@@ -356,21 +367,30 @@
                         <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-semibold">{{ $locale === 'bn' ? 'লগ আউট' : 'Log out' }} ({{ auth()->user()->name }})</button>
                     </form>
                 @else
-                    <a href="{{ $guestLoginUrl }}" class="block text-center min-h-12 px-4 py-3 rounded-xl bg-cta text-white font-semibold">{{ __('learnvow.nav.login') }} / {{ __('learnvow.nav.register') }}</a>
+                    <a href="{{ $guestLoginUrl }}" class="block text-center min-h-12 px-4 py-3 rounded-xl border border-border-warm bg-surface font-semibold text-navy">{{ __('learnvow.nav.login') }}</a>
+                    <a href="{{ $guestRegisterUrl }}" class="block text-center min-h-12 px-4 py-3 rounded-xl bg-cta text-white font-semibold">{{ __('learnvow.nav.register') }}</a>
                 @endauth
             </div>
         </div>
     </header>
 
+    {{-- Unverified-email banner: both a link to the verification page AND a one-tap resend,
+         so a buyer blocked at checkout can get a fresh code without hunting for the page. --}}
     @if (auth()->check() && ! empty(auth()->user()->email) && auth()->user()->email_verified_at === null && ! request()->routeIs('verification.*'))
         <div class="bg-amber-50 border-b border-amber-200 text-amber-950 text-xs sm:text-sm">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span>
-                    {{ $locale === 'bn' ? 'আপনার ইমেইল এখনো ভেরিফাই হয়নি। বই কিনতে বা সাবস্ক্রিপশন নিতে ইমেইল ভেরিফাই করুন।' : 'Your email is not verified yet. Please verify your email before making a purchase.' }}
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span class="py-1">{{ __('auth.email_banner.message') }}</span>
+                <span class="flex flex-wrap items-center gap-x-4">
+                    <a href="{{ route('verification.notice') }}" class="inline-flex items-center min-h-11 font-bold text-brand-deep underline hover:text-brand">
+                        {{ __('auth.email_banner.verify_action') }} &rarr;
+                    </a>
+                    <form method="POST" action="{{ route('verification.send') }}" class="inline-flex">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center min-h-11 font-bold text-brand-deep underline hover:text-brand cursor-pointer">
+                            {{ __('auth.email_banner.resend_action') }}
+                        </button>
+                    </form>
                 </span>
-                <a href="{{ route('verification.notice') }}" class="font-bold text-brand-deep underline hover:text-brand">
-                    {{ $locale === 'bn' ? 'এখনই ভেরিফাই করুন →' : 'Verify Now →' }}
-                </a>
             </div>
         </div>
     @endif
@@ -414,7 +434,7 @@
 
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.explore') }}</h2>
-                    <ul class="space-y-2 text-sm">
+                    <ul class="lv-taplist space-y-1 text-sm">
                         <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.browse') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=free') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.free_books') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.premium') }}</a></li>
@@ -425,7 +445,7 @@
 
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.for_authors') }}</h2>
-                    <ul class="space-y-2 text-sm">
+                    <ul class="lv-taplist space-y-1 text-sm">
                         {{-- Author Studio is for approved authors only; everyone else gets the publishing guide. --}}
                         @if (auth()->check() && auth()->user()->isApprovedAuthor())
                             <li><a href="{{ route('author.dashboard') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
@@ -439,7 +459,7 @@
 
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
-                    <ul class="space-y-2 text-sm">
+                    <ul class="lv-taplist space-y-1 text-sm">
                         <li><a href="{{ url($localePrefix . '/help') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.help_faq_title') }}</a></li>
                         {{-- Support tickets need an account; Guests are sent to the public Help/FAQ. --}}
                         @auth
@@ -455,7 +475,7 @@
 
             <div class="mt-10 pt-6 border-t border-border-warm flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-navy/70">
                 <p>{{ __('learnvow.footer.copyright', ['year' => $copyrightYear]) }}</p>
-                <div class="flex items-center gap-3">
+                <div class="lv-taplist flex items-center gap-3">
                     @if ($isLocalePrefixedRoute)
                         <a href="{{ $enUrl }}" class="font-semibold {{ $locale === 'en' ? 'text-brand-deep underline' : 'hover:text-brand' }}">English</a>
                         <span aria-hidden="true">·</span>
@@ -480,6 +500,8 @@
         </div>
     </footer>
 
-    @livewireScripts
+    @if ($livewire ?? false)
+        @livewireScripts
+    @endif
 </body>
 </html>

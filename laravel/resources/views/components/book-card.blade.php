@@ -29,6 +29,7 @@
                 width="240"
                 height="360"
                 loading="lazy"
+                decoding="async"
                 class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300"
             >
         @else
@@ -73,16 +74,16 @@
     </a>
 
     <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
-        <div>
+        <div class="relative">
             <h3 class="font-serif font-bold text-sm sm:text-base text-navy leading-snug line-clamp-2">
-                <a href="{{ $bookUrl }}" title="{{ $primaryTitle }}" class="hover:text-brand transition">{{ $primaryTitle }}</a>
+                <a href="{{ $bookUrl }}" title="{{ $primaryTitle }}" class="lv-tap-inline hover:text-brand transition">{{ $primaryTitle }}</a>
             </h3>
             @if ($secondaryTitle)
                 <p class="text-xs text-navy/65 truncate mt-0.5">{{ $secondaryTitle }}</p>
             @endif
             @if ($book->author)
                 <p class="text-xs text-navy/75 mt-1 truncate">
-                    <a href="{{ url($localePrefix . '/authors/' . $book->author->slug) }}" class="hover:text-brand hover:underline">
+                    <a href="{{ url($localePrefix . '/authors/' . $book->author->slug) }}" class="lv-tap hover:text-brand hover:underline">
                         {{ $authorName }}
                     </a>
                 </p>

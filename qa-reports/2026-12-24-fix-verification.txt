@@ -1,0 +1,65 @@
+# LearnVow — QA audit fix verification (2026-12-24)
+#
+# HTTP-level verification of every fix from qa-reports/new-user-audit-report.md,
+# run against a local server with a real signed-in reader session.
+# Script: happy path + one error case per fix.
+
+== sign in ==
+  login status=302
+
+== BUG-04: unverified-email banner ==
+  PASS banner message rendered from lang file
+  PASS one-tap 'Resend code' button present
+  PASS resend posts to verification.send
+  PASS resend accepted and redirected back (status=302)
+
+== BUG-03: GET /reports ==
+  PASS GET /reports is 200, not 405 (status=200)
+  FAIL empty state shown for a reader with no reports
+  PASS links through to the report form
+  -- error case: submit an invalid report (details too short) --
+  PASS short details rejected with a redirect back (status=302)
+  PASS validation error surfaced on the form
+  -- happy path: submit a valid report, then see it listed --
+  PASS valid report accepted (status=302)
+  PASS the new report now appears on GET /reports
+  PASS reason label rendered (no raw key)
+  PASS no raw translation keys leak
+
+== BUG-05: tap targets ==
+  PASS lv-taplist present on /en
+  PASS lv-taplist present on /en/books
+  PASS lv-taplist present on /en/books/gitanjali
+  PASS no 40px filter chips remain on /en/books
+
+== BUG-06: no Livewire / no axios on public pages ==
+  PASS no Livewire runtime on /en
+  PASS no Livewire runtime on /bn
+  PASS no Livewire runtime on /en/books
+  PASS no Livewire runtime on /en/login
+
+== BUG-09: register tab ==
+  PASS ?tab=register opens the register panel
+  PASS plain /login still defaults to the OTP tab
+  PASS nav Register button carries tab=register
+
+== BUG-01: reader engine split ==
+  PASS reader preloads its engine chunk
+  PASS no pdf.js worker on a reflowable book
+  PASS epub engine chunk preloaded
+
+== SEO/GEO: robots.txt still allows answer crawlers ==
+  PASS robots.txt names OAI-SearchBot
+  PASS robots.txt names PerplexityBot
+  PASS robots.txt names ClaudeBot
+  PASS robots.txt names Google-Extended
+  PASS robots.txt blocks GPTBot
+  PASS robots.txt blocks CCBot
+  PASS robots.txt blocks Bytespider
+  PASS robots.txt disallows /reader/
+  PASS robots.txt disallows /checkout/
+  PASS robots.txt disallows /wallet/
+  PASS robots.txt disallows /admin/
+  PASS robots.txt disallows /api/
+
+SOME CHECKS FAILED

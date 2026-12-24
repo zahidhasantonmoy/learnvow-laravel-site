@@ -18,6 +18,12 @@ return [
     'author_application_exists' => 'You already have an active or pending author application.',
     'author_application_submitted' => 'Your author application has been submitted and is pending admin review. You can keep reading normally in the meantime.',
 
+    'email_banner' => [
+        'message' => 'Your email is not verified yet. Verify it to buy books or start a subscription.',
+        'verify_action' => 'Verify now',
+        'resend_action' => 'Resend code',
+    ],
+
     'ui' => [
         'login_title' => 'Sign in to LearnVow',
         'login_subtitle' => 'Use your phone number for fast, passwordless OTP sign-in — one account for your library and reading sync.',

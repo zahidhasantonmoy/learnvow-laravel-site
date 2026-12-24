@@ -100,7 +100,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
         {{-- Breadcrumbs --}}
         <nav aria-label="Breadcrumb" class="text-xs sm:text-sm text-navy/70">
-            <ol class="flex flex-wrap items-center gap-1.5">
+            <ol class="lv-taplist flex flex-wrap items-center gap-1.5">
                 <li><a href="{{ url($localePrefix) }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.home') }}</a></li>
                 <li aria-hidden="true">/</li>
                 <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.books') }}</a></li>

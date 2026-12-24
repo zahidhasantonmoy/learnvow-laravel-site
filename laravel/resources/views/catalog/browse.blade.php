@@ -75,7 +75,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {{-- Breadcrumbs --}}
         <nav aria-label="Breadcrumb" class="text-xs sm:text-sm text-navy/70">
-            <ol class="flex flex-wrap items-center gap-1.5">
+            <ol class="lv-taplist flex flex-wrap items-center gap-1.5">
                 <li><a href="{{ url($localePrefix) }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.home') }}</a></li>
                 <li aria-hidden="true">/</li>
                 <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand">{{ __('catalog.breadcrumbs.books') }}</a></li>
@@ -138,7 +138,7 @@
                     $chipQuery = array_filter(['q' => $query ?: null, 'sort' => $sort !== 'popularity' ? $sort : null]);
                 @endphp
                 <a href="{{ $baseAction . ($chipQuery ? '?' . http_build_query($chipQuery) : '') }}"
-                   class="min-h-10 px-4 inline-flex items-center rounded-full text-xs sm:text-sm font-semibold border transition {{ $filter === null ? 'bg-brand-deep text-paper border-brand-deep' : 'bg-paper text-navy border-border-warm hover:bg-surface-muted' }}">
+                   class="min-h-12 px-4 inline-flex items-center rounded-full text-xs sm:text-sm font-semibold border transition {{ $filter === null ? 'bg-brand-deep text-paper border-brand-deep' : 'bg-paper text-navy border-border-warm hover:bg-surface-muted' }}">
                     {{ __('catalog.filters.all') }}
                 </a>
                 @foreach (['free', 'paid', 'subscription'] as $chip)
@@ -146,7 +146,7 @@
                         $urlWithChip = $baseAction . '?' . http_build_query(array_merge($chipQuery, ['filter' => $chip]));
                     @endphp
                     <a href="{{ $urlWithChip }}"
-                       class="min-h-10 px-4 inline-flex items-center rounded-full text-xs sm:text-sm font-semibold border transition {{ $filter === $chip ? 'bg-brand-deep text-paper border-brand-deep' : 'bg-paper text-navy border-border-warm hover:bg-surface-muted' }}">
+                       class="min-h-12 px-4 inline-flex items-center rounded-full text-xs sm:text-sm font-semibold border transition {{ $filter === $chip ? 'bg-brand-deep text-paper border-brand-deep' : 'bg-paper text-navy border-border-warm hover:bg-surface-muted' }}">
                         {{ __('catalog.filters.' . $chip) }}
                     </a>
                 @endforeach
@@ -155,12 +155,12 @@
             {{-- Category Pills --}}
             <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-warm/80">
                 <a href="{{ url($localePrefix . '/books') }}"
-                   class="min-h-10 px-3.5 inline-flex items-center rounded-lg text-xs font-semibold {{ $category === null ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
+                   class="min-h-12 px-3.5 inline-flex items-center rounded-lg text-xs font-semibold {{ $category === null ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
                     {{ __('catalog.filters.category_all') }}
                 </a>
                 @foreach ($categories as $cat)
                     <a href="{{ url($localePrefix . '/categories/' . $cat->slug) }}"
-                       class="min-h-10 px-3.5 inline-flex items-center rounded-lg text-xs font-semibold {{ $category?->id === $cat->id ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
+                       class="min-h-12 px-3.5 inline-flex items-center rounded-lg text-xs font-semibold {{ $category?->id === $cat->id ? 'bg-brand-soft text-brand-deep' : 'text-navy/75 hover:bg-surface-muted' }}">
                         {{ $locale === 'bn' ? $cat->name : $cat->name_en }}
                         ({{ \App\Support\BnNumeral::convert($cat->published_books_count) }})
                     </a>
@@ -196,7 +196,7 @@
                 @if ($categories->isNotEmpty())
                     <div class="flex flex-wrap justify-center gap-2 pt-3 border-t border-border-warm">
                         @foreach ($categories->take(5) as $cat)
-                            <a href="{{ url($localePrefix . '/categories/' . $cat->slug) }}" class="min-h-10 px-3.5 inline-flex items-center rounded-full bg-paper-alt hover:bg-brand-soft text-xs font-semibold text-navy">
+                            <a href="{{ url($localePrefix . '/categories/' . $cat->slug) }}" class="min-h-12 px-3.5 inline-flex items-center rounded-full bg-paper-alt hover:bg-brand-soft text-xs font-semibold text-navy">
                                 {{ $locale === 'bn' ? $cat->name : $cat->name_en }}
                             </a>
                         @endforeach
@@ -210,7 +210,7 @@
                 @endforeach
             </div>
 
-            <div class="pt-4">
+            <div class="lv-taplist pt-4">
                 {{ $books->links() }}
             </div>
         @endif

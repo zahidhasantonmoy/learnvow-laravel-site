@@ -295,7 +295,12 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::delete('/account/devices/{device}', [AccountDeviceController::class, 'destroy'])
         ->name('account.devices.destroy');
 
-    // Abuse & Copyright Takedown Report Form (LV-101 — 48h SLA)
+    // Abuse & Copyright Takedown Reports (LV-101 — 48h SLA)
+    // GET /reports lists the signed-in user's OWN reports; without it the path answered
+    // POST only and a reader had no way to see what became of a report they filed.
+    Route::get('/reports', [\App\Http\Controllers\ReportWebController::class, 'index'])
+        ->name('reports.index');
+
     Route::get('/reports/create', [\App\Http\Controllers\ReportWebController::class, 'create'])
         ->name('reports.create');
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\Report;
 use App\Services\ReportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,26 @@ class ReportWebController extends Controller
     public function __construct(
         private readonly ReportService $reports,
     ) {}
+
+    /**
+     * The signed-in user's own reports, newest first.
+     *
+     * Scoped to `reporter_id` from the session user — never from the request — so one
+     * reader can never read another's report, details or moderation notes.
+     */
+    public function index(Request $request): View
+    {
+        $reports = Report::query()
+            ->where('reporter_id', $request->user()->id)
+            ->with('reportable:id,title,title_en,slug')
+            ->latest('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('engagement.report-index', [
+            'reports' => $reports,
+        ]);
+    }
 
     public function create(Request $request): View
     {

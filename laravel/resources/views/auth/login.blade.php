@@ -5,9 +5,15 @@
     $hasOtpSent = is_string(session('otp_phone')) && session('otp_phone') !== '';
     $cooldownUntil = (int) session('otp_cooldown_until', 0);
     $cooldownRemaining = max(0, $cooldownUntil - now()->timestamp);
+    // Tab order: a failed submission wins, then an explicit ?tab= from the link that got
+    // here (so "Register" in the nav opens the register form rather than the OTP form),
+    // then OTP as the default sign-in method.
+    $requestedTab = (string) request()->query('tab', '');
     $defaultTab = old('password_confirmation') !== null
         ? 'register'
-        : ($errors->has('email') || ($errors->has('password') && old('email')) ? 'email' : 'otp');
+        : ($errors->has('email') || ($errors->has('password') && old('email'))
+            ? 'email'
+            : (in_array($requestedTab, ['otp', 'email', 'register'], true) ? $requestedTab : 'otp'));
     $yearDisplay = $locale === 'bn' ? \App\Support\BnNumeral::convert((string) now()->year) : now()->year;
 @endphp
 <!DOCTYPE html>

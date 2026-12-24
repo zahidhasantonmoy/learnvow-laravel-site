@@ -224,9 +224,11 @@ class Book extends Model implements HasMedia
 
     public function registerMediaConversions(?Media $media = null): void
     {
-        $this->addMediaConversion('thumb')->width(180)->format('webp');
-        $this->addMediaConversion('card')->width(360)->format('webp');
-        $this->addMediaConversion('detail')->width(720)->format('webp');
+        // Quality matches scripts/prepare_r2_books.py: the small covers are rendered far
+        // below their pixel size, so high quality there is transfer weight nobody sees.
+        $this->addMediaConversion('thumb')->width(180)->format('webp')->quality(72);
+        $this->addMediaConversion('card')->width(360)->format('webp')->quality(76);
+        $this->addMediaConversion('detail')->width(720)->format('webp')->quality(82);
     }
 
     public function scopePublished(Builder $query): Builder
