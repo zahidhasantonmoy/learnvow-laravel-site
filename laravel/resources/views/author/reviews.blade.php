@@ -33,7 +33,7 @@
                                 @csrf
                                 <label for="author-reply-{{ $review->id }}" class="sr-only">{{ __('author.reviews.reply_label') }}</label>
                                 <textarea id="author-reply-{{ $review->id }}" name="author_reply" rows="2" required placeholder="{{ __('author.reviews.reply_placeholder') }}" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-sm"></textarea>
-                                <button type="submit" class="min-h-10 px-4 rounded-xl bg-brand text-white text-xs font-semibold cursor-pointer">{{ __('author.reviews.post_reply') }}</button>
+                                <button type="submit" class="min-h-12 px-4 rounded-xl bg-brand text-white text-xs font-semibold cursor-pointer">{{ __('author.reviews.post_reply') }}</button>
                             </form>
                         @endif
                     </article>

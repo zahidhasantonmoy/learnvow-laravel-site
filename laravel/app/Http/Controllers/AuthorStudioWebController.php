@@ -12,6 +12,7 @@ use App\Models\Follow;
 use App\Models\PrintOrder;
 use App\Models\Review;
 use App\Models\Tag;
+use App\Services\AdminOperationsService;
 use App\Services\AuthorEarningService;
 use App\Services\AuthorStudioService;
 use Illuminate\Http\RedirectResponse;
@@ -152,6 +153,11 @@ class AuthorStudioWebController extends Controller
         $printOrders = $bookIds !== []
             ? PrintOrder::query()
                 ->whereIn('book_id', $bookIds)
+                // Selected column by column, because a print order also carries the buyer's name,
+                // phone and full shipping address, and an author may not see a reader's personal
+                // data (roles doc). This screen needs the book, the count, the state and the date;
+                // the address belongs to Admin and the print partner, so it is never loaded here.
+                ->select(['id', 'book_id', 'quantity', 'status', 'created_at'])
                 ->with('book:id,title')
                 ->latest('id')
                 ->limit(50)
@@ -233,7 +239,7 @@ class AuthorStudioWebController extends Controller
 
     public function createBook(): View
     {
-        $maxSample = (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
+        $maxSample = (int) (app(AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
 
         return view('author.book-form', [
             'book' => null,
@@ -397,7 +403,7 @@ class AuthorStudioWebController extends Controller
      */
     private function validateBookForm(Request $request): array
     {
-        $maxSample = (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
+        $maxSample = (int) (app(AdminOperationsService::class)->currentSettings()['max_sample_percent'] ?? 50);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],

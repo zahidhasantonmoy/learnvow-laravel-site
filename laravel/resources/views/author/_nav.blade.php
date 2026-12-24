@@ -5,7 +5,7 @@
                 {{ __('author.studio_title') }}
             </span>
         </div>
-        <a href="{{ url('/'.app()->getLocale().'/my-library') }}" class="min-h-10 px-3.5 inline-flex items-center rounded-full border border-border-warm bg-paper-alt text-xs font-semibold text-navy hover:border-brand hover:text-brand transition">
+        <a href="{{ url('/'.app()->getLocale().'/my-library') }}" class="min-h-12 px-3.5 inline-flex items-center rounded-full border border-border-warm bg-paper-alt text-xs font-semibold text-navy hover:border-brand hover:text-brand transition">
             ← {{ __('author.nav.back_to_reader') }}
         </a>
     </div>
