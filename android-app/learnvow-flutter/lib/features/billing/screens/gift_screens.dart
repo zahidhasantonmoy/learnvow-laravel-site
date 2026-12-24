@@ -162,7 +162,20 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
                 return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
               }
               if (snapshot.hasError) {
-                return Text(friendlyError(context, snapshot.error!), style: const TextStyle(color: AppColors.error));
+                // A red line with no way out strands the reader on a flaky
+                // connection: give them a retry instead of forcing a screen exit.
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(friendlyError(context, snapshot.error!), style: const TextStyle(color: AppColors.error)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _reload,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(context.l10n.retry),
+                    ),
+                  ],
+                );
               }
               final data = snapshot.data!;
               if (data.sent.isEmpty && data.received.isEmpty) {

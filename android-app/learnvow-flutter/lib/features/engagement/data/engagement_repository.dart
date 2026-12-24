@@ -132,6 +132,14 @@ class EngagementRepository {
     await _api.post('/notifications/read-all');
   }
 
+  /// Authors this reader follows. Follow/unfollow already exists on the author
+  /// profile; without this the reader could never see or manage the list.
+  Future<List<Map<String, dynamic>>> following() async {
+    final response = await _api.get('/me/following');
+    final raw = response.data;
+    return asMapList(raw is Map ? asMap(raw)['data'] : raw);
+  }
+
   Future<ReferralData> referrals() async {
     final response = await _api.get('/referrals');
     return ReferralData.fromJson(asMap(response.data));

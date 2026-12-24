@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/bn_numeral.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/common.dart';
 import '../../account/models/account_models.dart';
@@ -754,6 +755,117 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     ],
                   ),
               ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Authors this reader follows.
+///
+/// Follow/unfollow already worked on the author profile and `GET /me/following`
+/// existed server-side, but nothing in the app ever listed them, so a reader
+/// could follow an author and then never find or undo it.
+class FollowingScreen extends ConsumerStatefulWidget {
+  const FollowingScreen({super.key});
+
+  @override
+  ConsumerState<FollowingScreen> createState() => _FollowingScreenState();
+}
+
+class _FollowingScreenState extends ConsumerState<FollowingScreen> {
+  late Future<List<Map<String, dynamic>>> _future;
+  final Set<String> _busySlugs = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _future = ref.read(engagementRepositoryProvider).following();
+  }
+
+  void _reload() => setState(() => _future = ref.read(engagementRepositoryProvider).following());
+
+  Future<void> _unfollow(String slug, String name) async {
+    setState(() => _busySlugs.add(slug));
+    try {
+      await ref.read(catalogRepositoryProvider).toggleFollow(slug);
+      if (!mounted) return;
+      showAppSnack(context, context.isBengali ? 'আনফলো করা হয়েছে: $name' : 'Unfollowed $name');
+      _reload();
+    } catch (error) {
+      if (mounted) showAppSnack(context, friendlyError(context, error), error: true);
+    } finally {
+      if (mounted) setState(() => _busySlugs.remove(slug));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bn = context.isBengali;
+    return Scaffold(
+      appBar: AppBar(title: Text(bn ? 'ফলো করা লেখক' : 'Authors you follow')),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return AppErrorView(message: friendlyError(context, snapshot.error!), onRetry: _reload);
+          }
+          final follows = snapshot.data ?? const <Map<String, dynamic>>[];
+          if (follows.isEmpty) {
+            return AppEmptyView(
+              icon: Icons.person_outline_rounded,
+              title: bn ? 'এখনো কাউকে ফলো করেননি' : 'You are not following anyone yet',
+              subtitle: bn
+                  ? 'লেখকের প্রোফাইল থেকে ফলো করলে নতুন বইয়ের খবর এখানে পাবেন।'
+                  : 'Follow an author from their profile to see their new books here.',
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: follows.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final author = asMap(follows[index]['author']);
+                final slug = author['slug']?.toString() ?? '';
+                final penBn = author['pen_name']?.toString() ?? '';
+                final penEn = author['pen_name_en']?.toString() ?? '';
+                final name = (bn ? penBn : penEn).isNotEmpty
+                    ? (bn ? penBn : penEn)
+                    : (penBn.isNotEmpty ? penBn : penEn);
+                final busy = _busySlugs.contains(slug);
+                return InfoCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.person_outline_rounded, color: AppColors.inkMuted),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: InkWell(
+                          onTap: slug.isEmpty ? null : () => context.push('/authors/$slug'),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              name.isEmpty ? (bn ? 'অজানা লেখক' : 'Unknown author') : name,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                            ),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: (busy || slug.isEmpty) ? null : () => _unfollow(slug, name),
+                        child: Text(busy ? '...' : (bn ? 'আনফলো' : 'Unfollow')),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
           );
         },

@@ -43,13 +43,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<_HomeData> _load() async {
     final rails = await ref.read(catalogRepositoryProvider).homeRails();
     List<LibraryItem> continueItems = const [];
+    List<BookSummary> forYou = const [];
     if (ref.read(isLoggedInProvider)) {
       try {
         final page = await ref.read(libraryRepositoryProvider).fetch(tab: 'all', perPage: 8);
         continueItems = page.items.where((item) => item.progressPercent > 0 && !item.completed).toList();
       } catch (_) {}
+      // Personalised rail. Never block the home screen on it: a guest has no
+      // recommendations and a failure here must not empty the catalog.
+      try {
+        forYou = await ref.read(catalogRepositoryProvider).forYou();
+      } catch (_) {}
     }
-    return _HomeData(rails: rails, continueItems: continueItems);
+    return _HomeData(rails: rails, continueItems: continueItems, forYou: forYou);
   }
 
   Future<void> _refresh() async {
@@ -159,6 +165,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                       ],
+                      if (data.forYou.isNotEmpty) ...[
+                        SectionHeader(title: context.isBengali ? 'আপনার জন্য' : 'For you'),
+                        BookRail(books: data.forYou, onTap: _openBook),
+                      ],
                       if (data.rails.free.isNotEmpty) ...[
                         SectionHeader(title: l10n.freeBooks),
                         BookRail(books: data.rails.free, onTap: _openBook),
@@ -188,10 +198,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _HomeData {
-  const _HomeData({required this.rails, required this.continueItems});
+  const _HomeData({required this.rails, required this.continueItems, this.forYou = const []});
 
   final HomeRails rails;
   final List<LibraryItem> continueItems;
+  final List<BookSummary> forYou;
 }
 
 class _ContinueCard extends ConsumerWidget {

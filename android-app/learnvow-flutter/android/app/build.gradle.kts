@@ -17,7 +17,10 @@ if (hasReleaseKeystore) {
 android {
     namespace = "com.learnvow.app"
     compileSdk = 36
-    ndkVersion = flutter.ndkVersion
+    // Pinned to the highest NDK any bundled plugin requires (share_plus,
+    // sqflite_android, url_launcher_android, webview_flutter_android).
+    // NDK releases are backward compatible, so the highest wins.
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

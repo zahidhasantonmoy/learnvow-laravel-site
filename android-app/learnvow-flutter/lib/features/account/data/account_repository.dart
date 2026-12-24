@@ -119,6 +119,17 @@ class AccountRepository {
     );
     await SharePlus.instance.share(ShareParams(files: [file], text: 'LearnVow invoice #$orderId'));
   }
+
+  /// Monthly payout statement PDF for an author payout.
+  Future<void> shareAuthorPayoutStatement(int payoutId) async {
+    final bytes = await _api.downloadBytes('/author/payouts/$payoutId/statement');
+    final file = XFile.fromData(
+      Uint8List.fromList(bytes.data ?? const []),
+      mimeType: 'application/pdf',
+      name: 'learnvow-payout-statement-$payoutId.pdf',
+    );
+    await SharePlus.instance.share(ShareParams(files: [file], text: 'LearnVow payout statement #$payoutId'));
+  }
 }
 
 Future<void> shareLink(String url, {String? text}) async {

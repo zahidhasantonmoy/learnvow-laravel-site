@@ -94,6 +94,8 @@ class _AuthorDashboardScreenState extends ConsumerState<AuthorDashboardScreen> {
                           const Divider(height: 1),
                           ListTile(leading: const Icon(Icons.payments_outlined), title: Text(l10n.earnings), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthorEarningsScreen()))),
                           const Divider(height: 1),
+                          ListTile(leading: const Icon(Icons.auto_graph_outlined), title: Text(context.isBengali ? 'রিডিং শেয়ার' : 'Reading shares'), subtitle: Text(context.isBengali ? 'সাবস্ক্রিপশন পুল থেকে মাসিক আয়' : 'Monthly share of the subscription pool'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthorReadingSharesScreen()))),
+                          const Divider(height: 1),
                           ListTile(leading: const Icon(Icons.request_quote_outlined), title: Text(l10n.payouts), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthorPayoutsScreen()))),
                         ],
                       ),
@@ -352,6 +354,14 @@ class _AuthorPayoutsScreenState extends ConsumerState<AuthorPayoutsScreen> {
     }
   }
 
+  Future<void> _shareStatement(int payoutId) async {
+    try {
+      await ref.read(accountRepositoryProvider).shareAuthorPayoutStatement(payoutId);
+    } catch (error) {
+      if (mounted) showAppSnack(context, friendlyError(context, error), error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -399,8 +409,26 @@ class _AuthorPayoutsScreenState extends ConsumerState<AuthorPayoutsScreen> {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          Expanded(child: Text(payout['status']?.toString() ?? '')),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(payout['status']?.toString() ?? ''),
+                                if (payout['created_at'] != null)
+                                  Text(
+                                    digitsText(context, payout['created_at'].toString().split('T').first),
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                              ],
+                            ),
+                          ),
                           Text(moneyText(context, (payout['amount_poisha'] as num?)?.toInt() ?? 0)),
+                          if (payout['id'] is num)
+                            IconButton(
+                              tooltip: context.isBengali ? 'স্টেটমেন্ট' : 'Statement',
+                              icon: const Icon(Icons.picture_as_pdf_outlined),
+                              onPressed: () => _shareStatement((payout['id'] as num).toInt()),
+                            ),
                         ],
                       ),
                     ),
@@ -474,6 +502,231 @@ class _AuthorApplicationScreenState extends ConsumerState<AuthorApplicationScree
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Monthly subscription reading-share pool for the author.
+///
+/// The Author Lite spec lists "monthly reading shares" alongside earnings and
+/// payouts, and `AccountRepository.authorReadingShares()` was already written,
+/// but nothing ever called it and no route reached a screen. This is that screen.
+class AuthorReadingSharesScreen extends ConsumerStatefulWidget {
+  const AuthorReadingSharesScreen({super.key});
+
+  @override
+  ConsumerState<AuthorReadingSharesScreen> createState() => _AuthorReadingSharesScreenState();
+}
+
+class _AuthorReadingSharesScreenState extends ConsumerState<AuthorReadingSharesScreen> {
+  late DateTime _month;
+  late Future<Map<String, dynamic>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _month = DateTime(now.year, now.month);
+    _future = _load();
+  }
+
+  String get _monthParam =>
+      '${_month.year.toString().padLeft(4, '0')}-${_month.month.toString().padLeft(2, '0')}';
+
+  Future<Map<String, dynamic>> _load() =>
+      ref.read(accountRepositoryProvider).authorReadingShares(month: _monthParam);
+
+  void _reload() => setState(() => _future = _load());
+
+  bool get _canGoNext {
+    final now = DateTime.now();
+    return _month.isBefore(DateTime(now.year, now.month));
+  }
+
+  void _shift(int delta) {
+    setState(() {
+      _month = DateTime(_month.year, _month.month + delta);
+      _future = _load();
+    });
+  }
+
+  String _monthLabel() {
+    const en = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const bn = [
+      'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+    ];
+    final name = context.isBengali ? bn[_month.month - 1] : en[_month.month - 1];
+    return '$name ${digitsText(context, _month.year)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bn = context.isBengali;
+    return Scaffold(
+      appBar: AppBar(title: Text(bn ? 'রিডিং শেয়ার' : 'Reading shares')),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _future,
+        builder: (context, snapshot) {
+          final header = Row(
+            children: [
+              IconButton(
+                onPressed: () => _shift(-1),
+                icon: const Icon(Icons.chevron_left_rounded),
+                tooltip: bn ? 'আগের মাস' : 'Previous month',
+              ),
+              Expanded(
+                child: Text(
+                  _monthLabel(),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                onPressed: _canGoNext ? () => _shift(1) : null,
+                icon: const Icon(Icons.chevron_right_rounded),
+                tooltip: bn ? 'পরের মাস' : 'Next month',
+              ),
+            ],
+          );
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Column(children: [header, const Expanded(child: Center(child: CircularProgressIndicator()))]);
+          }
+          if (snapshot.hasError) {
+            return Column(
+              children: [
+                header,
+                Expanded(child: AppErrorView(message: friendlyError(context, snapshot.error!), onRetry: _reload)),
+              ],
+            );
+          }
+
+          final data = snapshot.data!;
+          final pool = asMap(data['pool']);
+          final ledger = asMapList(data['ledger']);
+          final estimated = (pool['estimated_poisha'] as num?)?.toInt() ?? 0;
+          final authorPool = (pool['author_pool_poisha'] as num?)?.toInt() ?? 0;
+          final netRevenue = (pool['subscription_net_revenue_poisha'] as num?)?.toInt() ?? 0;
+          final minutes = (pool['author_qualifying_minutes'] as num?)?.toInt() ?? 0;
+          final sharePercent = pool['share_percent_display']?.toString() ?? '0.00%';
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              header,
+              const SizedBox(height: 8),
+              InfoCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bn ? 'এই মাসের আনুমানিক আয়' : 'Estimated earning this month',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    Text(
+                      moneyText(context, estimated),
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      bn
+                          ? 'মাস শেষ না হওয়া পর্যন্ত এটি চূড়ান্ত নয়।'
+                          : 'Not final until the month closes.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ShareStat(
+                      label: bn ? 'আপনার শেয়ার' : 'Your share',
+                      value: digitsText(context, sharePercent),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ShareStat(
+                      label: bn ? 'যোগ্য পাঠ (মিনিট)' : 'Qualifying minutes',
+                      value: digitsText(context, minutes),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ShareStat(
+                      label: bn ? 'মোট লেখক পুল' : 'Total author pool',
+                      value: moneyText(context, authorPool),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ShareStat(
+                      label: bn ? 'নিট সাবস্ক্রিপশন আয়' : 'Net subscription revenue',
+                      value: moneyText(context, netRevenue),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              InfoCard(
+                child: Text(
+                  bn
+                      ? 'একটি পাঠ তখনই গণনা হয় যখন পাঠক কমপক্ষে ১০ মিনিট পড়েন অথবা বইয়ের ১০% শেষ করেন। সাবস্ক্রিপশন আয়ের ৮০% (ফি বাদে) পড়ার সময় অনুযায়ী লেখকদের মধ্যে ভাগ হয়, প্রতি মাসে একবার।'
+                      : 'A read counts once the reader spends at least 10 minutes or finishes 10% of the book. 80% of subscription revenue after fees is shared by reading time, paid out monthly.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                bn ? 'পাঠ লেজার' : 'Read ledger',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 6),
+              if (ledger.isEmpty)
+                Text(
+                  bn ? 'এই মাসে কোনো যোগ্য পাঠ নেই।' : 'No qualifying reads yet.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else
+                ...ledger.take(50).map((entry) => _LedgerTile(entry: entry)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ShareStat extends StatelessWidget {
+  const _ShareStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 2),
+          Text(value, style: Theme.of(context).textTheme.titleMedium),
+        ],
       ),
     );
   }

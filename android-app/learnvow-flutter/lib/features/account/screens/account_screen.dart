@@ -73,6 +73,7 @@ class AccountScreen extends ConsumerWidget {
       _AccountLink(Icons.local_shipping_outlined, l10n.printOrder, '/print-orders'),
       _AccountLink(Icons.favorite_border_rounded, l10n.wishlist, '/wishlist'),
       _AccountLink(Icons.collections_bookmark_outlined, l10n.collections, '/collections'),
+      _AccountLink(Icons.person_search_outlined, context.isBengali ? 'ফলো করা লেখক' : 'Authors you follow', '/following'),
       _AccountLink(Icons.insights_outlined, l10n.readingStats, '/stats'),
       _AccountLink(Icons.translate_rounded, l10n.vocabulary, '/vocabulary'),
       _AccountLink(Icons.notifications_none_rounded, l10n.notifications, '/notifications'),

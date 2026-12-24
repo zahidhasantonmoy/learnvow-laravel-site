@@ -145,6 +145,13 @@ class CatalogRepository {
     });
   }
 
+  /// Personalised recommendations for the signed-in reader.
+  /// Requires auth, so callers must guard on [isLoggedInProvider].
+  Future<List<BookSummary>> forYou({int limit = 10}) async {
+    final response = await _api.get('/for-you', query: {'limit': limit});
+    return _parseBooks(response.data).items;
+  }
+
   Future<bool> toggleFollow(String authorSlug) async {
     final response = await _api.post('/authors/$authorSlug/follow');
     return asMap(response.data)['following'] == true;

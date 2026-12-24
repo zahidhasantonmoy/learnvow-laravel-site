@@ -175,6 +175,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/wishlist', builder: (context, state) => const WishlistScreen()),
+      GoRoute(path: '/following', builder: (context, state) => const FollowingScreen()),
       GoRoute(path: '/collections', builder: (context, state) => const CollectionsScreen()),
       GoRoute(
         path: '/collections/:id',
@@ -203,6 +204,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/author/books', builder: (context, state) => const AuthorBooksScreen()),
       GoRoute(path: '/author/earnings', builder: (context, state) => const AuthorEarningsScreen()),
       GoRoute(path: '/author/payouts', builder: (context, state) => const AuthorPayoutsScreen()),
+      GoRoute(path: '/author/reading-shares', builder: (context, state) => const AuthorReadingSharesScreen()),
       GoRoute(path: '/author/application', builder: (context, state) => const AuthorApplicationScreen()),
     ],
   );
@@ -219,6 +221,7 @@ bool _isProtected(String path) {
     '/gifts',
     '/print-orders',
     '/wishlist',
+    '/following',
     '/collections',
     '/stats',
     '/vocabulary',

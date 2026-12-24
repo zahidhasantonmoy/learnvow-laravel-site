@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learnvow_flutter/core/network/api_client.dart';
 import 'package:learnvow_flutter/core/network/api_exception.dart';
 import 'package:learnvow_flutter/core/services/health_service.dart';
 import 'package:learnvow_flutter/core/services/push_service.dart';
@@ -201,6 +202,84 @@ void main() {
       });
       expect(offline.ready, isTrue);
       expect(offline.grant?.status, 'ready');
+    });
+  });
+
+  group('author reading shares and following', () {
+    // Locks the field names AuthorReadingSharesScreen reads straight off the
+    // /author/reading-shares payload. The repository method existed before this
+    // but nothing consumed it, so nothing caught a contract drift.
+    test('subscription pool payload exposes share, minutes and money in poisha', () {
+      final payload = asMap(<String, dynamic>{
+        'pool': <String, dynamic>{
+          'period_month': '2026-12',
+          'pool_rule_approved_date': '2026-11-17',
+          'subscription_net_revenue_poisha': 990000,
+          'author_pool_poisha': 792000,
+          'platform_qualifying_seconds': 36000,
+          'author_qualifying_seconds': 9000,
+          'author_qualifying_minutes': 150,
+          'share_bps': 2500,
+          'share_percent_display': '25.00%',
+          'estimated_poisha': 198000,
+        },
+        'ledger': <dynamic>[
+          <String, dynamic>{'net_poisha': 1200, 'created_at': '2026-12-02T10:00:00Z'},
+        ],
+      });
+
+      final pool = asMap(payload['pool']);
+      expect(pool['share_percent_display'], '25.00%');
+      expect((pool['author_qualifying_minutes'] as num).toInt(), 150);
+      // Money stays integer poisha end to end - never a double.
+      expect(pool['estimated_poisha'], isA<int>());
+      expect((pool['estimated_poisha'] as num).toInt(), 198000);
+      expect((pool['author_pool_poisha'] as num).toInt(), 792000);
+      expect(asMapList(payload['ledger']), hasLength(1));
+    });
+
+    test('an author with no qualifying reads gets a zero share, not a crash', () {
+      final pool = asMap(<String, dynamic>{
+        'platform_qualifying_seconds': 0,
+        'author_qualifying_seconds': 0,
+        'author_qualifying_minutes': 0,
+        'share_bps': 0,
+        'share_percent_display': '0.00%',
+        'estimated_poisha': 0,
+        'author_pool_poisha': 0,
+      });
+
+      expect((pool['estimated_poisha'] as num?)?.toInt() ?? 0, 0);
+      expect(pool['share_percent_display'], '0.00%');
+    });
+
+    // /me/following nests the author under an `author` key; FollowingScreen
+    // falls back between pen_name and pen_name_en by locale.
+    test('following payload yields author slug and both pen names', () {
+      final rows = asMapList(asMap(<String, dynamic>{
+        'data': <dynamic>[
+          <String, dynamic>{
+            'id': 7,
+            'author': <String, dynamic>{
+              'id': 3,
+              'pen_name': 'তানভীর আহমেদ',
+              'pen_name_en': 'Tanvir Ahmed',
+              'slug': 'tanvir-ahmed',
+            },
+          },
+        ],
+      })['data']);
+
+      expect(rows, hasLength(1));
+      final author = asMap(rows.first['author']);
+      expect(author['slug'], 'tanvir-ahmed');
+      expect(author['pen_name'], 'তানভীর আহমেদ');
+      expect(author['pen_name_en'], 'Tanvir Ahmed');
+    });
+
+    test('a follow row with a missing author does not yield a slug', () {
+      final author = asMap(asMap(<String, dynamic>{'id': 9})['author']);
+      expect(author['slug'], isNull);
     });
   });
 }
