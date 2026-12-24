@@ -99,7 +99,7 @@
                                                     @foreach ($upIds as $id)
                                                         <input type="hidden" name="book_ids[]" value="{{ $id }}">
                                                     @endforeach
-                                                    <button type="submit" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-paper text-xs font-semibold cursor-pointer">↑ {{ __('engagement.collections.move_up') }}</button>
+                                                    <button type="submit" class="min-h-12 px-2.5 rounded-lg border border-border-warm bg-paper text-xs font-semibold cursor-pointer">↑ {{ __('engagement.collections.move_up') }}</button>
                                                 </form>
                                             @endif
                                             @if ($idx < count($ids) - 1)
@@ -109,13 +109,13 @@
                                                     @foreach ($downIds as $id)
                                                         <input type="hidden" name="book_ids[]" value="{{ $id }}">
                                                     @endforeach
-                                                    <button type="submit" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-paper text-xs font-semibold cursor-pointer">↓ {{ __('engagement.collections.move_down') }}</button>
+                                                    <button type="submit" class="min-h-12 px-2.5 rounded-lg border border-border-warm bg-paper text-xs font-semibold cursor-pointer">↓ {{ __('engagement.collections.move_down') }}</button>
                                                 </form>
                                             @endif
                                             <form method="POST" action="{{ route('collections.books.remove', [$collection, $book]) }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="min-h-10 px-2.5 rounded-lg border border-red-200 bg-red-50 text-red-800 text-xs font-semibold cursor-pointer">✕</button>
+                                                <button type="submit" class="min-h-12 px-2.5 rounded-lg border border-red-200 bg-red-50 text-red-800 text-xs font-semibold cursor-pointer">✕</button>
                                             </form>
                                         </div>
                                     </li>

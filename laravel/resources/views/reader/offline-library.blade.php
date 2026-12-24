@@ -54,7 +54,7 @@
                     @foreach ($entitledBooks as $book)
                         <li class="py-2.5 flex items-center justify-between gap-3">
                             <span class="font-serif font-semibold text-navy">{{ $book->title ?: $book->title_en }}</span>
-                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-10 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold shrink-0">
+                            <a href="{{ route('reader.show', ['slug' => $book->slug]) }}" class="min-h-12 px-4 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold shrink-0">
                                 Open Reader →
                             </a>
                         </li>
@@ -131,7 +131,7 @@
 
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
-                    delBtn.className = 'min-h-10 px-3 rounded-lg border border-red-200 bg-red-50 text-red-800 text-xs font-semibold cursor-pointer';
+                    delBtn.className = 'min-h-12 px-3 rounded-lg border border-red-200 bg-red-50 text-red-800 text-xs font-semibold cursor-pointer';
                     delBtn.textContent = '{{ __('launch.pwa.delete_book_btn') }}';
                     delBtn.addEventListener('click', async () => {
                         for (const u of item.urls) {

@@ -41,7 +41,8 @@ class EntitlementService
             }
         }
 
-        // 2. Unpublished books are invisible except to their active author or Admin/Super Admin.
+        // 2. Unpublished books are invisible except to their active author, Admin/Super Admin,
+        //    and anyone who already holds the book.
         if ($book->status !== 'published') {
             $book->loadMissing('author');
             if ($user === null) {
@@ -49,6 +50,18 @@ class EntitlementService
             }
 
             if ($book->author?->user_id === $user->id || $user->hasAnyRole(['admin', 'super-admin'])) {
+                return self::ACCESS_OWNED;
+            }
+
+            // A reader who already holds this book keeps it. Rejection and takedown stop new
+            // sales; they do not confiscate a purchase somebody has already paid for
+            // (roles doc, edge case 5). A takedown here is a reversible moderation hide —
+            // Admin can restore the book to published — not a destruction of the work.
+            //
+            // Subscription access deliberately does NOT survive: Premium is access to the
+            // live catalogue, and a book pulled from the catalogue leaves it. Only a direct
+            // entitlement — bought, gifted, or claimed while free — is permanent.
+            if ($this->hasDirectEntitlement($user, $book)) {
                 return self::ACCESS_OWNED;
             }
 
@@ -82,14 +95,7 @@ class EntitlementService
         }
 
         // 8. Direct ownership or gift entitlement (permanent, unaffected by subscription expiry or author suspension).
-        $hasDirectOwnership = UserBook::query()
-            ->where('user_id', $user->id)
-            ->where('book_id', $book->id)
-            ->whereIn('source', ['owned', 'gift', 'free'])
-            ->active()
-            ->exists();
-
-        if ($hasDirectOwnership) {
+        if ($this->hasDirectEntitlement($user, $book)) {
             return self::ACCESS_OWNED;
         }
 
@@ -121,6 +127,22 @@ class EntitlementService
         }
 
         return self::ACCESS_SAMPLE;
+    }
+
+    /**
+     * A permanent, non-subscription claim on this book: bought, gifted, or claimed while free.
+     *
+     * Kept separate from [resolve] because it is the one entitlement that outlives everything
+     * else — a lapsed subscription, a suspended author, a rejected or taken-down book.
+     */
+    private function hasDirectEntitlement(User $user, Book $book): bool
+    {
+        return UserBook::query()
+            ->where('user_id', $user->id)
+            ->where('book_id', $book->id)
+            ->whereIn('source', ['owned', 'gift', 'free'])
+            ->active()
+            ->exists();
     }
 
     public function hasFullAccess(?User $user, Book $book): bool

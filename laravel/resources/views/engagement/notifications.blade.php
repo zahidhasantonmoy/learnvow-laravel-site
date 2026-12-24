@@ -42,7 +42,7 @@
                         @if ($notification->read_at === null)
                             <form method="POST" action="{{ route('notifications.read', ['id' => $notification->id]) }}">
                                 @csrf
-                                <button type="submit" class="min-h-10 px-3 rounded-lg border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer">
+                                <button type="submit" class="min-h-12 px-3 rounded-lg border border-border-warm bg-paper text-xs font-semibold text-navy cursor-pointer">
                                     {{ __('engagement.notifications.mark_read') }}
                                 </button>
                             </form>

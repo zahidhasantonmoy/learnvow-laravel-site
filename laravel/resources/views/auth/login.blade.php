@@ -317,7 +317,7 @@
                             </div>
                             <div class="relative">
                                 <input id="login-password" name="password" type="password" autocomplete="current-password" required class="w-full min-h-12 px-4 pr-16 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand">
-                                <button type="button" data-toggle-pw="login-password" class="absolute right-2 top-1/2 -translate-y-1/2 min-h-10 px-2.5 text-xs font-semibold text-brand cursor-pointer">
+                                <button type="button" data-toggle-pw="login-password" class="absolute right-2 top-1/2 -translate-y-1/2 min-h-12 px-2.5 text-xs font-semibold text-brand cursor-pointer">
                                     {{ $locale === 'bn' ? 'দেখুন' : 'Show' }}
                                 </button>
                             </div>
@@ -343,7 +343,7 @@
                             <label for="reg-password" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.password_label') }}</label>
                             <div class="relative">
                                 <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" class="w-full min-h-12 px-4 pr-16 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand">
-                                <button type="button" data-toggle-pw="reg-password,reg-password-confirm" class="absolute right-2 top-1/2 -translate-y-1/2 min-h-10 px-2.5 text-xs font-semibold text-brand cursor-pointer">
+                                <button type="button" data-toggle-pw="reg-password,reg-password-confirm" class="absolute right-2 top-1/2 -translate-y-1/2 min-h-12 px-2.5 text-xs font-semibold text-brand cursor-pointer">
                                     {{ $locale === 'bn' ? 'দেখুন' : 'Show' }}
                                 </button>
                             </div>

@@ -47,7 +47,7 @@
                             type="button"
                             data-color-filter="{{ $key }}"
                             aria-pressed="{{ $key === 'all' ? 'true' : 'false' }}"
-                            class="min-h-10 px-3 rounded-full border text-xs font-semibold cursor-pointer {{ $key === 'all' ? 'bg-brand-deep text-paper border-brand-deep' : 'bg-surface text-navy border-border-warm' }}"
+                            class="min-h-12 px-3 rounded-full border text-xs font-semibold cursor-pointer {{ $key === 'all' ? 'bg-brand-deep text-paper border-brand-deep' : 'bg-surface text-navy border-border-warm' }}"
                         >
                             {{ $label }}
                         </button>
@@ -81,13 +81,13 @@
                             @if (\App\Support\FeatureFlag::enabled('quote_cards'))
                                 <div class="pt-2">
                                     @if ($highlight->quoteCard && $highlight->quoteCard->status === 'ready')
-                                        <a href="{{ route('quotes.show', ['token' => $highlight->quoteCard->share_token]) }}" class="inline-flex items-center min-h-10 px-3.5 rounded-lg bg-brand text-white text-xs font-semibold">
+                                        <a href="{{ route('quotes.show', ['token' => $highlight->quoteCard->share_token]) }}" class="inline-flex items-center min-h-12 px-3.5 rounded-lg bg-brand text-white text-xs font-semibold">
                                             {{ __('engagement.quotes.view_btn') }} →
                                         </a>
                                     @else
                                         <form method="POST" action="{{ route('quotes.create', $highlight) }}">
                                             @csrf
-                                            <button type="submit" class="inline-flex items-center min-h-10 px-3.5 rounded-lg border border-brand text-brand-deep bg-paper text-xs font-semibold cursor-pointer">
+                                            <button type="submit" class="inline-flex items-center min-h-12 px-3.5 rounded-lg border border-brand text-brand-deep bg-paper text-xs font-semibold cursor-pointer">
                                                 ✦ {{ __('engagement.quotes.create_btn') }}
                                             </button>
                                         </form>

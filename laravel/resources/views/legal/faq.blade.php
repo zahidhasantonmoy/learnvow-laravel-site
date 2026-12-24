@@ -72,7 +72,7 @@
                     x-show="q.trim() === '' || $el.dataset.faqText.includes(q.trim().toLowerCase())"
                     class="rounded-2xl bg-surface border border-border-warm p-5 space-y-2 shadow-xs"
                 >
-                    <summary class="font-serif text-lg font-bold text-brand-deep cursor-pointer min-h-10 flex items-center">{{ $faq['q'] }}</summary>
+                    <summary class="font-serif text-lg font-bold text-brand-deep cursor-pointer min-h-12 flex items-center">{{ $faq['q'] }}</summary>
                     <p class="text-sm sm:text-base text-navy/85 leading-relaxed pt-1">{{ $faq['a'] }}</p>
                 </details>
             @endforeach

@@ -97,7 +97,7 @@
         <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-surface/95 backdrop-blur px-2.5 sm:px-5 py-2 transition-all duration-200">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0 max-w-[65%] sm:max-w-[34%]">
-                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="reader-public-chrome min-h-10 min-w-10 px-2.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-paper-alt shrink-0" title="{{ __('reader.back_to_book') }}" aria-label="{{ __('reader.back_to_book') }}">
+                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="reader-public-chrome min-h-12 min-w-12 px-2.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-paper-alt shrink-0" title="{{ __('reader.back_to_book') }}" aria-label="{{ __('reader.back_to_book') }}">
                         ← <span class="hidden lg:inline ml-1">{{ __('reader.back_to_book') }}</span>
                     </a>
                     <div class="min-w-0">
@@ -143,30 +143,30 @@
 
                 <div class="flex flex-wrap items-center justify-end gap-1.5 max-w-full">
                     @if (! $isFixedLayout || count($tocData['chapters']) > 1)
-                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-toc" class="min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.toc') }}</button>
                     @endif
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
-                        <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-search" class="min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
                     @endunless
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ! $isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('engagement.tts.play') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('engagement.tts.play') }}</button>
                     @endif
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
-                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="reader-public-chrome min-h-10 px-2.5 inline-flex items-center rounded-lg border border-brand bg-brand-soft text-xs font-semibold text-brand-deep">{{ $locale === 'bn' ? 'অডিও' : 'Audio' }}</a>
+                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="reader-public-chrome min-h-12 px-2.5 inline-flex items-center rounded-lg border border-brand bg-brand-soft text-xs font-semibold text-brand-deep">{{ $locale === 'bn' ? 'অডিও' : 'Audio' }}</a>
                     @endif
-                    <button type="button" id="btn-save-bookmark" class="min-h-10 min-w-10 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}" aria-label="{{ __('reader.bookmark') }}">★</button>
+                    <button type="button" id="btn-save-bookmark" class="min-h-12 min-w-12 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}" aria-label="{{ __('reader.bookmark') }}">★</button>
                     @if ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-bookmarks" class="hidden sm:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="Bookmarked pages">{{ $locale === 'bn' ? 'বুকমার্ক' : 'Saved' }}</button>
+                        <button type="button" data-toggle-drawer="drawer-bookmarks" class="hidden sm:inline-flex min-h-12 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="Bookmarked pages">{{ $locale === 'bn' ? 'বুকমার্ক' : 'Saved' }}</button>
                     @endif
                     @unless ($isFixedLayout)
-                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
+                        <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
                     @endunless
                     @auth
-                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="reader-public-chrome hidden sm:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
+                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="reader-public-chrome hidden sm:inline-flex min-h-12 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
                     @endauth
-                    <button type="button" data-toggle-drawer="drawer-offline" class="hidden md:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
-                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-10 min-w-10 px-3 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
+                    <button type="button" data-toggle-drawer="drawer-offline" class="hidden md:inline-flex min-h-12 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
+                    <button type="button" data-toggle-drawer="drawer-settings" class="min-h-12 min-w-12 px-3 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
                 </div>
             </div>
         </header>
@@ -247,7 +247,7 @@
                     </div>
                 @endif
                 <div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-xs text-navy/80">
-                    <button type="button" id="btn-prev-chapter" class="min-h-10 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap">← <span class="hidden sm:inline">{{ __('reader.prev_chapter') }}</span></button>
+                    <button type="button" id="btn-prev-chapter" class="min-h-12 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap">← <span class="hidden sm:inline">{{ __('reader.prev_chapter') }}</span></button>
                     <div class="text-center space-y-0.5 min-w-0">
                         <p id="reader-progress-text" class="font-semibold text-navy truncate"></p>
                         <p class="text-[10px] sm:text-[11px] opacity-75 truncate">
@@ -256,7 +256,7 @@
                             <span id="reader-sync-badge">{{ auth()->check() ? __('reader.synced') : __('reader.guest_sync_note') }}</span>
                         </p>
                     </div>
-                    <button type="button" id="btn-next-chapter" class="min-h-10 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap"><span class="hidden sm:inline">{{ __('reader.next_chapter') }} </span>→</button>
+                    <button type="button" id="btn-next-chapter" class="min-h-12 sm:min-h-11 px-3 sm:px-4 rounded-xl border border-border-warm bg-surface font-semibold text-navy cursor-pointer whitespace-nowrap"><span class="hidden sm:inline">{{ __('reader.next_chapter') }} </span>→</button>
                 </div>
             </div>
         </footer>

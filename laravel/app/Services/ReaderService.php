@@ -34,15 +34,15 @@ class ReaderService
 
         $book = $query->firstOrFail();
 
-        if ($book->status !== 'published') {
-            $canPreviewUnpublished = $user !== null && (
-                $user->hasAnyRole(['admin', 'super-admin'])
-                || $book->author?->user_id === $user->id
-            );
-
-            if (! $canPreviewUnpublished) {
-                abort(404);
-            }
+        // A book that is not published is hidden from the catalogue, but it is not taken away
+        // from anyone who already holds it: a reader who bought it keeps it when the book is
+        // rejected or taken down (roles doc, edge case 5), and the library links straight here.
+        // EntitlementService is the single authority on that, so ask it rather than repeat the
+        // author/admin test and forget the buyer, which is how this page used to 404 on a book
+        // the reader's own library still listed.
+        if ($book->status !== 'published'
+            && $this->entitlements->resolve($user, $book) === EntitlementService::ACCESS_NONE) {
+            abort(404);
         }
 
         return $book;

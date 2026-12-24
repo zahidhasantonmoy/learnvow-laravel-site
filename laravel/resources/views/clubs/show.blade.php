@@ -146,7 +146,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status" value="hidden">
-                                        <button type="submit" class="min-h-10 px-3.5 rounded-lg border border-border-warm bg-paper-alt text-navy text-xs font-semibold cursor-pointer">
+                                        <button type="submit" class="min-h-12 px-3.5 rounded-lg border border-border-warm bg-paper-alt text-navy text-xs font-semibold cursor-pointer">
                                             {{ __('engagement.clubs.hide_post') }}
                                         </button>
                                     </form>
@@ -155,7 +155,7 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status" value="published">
-                                        <button type="submit" class="min-h-10 px-3.5 rounded-lg border border-brand/30 bg-brand-soft text-brand-deep text-xs font-semibold cursor-pointer">
+                                        <button type="submit" class="min-h-12 px-3.5 rounded-lg border border-brand/30 bg-brand-soft text-brand-deep text-xs font-semibold cursor-pointer">
                                             {{ __('engagement.clubs.unhide_post') }}
                                         </button>
                                     </form>

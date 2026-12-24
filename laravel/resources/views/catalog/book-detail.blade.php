@@ -429,7 +429,7 @@
                                 <form method="POST" action="{{ route('reviews.reply', $review) }}" class="mt-3 pt-3 border-t border-border-warm space-y-2">
                                     @csrf
                                     <textarea name="author_reply" rows="2" required maxlength="2000" placeholder="{{ __('engagement.reviews.reply_btn') }}…" class="w-full px-3 py-2 rounded-xl border border-border-warm bg-paper text-xs text-navy"></textarea>
-                                    <button type="submit" class="min-h-10 px-4 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer">
+                                    <button type="submit" class="min-h-12 px-4 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer">
                                         {{ __('engagement.reviews.reply_btn') }}
                                     </button>
                                 </form>
