@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AudiobookProgress;
 use App\Models\Book;
 use App\Models\BookChapter;
-use App\Models\User;
 use App\Services\DeviceService;
 use App\Services\EntitlementService;
 use App\Services\ReaderService;
@@ -82,8 +81,14 @@ class AudiobookController extends Controller
     public function streamChapter(Request $request, string $slug, string $chapter): Response
     {
         $user = $request->user('sanctum') ?? $request->user();
+
+        // A signed URL is NOT a bearer token. When it names a user, the request must carry
+        // that user's own session or Sanctum token.
         $uid = (int) $request->query('uid', 0);
-        $targetUser = $user ?? ($uid > 0 ? User::query()->find($uid) : null);
+        if ($uid !== 0 && $uid !== (int) ($user?->id ?? 0)) {
+            abort(403, __('drm.errors.access_denied'));
+        }
+        $targetUser = $user;
 
         $book = $this->reader->findReadableBook($slug, $targetUser);
         $chapterModel = $this->reader->resolveChapter($book, $chapter);
@@ -117,11 +122,71 @@ class AudiobookController extends Controller
         $bytes = ($chapterModel->audio_path && Storage::disk($chapterModel->audio_disk ?: 'r2')->exists($chapterModel->audio_path))
             ? (string) Storage::disk($chapterModel->audio_disk ?: 'r2')->get($chapterModel->audio_path)
             : '';
+        $size = strlen($bytes);
 
-        return response($bytes, 200, [
+        $headers = [
             'Content-Type' => 'audio/mpeg',
+            'Accept-Ranges' => 'bytes',
             'Cache-Control' => $isPaid ? 'private, no-store' : 'private, max-age=900',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+        ];
+
+        $rangeHeader = $request->header('Range');
+        if (is_string($rangeHeader) && trim($rangeHeader) !== '') {
+            $range = trim($rangeHeader);
+
+            if (preg_match('/^bytes=(\d*)-(\d*)$/i', $range, $matches) !== 1) {
+                return $this->rangeNotSatisfiable($size);
+            }
+
+            $startRaw = $matches[1];
+            $endRaw = $matches[2];
+
+            if (($startRaw === '' && $endRaw === '') || $size === 0) {
+                return $this->rangeNotSatisfiable($size);
+            }
+
+            if ($startRaw === '') {
+                $suffixLength = (int) $endRaw;
+                if ($suffixLength <= 0) {
+                    return $this->rangeNotSatisfiable($size);
+                }
+                $start = max(0, $size - $suffixLength);
+                $end = $size - 1;
+            } else {
+                $start = (int) $startRaw;
+                if ($start >= $size) {
+                    return $this->rangeNotSatisfiable($size);
+                }
+
+                if ($endRaw === '') {
+                    $end = $size - 1;
+                } else {
+                    $end = (int) $endRaw;
+                    if ($end < $start) {
+                        return $this->rangeNotSatisfiable($size);
+                    }
+                    $end = min($end, $size - 1);
+                }
+            }
+
+            $length = $end - $start + 1;
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+            $headers['Content-Length'] = (string) $length;
+
+            return response(substr($bytes, $start, $length), 206, $headers);
+        }
+
+        $headers['Content-Length'] = (string) $size;
+
+        return response($bytes, 200, $headers);
+    }
+
+    private function rangeNotSatisfiable(int $size): Response
+    {
+        return response('', 416, [
+            'Accept-Ranges' => 'bytes',
+            'Content-Range' => "bytes */{$size}",
         ]);
     }
 

@@ -26,6 +26,8 @@ class Device extends Model
         'user_agent',
         'last_seen_at',
         'revoked_at',
+        'fcm_token',
+        'fcm_token_updated_at',
     ];
 
     /**
@@ -36,6 +38,7 @@ class Device extends Model
         return [
             'last_seen_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'fcm_token_updated_at' => 'datetime',
         ];
     }
 

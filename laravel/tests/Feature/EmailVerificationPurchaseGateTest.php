@@ -82,6 +82,7 @@ test('New email registration sends welcome notification with 6-digit code + sign
         ->assertRedirect('/email/verify');
 
     $token = $user->createToken('test')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'test-device');
     $this->withToken($token)
         ->postJson('/api/v1/orders', ['type' => 'book', 'book_slug' => $book->slug])
         ->assertForbidden()

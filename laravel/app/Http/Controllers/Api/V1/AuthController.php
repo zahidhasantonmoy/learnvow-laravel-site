@@ -174,7 +174,29 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $token = $request->user()?->currentAccessToken();
+        $user = $request->user();
+        $token = $user?->currentAccessToken();
+        $deviceId = $request->header('X-Device-Id');
+
+        if (
+            (! is_string($deviceId) || trim($deviceId) === '')
+            && $token !== null
+            && isset($token->name)
+            && str_starts_with((string) $token->name, 'device:')
+        ) {
+            $deviceId = substr((string) $token->name, 7);
+        }
+
+        if ($user !== null && is_string($deviceId) && trim($deviceId) !== '') {
+            $user->devices()
+                ->where('device_id', trim($deviceId))
+                ->whereNull('revoked_at')
+                ->update([
+                    'fcm_token' => null,
+                    'fcm_token_updated_at' => null,
+                ]);
+        }
+
         if ($token !== null && method_exists($token, 'delete')) {
             $token->delete();
         }
@@ -184,6 +206,11 @@ class AuthController extends Controller
 
     private function resolveDeviceFingerprint(Request $request, ?string $deviceId): string
     {
+        $headerDeviceId = $request->header('X-Device-Id');
+        if (is_string($headerDeviceId) && trim($headerDeviceId) !== '') {
+            return trim($headerDeviceId);
+        }
+
         if (is_string($deviceId) && trim($deviceId) !== '') {
             return trim($deviceId);
         }

@@ -1,0 +1,42 @@
+[
+  {
+    "stage": "onboarding",
+    "step": "login",
+    "lg": {
+      "ok": true,
+      "me": {
+        "status": 200,
+        "body": "{\"id\":156,\"name\":\"[QA-TEST] LoadTest Reader 5\",\"email\":\"loadtest.reader05@vynixcore.top\",\"phone\":\"01799000005\",\"locale\":\"bn\",\"plan\":\"free\",\"status\":\"active\",\"roles\":[\"reader\"]}"
+      },
+      "url": "https://vynixcore.top/login",
+      "res": {
+        "status": 200,
+        "redirected": true,
+        "url": "https://vynixcore.top/"
+      }
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "after-logout",
+    "libUrl": "https://vynixcore.top/my-library",
+    "logoutFound": {
+      "kind": "form",
+      "action": "https://vynixcore.top/logout"
+    },
+    "afterLogout": {
+      "url": "https://vynixcore.top/",
+      "meStatus": 401,
+      "text": "LearnVow শেখার অঙ্গীকার Search catalogue Search Browse Books Free Books Reading Circles Publish a Book Digits: ১২৩ বাংলা Log in Start Free"
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "bfcache-back-leak",
+    "afterBack": {
+      "url": "https://vynixcore.top/login",
+      "meStatus": 401,
+      "text": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordless Phone + OTP, Email"
+    }
+  }
+]

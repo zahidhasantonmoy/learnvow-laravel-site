@@ -1,0 +1,619 @@
+[
+  {
+    "stage": "reader",
+    "step": "login",
+    "ok": true,
+    "lg": {
+      "ok": true,
+      "me": {
+        "status": 200,
+        "body": "{\"id\":153,\"name\":\"[QA-TEST] LoadTest Reader 2\",\"email\":\"loadtest.reader02@vynixcore.top\",\"phone\":\"01799000002\",\"locale\":\"bn\",\"plan\":\"free\",\"status\":\"active\",\"roles\":[\"reader\"]}"
+      },
+      "url": "https://vynixcore.top/login",
+      "res": {
+        "status": 200,
+        "redirected": true,
+        "url": "https://vynixcore.top/"
+      }
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "library",
+    "ok": true,
+    "url": "/my-library",
+    "status": 200,
+    "state": {
+      "title": "আমার লাইব্রেরি | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "আমার লাইব্রেরি"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/my-library",
+      "label": "/my-library"
+    },
+    "vitals": {
+      "lcp": 1256,
+      "cls": 0.004
+    },
+    "weight": {
+      "transferKB": 372,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "আমার লাইব্রেরি",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আপনার ইমেইল এখনো ভেরিফাই হয়নি। বই কিনতে",
+      "hasContinue": false
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "collections-page",
+    "ok": true,
+    "url": "/collections",
+    "status": 200,
+    "state": {
+      "title": "কালেকশন ও শেলফ | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "কালেকশন ও শেলফ"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/collections",
+      "label": "/collections"
+    },
+    "vitals": {
+      "lcp": 404,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "কালেকশন ও শেলফ",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আ"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "wishlist-page",
+    "ok": true,
+    "url": "/wishlist",
+    "status": 200,
+    "state": {
+      "title": "আমার উইশলিস্ট | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "আমার উইশলিস্ট"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/wishlist",
+      "label": "/wishlist"
+    },
+    "vitals": {
+      "lcp": 480,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "আমার উইশলিস্ট",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আ"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "wallet",
+    "ok": true,
+    "url": "/wallet",
+    "status": 200,
+    "state": {
+      "title": "অ্যাকাউন্ট ব্যালেন্স | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "অ্যাকাউন্ট ব্যালেন্স"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/wallet",
+      "label": "/wallet"
+    },
+    "vitals": {
+      "lcp": 312,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 7
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "অ্যাকাউন্ট ব্যালেন্স",
+      "label": true,
+      "hasEnglishWalletWord": false,
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আপনার ইমেইল এখনো ভেরিফাই হয়নি। বই কিনতে"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "subscription",
+    "ok": true,
+    "url": "/subscription",
+    "status": 200,
+    "state": {
+      "title": "LearnVow Premium | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "LearnVow Premium"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/subscription",
+      "label": "/subscription"
+    },
+    "vitals": {
+      "lcp": 336,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 7
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "LearnVow Premium",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আপনার ইমেইল এখনো ভেরিফাই হয়নি। বই কিনতে"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "notifications",
+    "ok": true,
+    "url": "/notifications",
+    "status": 200,
+    "state": {
+      "title": "নোটিফিকেশন সেন্টার | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "নোটিফিকেশন সেন্টার"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/notifications",
+      "label": "/notifications"
+    },
+    "vitals": {
+      "lcp": 196,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "url": "https://vynixcore.top/notifications",
+      "h1": "নোটিফিকেশন সেন্টার",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] L"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "profile-devices",
+    "ok": true,
+    "url": "/account/profile",
+    "status": 200,
+    "state": {
+      "title": "প্রোফাইল ও প্রাইভেসি | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "প্রোফাইল ও প্রাইভেসি"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/account/profile",
+      "label": "/account/profile"
+    },
+    "vitals": {
+      "lcp": 320,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 7
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "প্রোফাইল ও প্রাইভেসি",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আ"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "clubs",
+    "ok": true,
+    "url": "/clubs",
+    "status": 200,
+    "state": {
+      "title": "রিডিং সার্কেল | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "রিডিং সার্কেল"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/clubs",
+      "label": "/clubs"
+    },
+    "vitals": {
+      "lcp": 964,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "রিডিং সার্কেল",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আ"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "find-book",
+    "ok": true,
+    "url": "/en/books/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — Charles Dickens | LearnVow",
+      "lang": "en",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/books/a-christmas-carol",
+      "label": "/en/books/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 1624,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 276,
+      "decodedKB": 1092,
+      "resources": 20,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "bookPath": "/reader/a-christmas-carol"
+  },
+  {
+    "stage": "reader",
+    "step": "book-page",
+    "ok": true,
+    "url": "/reader/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — রিডার | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/reader/a-christmas-carol",
+      "label": "/reader/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 23848,
+      "cls": 0.016
+    },
+    "weight": {
+      "transferKB": 6311,
+      "decodedKB": 8960,
+      "resources": 22,
+      "navKB": 7
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "A Christmas Carol",
+      "price": null,
+      "hasReview": false
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "wishlist-toggle",
+    "ok": true,
+    "w": {
+      "clicked": false
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "review-submit",
+    "ok": true,
+    "rev": {
+      "submitted": true
+    },
+    "after": {
+      "url": "https://vynixcore.top/reader/a-christmas-carol",
+      "errors": []
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "reader-open",
+    "ok": true,
+    "url": "/reader//reader/a-christmas-carol",
+    "status": 404,
+    "state": {
+      "title": "404 — Page Not Found | LearnVow",
+      "lang": "en",
+      "h1": [
+        "This page could not be found"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/reader//reader/a-christmas-carol",
+      "label": "/reader//reader/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 200,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 43,
+      "resources": 2,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "text": "LearnVow শেখার অঙ্গীকার Home Browse Books Log in ERROR 404 This page could not be found The page you are looking for could not be found or has moved. Try searching our catalog below. Search Back to Home Browse Free Books © 2026 LearnVow · শেখার অঙ্গীকার",
+      "hasSettings": false,
+      "hasToc": false,
+      "hasProgress": false,
+      "readerEl": false
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "reader-settings-toggle",
+    "ok": true,
+    "toggled": {
+      "clicked": false
+    },
+    "panel": {
+      "panelVisible": false,
+      "text": "LearnVow শেখার অঙ্গীকার Home Browse Books Log in ERROR 404 This page could not be found The page you are looking for could not be found or has moved. Try searching our catalog below. Search Back to Home Browse Free Boo"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "reader-search",
+    "ok": true,
+    "s": {
+      "found": true,
+      "placeholder": "Search books or authors..."
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "checkout-trxid",
+    "ok": true,
+    "url": "/checkout/books//reader/a-christmas-carol",
+    "status": 404,
+    "state": {
+      "title": "404 — Page Not Found | LearnVow",
+      "lang": "en",
+      "h1": [
+        "This page could not be found"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/checkout/books//reader/a-christmas-carol",
+      "label": "/checkout/books//reader/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 100,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 43,
+      "resources": 2,
+      "navKB": 2
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "h1": "This page could not be found",
+      "hasTrx": false,
+      "hasTrxInput": false,
+      "hasPrice": null,
+      "text": "LearnVow শেখার অঙ্গীকার Home Browse Books Log in ERROR 404 This page could not be found The page you are looking for could not be found or has moved. Try searching our catalog below. Search Back to Home Browse Free Boo",
+      "url": "https://vynixcore.top/checkout/books//reader/a-christmas-carol"
+    },
+    "catalogNote": "all 184 books are free/public-domain (0 paid) — no TrxID checkout reachable"
+  },
+  {
+    "stage": "reader",
+    "step": "support-ticket",
+    "ok": true,
+    "url": "/support",
+    "status": 200,
+    "state": {
+      "title": "সাপোর্ট টিকেট | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "হেল্প ও সাপোর্ট টিকেট"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/support",
+      "label": "/support"
+    },
+    "vitals": {
+      "lcp": 216,
+      "cls": 0.01
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 861,
+      "resources": 15,
+      "navKB": 7
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "url": "https://vynixcore.top/support",
+      "h1": "হেল্প ও সাপোর্ট টিকেট",
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 2 ▾ আ"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "reports-page",
+    "ok": true,
+    "url": "/reports",
+    "status": 405,
+    "state": {
+      "title": "An Error Occurred: Method Not Allowed",
+      "lang": "en",
+      "h1": [
+        "Oops! An Error Occurred"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/reports",
+      "label": "/reports"
+    },
+    "vitals": {
+      "lcp": 148,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 0,
+      "resources": 0,
+      "navKB": 1
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "st": {
+      "url": "https://vynixcore.top/reports",
+      "h1": "Oops! An Error Occurred",
+      "text": "Oops! An Error Occurred The server returned a \"405 Method Not Allowed\". Something is broken. Please let us know what you were doing when th"
+    }
+  }
+]

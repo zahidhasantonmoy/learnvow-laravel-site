@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\OfflineDownloadResource;
 use App\Models\Book;
 use App\Models\OfflineDownload;
-use App\Models\User;
 use App\Services\DeviceService;
 use App\Services\EntitlementService;
 use App\Services\ReaderService;
@@ -123,8 +122,14 @@ class OfflineDownloadController extends Controller
     public function downloadSigned(Request $request, OfflineDownload $offlineDownload): Response
     {
         $user = $request->user('sanctum') ?? $request->user();
+
+        // A signed URL is NOT a bearer token. When it names a user, the request must carry
+        // that user's own session or Sanctum token.
         $uid = (int) $request->query('uid', 0);
-        $targetUser = $user ?? ($uid > 0 ? User::query()->find($uid) : null);
+        if ($uid !== 0 && $uid !== (int) ($user?->id ?? 0)) {
+            abort(403, __('drm.errors.access_denied'));
+        }
+        $targetUser = $user;
 
         if ($targetUser === null || $targetUser->id !== $offlineDownload->user_id) {
             abort(403, __('drm.errors.access_denied'));

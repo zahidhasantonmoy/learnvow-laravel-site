@@ -4,10 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\AccountDeletionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -107,7 +112,7 @@ class AccountProfileController extends Controller
         ]);
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, AccountDeletionService $deletions): RedirectResponse
     {
         $request->validate([
             'confirm_delete' => ['required', 'in:DELETE'],
@@ -120,31 +125,65 @@ class AccountProfileController extends Controller
             return back()->withErrors(['confirm_delete' => 'The sole Super Admin account cannot be self-deleted.']);
         }
 
-        AuditLog::query()->create([
-            'actor_id' => $user->id,
-            'action' => 'account.self_deleted',
-            'subject_type' => User::class,
-            'subject_id' => $user->id,
-            'before' => ['status' => $user->status],
-            'after' => ['status' => 'deleted'],
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
-
-        $user->tokens()->delete();
-        $user->devices()->whereNull('revoked_at')->update(['revoked_at' => now()]);
-        $user->forceFill([
-            'name' => 'Deleted User #'.$user->id,
-            'email' => null,
-            'phone' => null,
-            'google_id' => null,
-            'status' => 'banned',
-        ])->save();
+        $deletions->delete($user, $request->ip(), $request->userAgent());
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('status', 'Your account has been permanently deactivated and anonymized.');
+    }
+
+    public function destroyApi(Request $request, AccountDeletionService $deletions): JsonResponse
+    {
+        $request->validate([
+            'confirm_delete' => ['required', 'in:DELETE'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $deletions->delete($user, $request->ip(), $request->userAgent());
+
+        if ($request->hasSession()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return response()->json(['deleted' => true]);
+    }
+
+    public function updatePasswordApi(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->password === null || ! Hash::check((string) $validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['The provided password does not match your current password.'],
+            ]);
+        }
+
+        $user->forceFill([
+            'password' => Hash::make((string) $validated['password']),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        $currentToken = $user->currentAccessToken();
+        $currentTokenId = ($currentToken !== null && isset($currentToken->id)) ? $currentToken->id : null;
+
+        $user->tokens()
+            ->when($currentTokenId !== null, fn ($query) => $query->where('id', '!=', $currentTokenId))
+            ->delete();
+
+        return response()->json([
+            'message' => 'Password updated.',
+        ]);
     }
 }

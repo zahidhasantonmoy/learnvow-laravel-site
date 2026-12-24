@@ -6,13 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\GiftCode;
 use App\Models\Order;
-use App\Models\ReadingProgress;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
-use App\Models\UserBook;
 use App\Models\WalletTransaction;
+use App\Services\AdminOperationsService;
 use App\Services\BillingService;
 use App\Services\InvoiceService;
+use App\Services\LibraryEngagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +23,8 @@ class BillingController extends Controller
     public function __construct(
         private readonly BillingService $billing,
         private readonly InvoiceService $invoices,
+        private readonly AdminOperationsService $adminOps,
+        private readonly LibraryEngagementService $library,
     ) {}
 
     public function createOrder(Request $request): JsonResponse
@@ -66,7 +68,7 @@ class BillingController extends Controller
 
         return response()->json([
             'data' => $order->load('items'),
-            'manual_accounts' => config('learnvow.payments.manual_accounts', []),
+            'manual_accounts' => $this->adminOps->manualAccounts(),
         ], 201);
     }
 
@@ -144,7 +146,7 @@ class BillingController extends Controller
 
         return response()->json([
             'data' => $order->load('items'),
-            'manual_accounts' => config('learnvow.payments.manual_accounts', []),
+            'manual_accounts' => $this->adminOps->manualAccounts(),
         ], 201);
     }
 
@@ -208,49 +210,43 @@ class BillingController extends Controller
 
     public function myLibrary(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $validated = $request->validate([
+            'tab' => ['nullable', 'in:all,owned,premium,free,completed'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+        ]);
 
-        $entitlements = UserBook::query()
-            ->where('user_id', $user->id)
-            ->active()
-            ->with(['book' => fn ($q) => $q->with('author:id,pen_name,pen_name_en,slug')])
-            ->latest('granted_at')
-            ->get();
-
-        $progressByBook = ReadingProgress::query()
-            ->where('user_id', $user->id)
-            ->whereIn('book_id', $entitlements->pluck('book_id')->all())
-            ->get()
-            ->keyBy('book_id');
-
-        $data = $entitlements
-            ->filter(fn (UserBook $ub) => $ub->book !== null)
-            ->map(function (UserBook $ub) use ($progressByBook): array {
-                $progress = $progressByBook->get($ub->book_id);
-
-                return [
-                    'book_id' => $ub->book_id,
-                    'slug' => $ub->book->slug,
-                    'title' => $ub->book->title,
-                    'title_en' => $ub->book->title_en,
-                    'author' => $ub->book->author?->pen_name,
-                    'source' => $ub->source,
-                    'granted_at' => $ub->granted_at?->toIso8601String(),
-                    'progress' => $progress ? [
-                        'percent' => (float) $progress->percent,
-                        'chapter' => $progress->chapter,
-                        'page' => (int) $progress->page,
-                        'total_pages' => (int) $progress->total_pages,
-                        'reading_seconds' => (int) $progress->reading_seconds,
-                        'last_read_at' => $progress->last_read_at?->toIso8601String(),
-                    ] : null,
-                ];
-            })
-            ->values();
+        $paginator = $this->library->paginatedLibrary(
+            user: $request->user(),
+            tab: (string) ($validated['tab'] ?? 'all'),
+            perPage: (int) ($validated['per_page'] ?? 12),
+        );
 
         return response()->json([
-            'data' => $data,
-            'meta' => ['total' => $data->count()],
+            'data' => $paginator->items(),
+            'links' => [
+                'first' => $paginator->url(1),
+                'last' => $paginator->url($paginator->lastPage()),
+                'prev' => $paginator->previousPageUrl(),
+                'next' => $paginator->nextPageUrl(),
+            ],
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'from' => $paginator->firstItem(),
+                'last_page' => $paginator->lastPage(),
+                'path' => $paginator->path(),
+                'per_page' => $paginator->perPage(),
+                'to' => $paginator->lastItem(),
+                'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    public function showOrder(Request $request, Order $order): JsonResponse
+    {
+        Gate::authorize('view', $order);
+
+        return response()->json([
+            'data' => $order->load(['items.book', 'payments', 'giftCode']),
         ]);
     }
 
@@ -304,6 +300,7 @@ class BillingController extends Controller
             'currency' => config('learnvow.money.currency', 'BDT'),
             'cashout_allowed' => false,
             'topup_presets_poisha' => config('learnvow.money.wallet_topup_presets_poisha', [5000, 10000, 20000, 50000]),
+            'manual_accounts' => $this->adminOps->manualAccounts(),
             'pending_topups' => Order::query()
                 ->where('user_id', $user->id)
                 ->where('type', 'wallet_topup')
@@ -370,6 +367,7 @@ class BillingController extends Controller
             'can_use_premium' => $user->canUsePremium(),
             'has_used_trial' => $this->billing->hasUsedFreeTrial($user),
             'trial_days_remaining' => $trialDaysRemaining,
+            'manual_accounts' => $this->adminOps->manualAccounts(),
             'subscription' => $subscription,
             'events' => SubscriptionEvent::query()
                 ->where('user_id', $user->id)
@@ -413,7 +411,7 @@ class BillingController extends Controller
 
         return response()->json([
             'order' => $order,
-            'manual_accounts' => config('learnvow.payments.manual_accounts', []),
+            'manual_accounts' => $this->adminOps->manualAccounts(),
         ], 201);
     }
 

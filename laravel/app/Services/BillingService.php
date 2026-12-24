@@ -48,6 +48,7 @@ class BillingService
         private readonly EntitlementService $entitlements,
         ManualPaymentDriver $manualDriver,
         SslCommerzPaymentDriver $sslCommerzDriver,
+        private readonly AdminOperationsService $admin,
     ) {
         $this->drivers[$manualDriver->name()] = $manualDriver;
         $this->drivers[$sslCommerzDriver->name()] = $sslCommerzDriver;
@@ -1376,22 +1377,49 @@ class BillingService
 
     public function defaultPremiumPlan(): SubscriptionPlan
     {
-        return SubscriptionPlan::query()->firstOrCreate(
-            ['slug' => 'learnvow-premium-monthly'],
-            [
+        $settings = $this->admin->currentSettings();
+
+        $plan = SubscriptionPlan::query()
+            ->whereIn('slug', ['learnvow-premium-monthly', 'learnvow-premium'])
+            ->orderByRaw("CASE WHEN slug = 'learnvow-premium-monthly' THEN 0 ELSE 1 END")
+            ->first();
+
+        if ($plan === null) {
+            return SubscriptionPlan::query()->create([
+                'slug' => 'learnvow-premium-monthly',
                 'name' => 'LearnVow Premium',
                 'name_bn' => 'লার্নভাউ প্রিমিয়াম',
                 'description' => 'Read all subscription-included ebooks and listen to audiobooks ad-free for ৳99/month with a 7-day free trial.',
-                'price_poisha' => (int) config('learnvow.money.premium_monthly_poisha', 9900),
+                'price_poisha' => (int) $settings['premium_monthly_poisha'],
                 'currency' => (string) config('learnvow.money.currency', 'BDT'),
                 'billing_interval' => 'month',
                 'billing_interval_count' => 1,
-                'trial_days' => (int) config('learnvow.money.trial_days', 7),
-                'grace_days' => (int) config('learnvow.money.grace_days', 3),
+                'trial_days' => (int) $settings['trial_days'],
+                'grace_days' => (int) $settings['grace_days'],
                 'is_active' => true,
                 'features' => ['all_paid_ebooks', 'all_audiobooks', 'ad_free', 'sync_3_devices'],
-            ]
-        );
+            ]);
+        }
+
+        $dirty = false;
+        if ((int) $plan->price_poisha !== (int) $settings['premium_monthly_poisha']) {
+            $plan->price_poisha = (int) $settings['premium_monthly_poisha'];
+            $dirty = true;
+        }
+        if ((int) $plan->trial_days !== (int) $settings['trial_days']) {
+            $plan->trial_days = (int) $settings['trial_days'];
+            $dirty = true;
+        }
+        if ((int) $plan->grace_days !== (int) $settings['grace_days']) {
+            $plan->grace_days = (int) $settings['grace_days'];
+            $dirty = true;
+        }
+
+        if ($dirty) {
+            $plan->save();
+        }
+
+        return $plan->fresh();
     }
 
     /**

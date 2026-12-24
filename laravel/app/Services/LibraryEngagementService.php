@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\Collection as BookCollection;
 use App\Models\CollectionBook;
+use App\Models\ReadingProgress;
 use App\Models\User;
+use App\Models\UserBook;
 use App\Models\Wishlist;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -153,6 +156,125 @@ class LibraryEngagementService
         });
 
         return $collection->fresh(['books.author', 'books.category']);
+    }
+
+    public function updateCollection(BookCollection $collection, User $user, array $attributes): BookCollection
+    {
+        if ($collection->user_id !== $user->id) {
+            throw new AuthorizationException('You do not own this collection.');
+        }
+
+        $updates = [];
+        if (array_key_exists('name', $attributes)) {
+            $updates['name'] = trim((string) $attributes['name']);
+        }
+        if (array_key_exists('description', $attributes)) {
+            $updates['description'] = $attributes['description'] !== null ? trim((string) $attributes['description']) : null;
+        }
+        if (array_key_exists('is_public', $attributes)) {
+            $updates['is_public'] = (bool) $attributes['is_public'];
+        }
+
+        if ($updates !== []) {
+            $collection->forceFill($updates)->save();
+        }
+
+        return $collection->fresh(['books.author', 'books.category']);
+    }
+
+    public function deleteCollection(BookCollection $collection, User $user): void
+    {
+        if ($collection->user_id !== $user->id) {
+            throw new AuthorizationException('You do not own this collection.');
+        }
+
+        $collection->delete();
+    }
+
+    /**
+     * Paginated My Library with tab filtering and reader-friendly enrichment.
+     */
+    public function paginatedLibrary(User $user, string $tab = 'all', int $perPage = 12): LengthAwarePaginator
+    {
+        $perPage = max(1, min(48, $perPage));
+
+        $query = UserBook::query()
+            ->where('user_id', $user->id)
+            ->active()
+            ->whereHas('book');
+
+        if ($tab === 'owned') {
+            $query->whereIn('source', ['owned', 'gift']);
+        } elseif ($tab === 'premium') {
+            $query->where(function ($builder): void {
+                $builder->where('source', 'subscription')
+                    ->orWhereHas('book', fn ($book) => $book->where('is_subscription_included', true));
+            });
+        } elseif ($tab === 'free') {
+            $query->whereHas('book', function ($book): void {
+                $book->where(function ($inner): void {
+                    $inner->where('is_free', true)->orWhere('is_public_domain', true);
+                });
+            });
+        } elseif ($tab === 'completed') {
+            $query->whereIn(
+                'book_id',
+                ReadingProgress::query()
+                    ->where('user_id', $user->id)
+                    ->where('percent', '>=', 99)
+                    ->select('book_id')
+            );
+        }
+
+        $paginator = $query
+            ->with([
+                'book.author:id,pen_name,pen_name_en,slug',
+                'book.media',
+            ])
+            ->orderByDesc('granted_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $progressByBook = ReadingProgress::query()
+            ->where('user_id', $user->id)
+            ->whereIn('book_id', $paginator->getCollection()->pluck('book_id')->all())
+            ->get()
+            ->keyBy('book_id');
+
+        $paginator->through(function (UserBook $ub) use ($progressByBook): array {
+            $progress = $progressByBook->get($ub->book_id);
+            $progressPercent = $progress ? (float) $progress->percent : 0.0;
+
+            return [
+                'book_id' => $ub->book_id,
+                'slug' => $ub->book->slug,
+                'title' => $ub->book->title,
+                'title_en' => $ub->book->title_en,
+                'author' => $ub->book->author?->pen_name,
+                'source' => $ub->source,
+                'granted_at' => $ub->granted_at?->toIso8601String(),
+                'expires_at' => $ub->expires_at?->toIso8601String(),
+                'book_type' => $ub->book->book_type,
+                'has_audiobook' => (bool) $ub->book->has_audiobook,
+                'covers' => $ub->book->coverUrls(),
+                'is_free' => (bool) $ub->book->is_free,
+                'is_public_domain' => (bool) $ub->book->is_public_domain,
+                'is_subscription_included' => (bool) $ub->book->is_subscription_included,
+                'progress_percent' => $progressPercent,
+                'completed' => $progressPercent >= 99.0,
+                'progress' => $progress ? [
+                    'percent' => (float) $progress->percent,
+                    'chapter' => $progress->chapter,
+                    'page' => (int) $progress->page,
+                    'total_pages' => (int) $progress->total_pages,
+                    'reading_seconds' => (int) $progress->reading_seconds,
+                    'last_read_at' => $progress->last_read_at?->toIso8601String(),
+                ] : null,
+            ];
+        });
+
+        return $paginator;
     }
 
     /**

@@ -1,0 +1,171 @@
+{
+  "date": "2026-12-21",
+  "run_id": "run-20261221-01",
+  "target_url": "http://127.0.0.1:8001",
+  "mode": "local",
+  "commit": "352a8e9",
+  "retest_of": null,
+  "laravel_log_baseline_bytes": 0,
+  "snapshot": {
+    "status": "skipped",
+    "path": null
+  },
+  "total_duration_seconds": 33,
+  "capabilities": {
+    "book_submitted": true,
+    "book_published": true,
+    "payment_submitted": true,
+    "print_order_placed": true,
+    "ticket_opened": true,
+    "print_order_assigned": true
+  },
+  "roles": {
+    "guest": {
+      "order": 1,
+      "file_no": 1,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/01-guest-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/01-guest-findings.json",
+      "started_at": "2026-12-21T02:14:13-05:00",
+      "finished_at": "2026-12-21T02:16:55-05:00",
+      "duration_seconds": 162,
+      "retries": 0,
+      "slow_routes": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    },
+    "author": {
+      "order": 2,
+      "file_no": 3,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/03-author-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/03-author-findings.json",
+      "started_at": "2026-12-21T02:16:55-05:00",
+      "finished_at": "2026-12-21T02:19:37-05:00",
+      "duration_seconds": 202,
+      "retries": 0,
+      "slow_routes": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    },
+    "admin": {
+      "order": 3,
+      "file_no": 4,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/04-admin-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/04-admin-findings.json",
+      "started_at": "2026-12-21T02:19:37-05:00",
+      "finished_at": "2026-12-21T02:33:00-05:00",
+      "duration_seconds": 743,
+      "retries": 0,
+      "slow_routes": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    },
+    "reader": {
+      "order": 4,
+      "file_no": 2,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/02-reader-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/02-reader-findings.json",
+      "started_at": "2026-12-21T02:33:00-05:00",
+      "finished_at": "2026-12-21T02:36:35-05:00",
+      "duration_seconds": 215,
+      "retries": 0,
+      "slow_routes": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    },
+    "support": {
+      "order": 5,
+      "file_no": 6,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/06-support-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/06-support-findings.json",
+      "started_at": "2026-12-21T02:36:35-05:00",
+      "finished_at": "2026-12-21T02:40:13-05:00",
+      "duration_seconds": 218,
+      "retries": 0,
+      "slow_routes": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    },
+    "print-partner": {
+      "order": 6,
+      "file_no": 7,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/07-print-partner-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/07-print-partner-findings.json",
+      "started_at": "2026-12-21T02:40:13-05:00",
+      "finished_at": "2026-12-21T02:42:51-05:00",
+      "duration_seconds": 218,
+      "retries": 0,
+      "slow_routes": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    },
+    "super-admin": {
+      "order": 7,
+      "file_no": 5,
+      "status": "done",
+      "report": "qa-reports/2026-12-21/05-super-admin-report.md",
+      "findings_file": "qa-reports/2026-12-21/findings/05-super-admin-findings.json",
+      "started_at": "2026-12-21T02:42:51-05:00",
+      "finished_at": "2026-12-21T02:46:01-05:00",
+      "duration_seconds": 200,
+      "retries": 0,
+      "slow_rows": [],
+      "db_checks": 0,
+      "log_errors_matched": 0,
+      "counts": {
+        "P0": 0,
+        "P1": 0,
+        "P2": 0,
+        "blocked_by_upstream": 0
+      },
+      "created_qa_records": []
+    }
+  }
+}

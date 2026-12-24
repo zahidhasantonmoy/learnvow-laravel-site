@@ -27,6 +27,7 @@ return [
         'device_revoked' => 'This device has been revoked. Sign in again or manage your registered devices.',
         'not_free_book' => 'Direct unwatermarked EPUB download is only available for free and public-domain books.',
         'entitlement_required' => 'An active purchase or LearnVow Premium subscription is required for offline download.',
+        'pdf_entitlement_required' => 'This is a fixed-layout book. Buy this book once or start LearnVow Premium to read it. A free text sample is available on the book page.',
         'download_revoked' => 'This offline download grant has been revoked.',
         'download_limit_reached' => 'Maximum download count reached for this offline copy.',
         'download_not_ready' => 'Your personalized EPUB is still being prepared. Please retry in a moment.',

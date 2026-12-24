@@ -105,9 +105,11 @@ it('GUEST-005, GUEST-006, GUEST-007, GUEST-008, GUEST-012: serves localized logi
     $this->get('/en/publishing-guide')->assertOk()->assertSee('Step 1');
     $homeHtml = $this->get('/en')->assertOk()->getContent();
     expect($homeHtml)
-        ->toContain('/author/dashboard')
         ->toContain('/en/royalty-policy')
-        ->toContain('/en/publishing-guide');
+        ->toContain('/en/publishing-guide')
+        // Author Studio is an approved-author route that abort(403)s for everyone else, so a
+        // Guest is pointed at the public publishing guide instead of that dead end.
+        ->not->toContain('/author/dashboard');
 
     // GUEST-012: /library redirects guests to /login and loads for authenticated readers
     $this->get('/library')->assertRedirect('/login');

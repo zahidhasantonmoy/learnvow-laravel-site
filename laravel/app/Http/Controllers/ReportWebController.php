@@ -3,14 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
-use App\Models\Report;
-use App\Models\User;
+use App\Services\ReportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ReportWebController extends Controller
 {
+    public function __construct(
+        private readonly ReportService $reports,
+    ) {}
+
     public function create(Request $request): View
     {
         $selectedBook = null;
@@ -42,21 +45,15 @@ class ReportWebController extends Controller
             'evidence_url' => ['nullable', 'url', 'max:500'],
         ]);
 
-        /** @var User $user */
-        $user = $request->user();
+        $book = Book::query()->findOrFail((int) $validated['book_id']);
 
-        $report = Report::query()->create([
-            'reporter_id' => $user->id,
-            'reporter_name' => $user->name,
-            'reporter_email' => $user->email,
-            'reportable_type' => Book::class,
-            'reportable_id' => (int) $validated['book_id'],
-            'reason' => $validated['reason'],
-            'details' => trim($validated['details']),
-            'evidence_url' => $validated['evidence_url'] ?? null,
-            'status' => 'open',
-            'sla_due_at' => now()->addHours(Report::SLA_HOURS),
-        ]);
+        $report = $this->reports->submitBookReport(
+            user: $request->user(),
+            book: $book,
+            reason: (string) $validated['reason'],
+            details: (string) $validated['details'],
+            evidenceUrl: $validated['evidence_url'] ?? null,
+        );
 
         return redirect()
             ->route('reports.create')

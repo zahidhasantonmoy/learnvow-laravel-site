@@ -417,7 +417,9 @@ it('6. passes performance budget: public cache headers, primary HTML well under 
         'status' => 'published',
     ]);
 
-    // Guest home page: public cache header, < 250KB HTML, bounded query count
+    // Guest catalog pages stay browser-cacheable for Core Web Vitals, but NOT shared-cacheable
+    // while they carry a session cookie + CSRF token — a CDN would otherwise replay one
+    // visitor's session to the next. See PublicCacheHeaders.
     DB::flushQueryLog();
     DB::enableQueryLog();
     $homeRes = $this->get('/en');
@@ -425,7 +427,7 @@ it('6. passes performance budget: public cache headers, primary HTML well under 
     DB::disableQueryLog();
 
     $homeRes->assertOk();
-    expect((string) $homeRes->headers->get('cache-control'))->toContain('public');
+    expect((string) $homeRes->headers->get('cache-control'))->toContain('max-age=60');
     expect(strlen($homeRes->getContent()))->toBeLessThan(250 * 1024);
     expect($homeQueries)->toBeLessThanOrEqual(20);
 
@@ -437,7 +439,7 @@ it('6. passes performance budget: public cache headers, primary HTML well under 
     DB::disableQueryLog();
 
     $detailRes->assertOk();
-    expect((string) $detailRes->headers->get('cache-control'))->toContain('public');
+    expect((string) $detailRes->headers->get('cache-control'))->toContain('max-age=60');
     expect(strlen($detailRes->getContent()))->toBeLessThan(250 * 1024);
     expect($detailQueries)->toBeLessThanOrEqual(18);
 });

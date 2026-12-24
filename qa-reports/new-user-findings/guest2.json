@@ -1,0 +1,454 @@
+[
+  {
+    "step": "discovered-links-desktop",
+    "links": {
+      "bookLinks": [
+        "/en/books/a-christmas-carol",
+        "/en/books/a-connecticut-yankee-in-king-arthur-s-court",
+        "/en/books/a-course-of-pure-mathematics"
+      ],
+      "authorLinks": [
+        "/en/authors/charles-dickens",
+        "/en/authors/mark-twain"
+      ],
+      "catLinks": [
+        "/en/categories/fiction",
+        "/en/categories/islamic"
+      ],
+      "freeBook": "/en/books/a-christmas-carol"
+    }
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/en/books/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — Charles Dickens | LearnVow",
+      "lang": "en",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/books/a-christmas-carol",
+      "label": "/en/books/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 388,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 46,
+      "decodedKB": 1021,
+      "resources": 19,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "book page EN",
+    "meta": {
+      "title": "A Christmas Carol — Charles Dickens | LearnVow",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "metaDesc": "A Christmas Carol by Charles Dickens — a public domain fiction ebook in the LearnVow library.",
+      "canonical": "https://vynixcore.top/en/books/a-christmas-carol",
+      "hreflang": [
+        "en=https://vynixcore.top/en/books/a-christmas-carol",
+        "bn=https://vynixcore.top/bn/books/a-christmas-carol",
+        "x-default=https://vynixcore.top/en/books/a-christmas-carol"
+      ],
+      "robots": null,
+      "og": [
+        "og:type=book",
+        "og:site_name=LearnVow",
+        "og:title=A Christmas Carol — Charles Dickens | LearnVow",
+        "og:description=A Christmas Carol by Charles Dickens — a public domain fiction ebook in the LearnVow library.",
+        "og:url=https://vynixcore.top/en/books/a-christmas-carol",
+        "og:locale=en_US",
+        "og:image=https://vynixcore.top/covers/a-christmas-carol/detail.webp"
+      ],
+      "jsonldCount": 4,
+      "jsonldTypes": [
+        "Organization",
+        "WebSite",
+        "Book",
+        "BreadcrumbList"
+      ],
+      "jsonldPreview": [
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"name\":\"LearnVow\",\"alternateName\":\"শেখার অঙ্গীকার\",\"url\":\"https://vynixcore.top\"}",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"LearnVow\",\"url\":\"https://vynixcore.top\",\"inLanguage\":[\"en\",\"bn\"],\"potentialAction",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Book\",\"name\":\"A Christmas Carol\",\"alternateName\":\"A Christmas Carol\",\"url\":\"https://vynixcore.top/",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://"
+      ]
+    }
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/en/authors/charles-dickens",
+    "status": 200,
+    "state": {
+      "title": "Charles Dickens — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Charles Dickens"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/authors/charles-dickens",
+      "label": "/en/authors/charles-dickens"
+    },
+    "vitals": {
+      "lcp": 680,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 146,
+      "decodedKB": 1048,
+      "resources": 18,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "author page EN",
+    "meta": {
+      "title": "Charles Dickens — LearnVow",
+      "h1": [
+        "Charles Dickens"
+      ],
+      "metaDesc": "Charles Dickens (d. 1870) — Verified Public Domain author.",
+      "canonical": "https://vynixcore.top/en/authors/charles-dickens",
+      "hreflang": [
+        "en=https://vynixcore.top/en/authors/charles-dickens",
+        "bn=https://vynixcore.top/bn/authors/charles-dickens",
+        "x-default=https://vynixcore.top/en/authors/charles-dickens"
+      ],
+      "robots": null,
+      "og": [
+        "og:type=profile",
+        "og:site_name=LearnVow",
+        "og:title=Charles Dickens — LearnVow",
+        "og:description=Charles Dickens (d. 1870) — Verified Public Domain author.",
+        "og:url=https://vynixcore.top/en/authors/charles-dickens",
+        "og:locale=en_US",
+        "og:image=https://vynixcore.top/images/og-default.png"
+      ],
+      "jsonldCount": 5,
+      "jsonldTypes": [
+        "Organization",
+        "WebSite",
+        "Person",
+        "ItemList",
+        "BreadcrumbList"
+      ],
+      "jsonldPreview": [
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"name\":\"LearnVow\",\"alternateName\":\"শেখার অঙ্গীকার\",\"url\":\"https://vynixcore.top\"}",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"LearnVow\",\"url\":\"https://vynixcore.top\",\"inLanguage\":[\"en\",\"bn\"],\"potentialAction",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Person\",\"name\":\"Charles Dickens\",\"alternateName\":\"Charles Dickens\",\"description\":\"Charles Dickens ",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"ItemList\",\"name\":\"Published Books by Charles Dickens\",\"numberOfItems\":4,\"itemListElement\":[{\"@type",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://"
+      ]
+    }
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/en/categories/fiction",
+    "status": 200,
+    "state": {
+      "title": "Fiction — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Fiction"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/categories/fiction",
+      "label": "/en/categories/fiction"
+    },
+    "vitals": {
+      "lcp": 176,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 510,
+      "decodedKB": 1529,
+      "resources": 26,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "category page EN",
+    "meta": {
+      "title": "Fiction — LearnVow",
+      "h1": [
+        "Fiction"
+      ],
+      "metaDesc": "Explore curated Fiction ebooks and audiobooks on LearnVow with crisp Bengali typography and instant sample chapters.",
+      "canonical": "https://vynixcore.top/en/categories/fiction",
+      "hreflang": [
+        "en=https://vynixcore.top/en/categories/fiction",
+        "bn=https://vynixcore.top/bn/categories/fiction",
+        "x-default=https://vynixcore.top/en/categories/fiction"
+      ],
+      "robots": null,
+      "og": [
+        "og:type=website",
+        "og:site_name=LearnVow",
+        "og:title=Fiction — LearnVow",
+        "og:description=Explore curated Fiction ebooks and audiobooks on LearnVow with crisp Bengali typography and instant sample chapters.",
+        "og:url=https://vynixcore.top/en/categories/fiction",
+        "og:locale=en_US",
+        "og:image=https://vynixcore.top/images/og-default.png"
+      ],
+      "jsonldCount": 4,
+      "jsonldTypes": [
+        "Organization",
+        "WebSite",
+        "BreadcrumbList",
+        "ItemList"
+      ],
+      "jsonldPreview": [
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"name\":\"LearnVow\",\"alternateName\":\"শেখার অঙ্গীকার\",\"url\":\"https://vynixcore.top\"}",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"LearnVow\",\"url\":\"https://vynixcore.top\",\"inLanguage\":[\"en\",\"bn\"],\"potentialAction",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"https://",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"ItemList\",\"name\":\"Fiction\",\"numberOfItems\":12,\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,"
+      ]
+    }
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "note": "reader guest (free book)",
+    "slug": "a-christmas-carol",
+    "url": "/reader/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — Reader | LearnVow",
+      "lang": "en",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/reader/a-christmas-carol",
+      "label": "/reader/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 268,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 622,
+      "decodedKB": 2613,
+      "resources": 15,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "rstate": {
+      "text": "← Back to Book A Christmas Carol − 100% + Scroll 1P 2P Fit Width Page / 126 Go ★ Saved Offline Aa Loading PDF… 68% Page scrubber ← Previous · Sign in to sync reading position, bookmarks, and highlights across devices. Next →",
+      "hasPaywall": true,
+      "readerApp": true
+    }
+  },
+  {
+    "view": "desktop",
+    "lang": "bn",
+    "note": "book page BN",
+    "url": "/bn/books/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — Charles Dickens | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn/books/a-christmas-carol",
+      "label": "/bn/books/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 264,
+      "cls": 0.012
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 1092,
+      "resources": 20,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "meta": {
+      "title": "A Christmas Carol — Charles Dickens | LearnVow",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "metaDesc": "ডিকেন্সের সবচেয়ে প্রিয় বড়দিনের গল্প — কৃপণ স্ক্রুজের সঙ্গে তিন ভূতের সাক্ষাৎ: অতীত, বর্তমান ও ভবিষ্যৎ বড়দিন — আর এক রাতে মানুষ বদলে যাওয়া।",
+      "canonical": "https://vynixcore.top/bn/books/a-christmas-carol",
+      "hreflang": [
+        "en=https://vynixcore.top/en/books/a-christmas-carol",
+        "bn=https://vynixcore.top/bn/books/a-christmas-carol",
+        "x-default=https://vynixcore.top/en/books/a-christmas-carol"
+      ],
+      "robots": null,
+      "og": [
+        "og:type=book",
+        "og:site_name=LearnVow",
+        "og:title=A Christmas Carol — Charles Dickens | LearnVow",
+        "og:description=ডিকেন্সের সবচেয়ে প্রিয় বড়দিনের গল্প — কৃপণ স্ক্রুজের সঙ্গে তিন ভূতের সাক্ষাৎ: অতীত, বর্তমান ও ভবিষ্যৎ বড়দিন — আর এক রাতে মানুষ বদলে যাওয়া।",
+        "og:url=https://vynixcore.top/bn/books/a-christmas-carol",
+        "og:locale=bn_BD",
+        "og:image=https://vynixcore.top/covers/a-christmas-carol/detail.webp"
+      ],
+      "jsonldCount": 4,
+      "jsonldTypes": [
+        "Organization",
+        "WebSite",
+        "Book",
+        "BreadcrumbList"
+      ],
+      "jsonldPreview": [
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Organization\",\"name\":\"LearnVow\",\"alternateName\":\"শেখার অঙ্গীকার\",\"url\":\"https://vynixcore.top\"}",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"LearnVow\",\"url\":\"https://vynixcore.top\",\"inLanguage\":[\"en\",\"bn\"],\"potentialAction",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"Book\",\"name\":\"A Christmas Carol\",\"alternateName\":\"A Christmas Carol\",\"url\":\"https://vynixcore.top/",
+        "{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"হোম\",\"item\":\"https://v"
+      ]
+    }
+  },
+  {
+    "view": "desktop",
+    "lang": "bn",
+    "note": "category page BN",
+    "url": "/bn/categories/fiction",
+    "status": 200,
+    "state": {
+      "title": "কথাসাহিত্য — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "কথাসাহিত্য"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn/categories/fiction",
+      "label": "/bn/categories/fiction"
+    },
+    "vitals": {
+      "lcp": 220,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 1600,
+      "resources": 27,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "mobile",
+    "lang": "en",
+    "note": "book page mobile",
+    "url": "/en/books/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — Charles Dickens | LearnVow",
+      "lang": "en",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/books/a-christmas-carol",
+      "label": "/en/books/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 468,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 211,
+      "decodedKB": 1021,
+      "resources": 19,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "mobile",
+    "lang": "en",
+    "note": "reader guest mobile",
+    "slug": "a-christmas-carol",
+    "url": "/reader/a-christmas-carol",
+    "status": 200,
+    "state": {
+      "title": "A Christmas Carol — Reader | LearnVow",
+      "lang": "en",
+      "h1": [
+        "A Christmas Carol"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/reader/a-christmas-carol",
+      "label": "/reader/a-christmas-carol"
+    },
+    "vitals": {
+      "lcp": 132,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 622,
+      "decodedKB": 2613,
+      "resources": 15,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  }
+]

@@ -122,6 +122,7 @@ test('READER-001: API device delete revokes own device, forbids others, and 404s
     ]);
 
     $token = $reader1->createToken('test')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
 
     $this->withToken($token)
         ->deleteJson('/api/v1/me/devices/'.$otherDevice->id)
@@ -191,6 +192,7 @@ test('READER-003: Reader can create and reply to support tickets via web and API
     expect($ticket->messages()->count())->toBe(2);
 
     $token = $reader->createToken('support-api')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
     $this->withToken($token)
         ->postJson('/api/v1/support/tickets', [
             'subject' => 'API Ticket',
@@ -228,6 +230,7 @@ test('READER-004 & GP-004: /library, /my-library, /orders, and API /me/library &
     $this->actingAs($reader)->get('/orders')->assertOk();
 
     $token = $reader->createToken('lib')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
     $this->withToken($token)
         ->getJson('/api/v1/me/library')
         ->assertOk()
@@ -271,6 +274,7 @@ test('READER-005: Profile edit & delete prevent role/plan escalation and log aud
         ->and($reader->hasRole('super-admin'))->toBeFalse();
 
     $token = $reader->createToken('profile-api')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
     $this->withToken($token)
         ->patchJson('/api/v1/me', [
             'name' => 'API Updated Name',
@@ -354,6 +358,7 @@ test('READER-010 & READER-018: Owned book checkout redirects to library; duplica
     $book = makeQaPublishedBook(['price_bdt' => 12000]);
 
     $token = $reader->createToken('orders')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
     $first = $this->withToken($token)
         ->postJson('/api/v1/orders', ['type' => 'book', 'book_slug' => $book->slug])
         ->assertCreated()
@@ -382,6 +387,7 @@ test('READER-010 & READER-018: Owned book checkout redirects to library; duplica
 test('READER-013 & READER-025: Club API does not leak PII and vocabulary accepts meaning alias', function (): void {
     $reader = makeQaReader('pii.reader@learnvow.test');
     $token = $reader->createToken('eng')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
 
     $clubRes = $this->withToken($token)
         ->postJson('/api/v1/clubs', [
@@ -441,6 +447,7 @@ test('READER-015, READER-016, READER-017, READER-019, READER-020, READER-023: UI
         ->assertSee('৳0.00');
 
     $token = $reader->createToken('wallet')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'qa-test-device');
     $this->withToken($token)
         ->getJson('/api/v1/wallet')
         ->assertOk()

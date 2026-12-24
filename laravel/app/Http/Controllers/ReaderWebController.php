@@ -3,15 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\AudiobookProgress;
+use App\Models\User;
 use App\Models\UserBook;
 use App\Services\ReaderService;
+use App\Services\ReaderSessionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class ReaderWebController extends Controller
 {
     public function __construct(
         private readonly ReaderService $reader,
+        private readonly ReaderSessionService $sessions,
     ) {}
 
     public function show(Request $request, string $slug): View
@@ -48,10 +53,40 @@ class ReaderWebController extends Controller
             'tocData' => $tocData,
             'notebook' => $notebook,
             'sampleMode' => $sampleMode,
+            'embed' => $request->boolean('embed'),
             'initialChapterNumber' => $initialChapterNumber,
             'estimatedTotalPages' => $estimatedTotalPages,
             'initialCfi' => $request->query('cfi') ?: $notebook['progress']?->cfi,
         ]);
+    }
+
+    public function handoff(Request $request, string $token): RedirectResponse
+    {
+        $payload = $this->sessions->consume($token, $request->header('X-Device-Id'));
+
+        if ($payload === null) {
+            abort(410, 'This reader session link has expired or has already been used.');
+        }
+
+        $user = User::query()->find($payload['user_id'] ?? 0);
+        if ($user === null || $user->isBlocked()) {
+            abort(403, 'This reader session is no longer valid.');
+        }
+
+        Auth::guard('web')->login($user, true);
+        $request->session()->regenerate();
+
+        $query = ['slug' => (string) $payload['book_slug'], 'embed' => 1];
+        if (! empty($payload['chapter'])) {
+            $query['chapter'] = (int) $payload['chapter'];
+        }
+        if (! empty($payload['cfi'])) {
+            $query['cfi'] = (string) $payload['cfi'];
+        }
+
+        return redirect()
+            ->route('reader.show', $query)
+            ->header('Cache-Control', 'no-store');
     }
 
     public function notebook(Request $request, string $slug): View

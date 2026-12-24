@@ -31,7 +31,34 @@ class WebAuthController extends Controller
             $request->session()->forget(['otp_phone', 'otp_cooldown_until']);
         }
 
+        $this->rememberIntendedTarget($request);
+
         return view('auth.login');
+    }
+
+    /**
+     * Honour an explicit ?redirect= target from a Guest CTA (e.g. "Buy now" on a book page),
+     * so postLoginRedirect()'s redirect()->intended() returns the visitor to where they were.
+     * Only same-site relative paths are accepted — never an absolute or protocol-relative URL.
+     */
+    private function rememberIntendedTarget(Request $request): void
+    {
+        $redirect = $request->query('redirect');
+
+        if (! is_string($redirect) || $redirect === '') {
+            return;
+        }
+
+        if (! str_starts_with($redirect, '/') || str_starts_with($redirect, '//')) {
+            return;
+        }
+
+        // Never bounce the visitor back into the login/auth flow itself.
+        if (preg_match('#^/(en/|bn/)?(login|forgot-password|reset-password|auth/)#', $redirect) === 1) {
+            return;
+        }
+
+        $request->session()->put('url.intended', $redirect);
     }
 
     public function requestOtp(RequestOtpRequest $request): RedirectResponse

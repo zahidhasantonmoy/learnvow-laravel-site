@@ -1,0 +1,9 @@
+{
+  "role": "support",
+  "file_no": 6,
+  "run_date": "2026-12-21",
+  "target_url": "http://127.0.0.1:8001",
+  "commit": "352a8e9",
+  "findings": [],
+  "blocked_by_upstream": []
+}

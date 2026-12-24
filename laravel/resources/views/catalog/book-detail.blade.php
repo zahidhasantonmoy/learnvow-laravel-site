@@ -12,6 +12,8 @@
         : ($book->description_en ?: $book->description);
     $effectivePoisha = $book->effectivePricePoisha();
     $priceLabel = \App\Support\BnNumeral::formatPrice($effectivePoisha);
+    // Locale-aware login that returns the Guest to this exact book page after signing in.
+    $guestLoginUrl = url($localePrefix . '/login') . '?redirect=' . urlencode(request()->getRequestUri());
     $activePromo = $book->activePromotion();
     $pageTitle = $primaryTitle . ($authorName ? ' — ' . $authorName : '') . ' | ' . __('learnvow.brand');
     $metaDesc = \Illuminate\Support\Str::limit(strip_tags((string) ($description ?: $primaryTitle)), 155);
@@ -42,7 +44,7 @@
         ] : null,
         'offers' => [
             '@type' => 'Offer',
-            'price' => number_format($book->price_bdt / 100, 2, '.', ''),
+            'price' => number_format($effectivePoisha / 100, 2, '.', ''),
             'priceCurrency' => 'BDT',
             'availability' => 'https://schema.org/InStock',
             'url' => $canonical,
@@ -86,7 +88,7 @@
     'metaDescription' => $metaDesc,
     'canonical' => $canonical,
     'ogType' => 'book',
-    'ogImage' => $covers['detail'] ?? url('/favicon.ico'),
+    'ogImage' => $covers['detail'] ?: url('/images/og-default.png'),
 ])
 
 @push('jsonld')
@@ -224,11 +226,11 @@
                 <div class="rounded-2xl bg-surface border border-border-warm p-5 space-y-4" data-cta-mode="{{ $cta['mode'] }}">
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($cta['primary_action'] === 'register_free')
-                            <a href="{{ route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                            <a href="{{ $guestLoginUrl }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.register_free') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'login_to_buy')
-                            <a href="{{ route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                            <a href="{{ $guestLoginUrl }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.login_to_buy', ['price' => $priceLabel]) }}
                             </a>
                         @elseif ($cta['primary_action'] === 'read_free')
@@ -266,14 +268,14 @@
 
                         {{-- Premium Trial CTA when user does not have Premium --}}
                         @if ($cta['show_premium_cta'])
-                            <a href="{{ auth()->check() ? route('subscription.show') : route('login') }}" data-action="start-premium" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-brand-soft/60 hover:bg-brand-soft text-sm font-semibold transition">
+                            <a href="{{ auth()->check() ? route('subscription.show') : $guestLoginUrl }}" data-action="start-premium" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-brand-soft/60 hover:bg-brand-soft text-sm font-semibold transition">
                                 {{ __('catalog.cta.start_premium') }}
                             </a>
                         @endif
 
                         {{-- Gift CTA --}}
                         @if ($cta['show_gift'] && \App\Support\FeatureFlag::enabled('gifts'))
-                            <a href="{{ auth()->check() ? route('checkout.book', ['slug' => $book->slug, 'mode' => 'gift']) : route('login') }}" data-action="gift-book" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper-alt hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                            <a href="{{ auth()->check() ? route('checkout.book', ['slug' => $book->slug, 'mode' => 'gift']) : $guestLoginUrl }}" data-action="gift-book" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper-alt hover:bg-surface-muted text-sm font-semibold text-navy transition">
                                 {{ __('catalog.cta.gift_book') }}
                             </a>
                         @endif
@@ -299,7 +301,7 @@
 
                         {{-- Print / Licensed PDF CTA (bd_pod & print_pdf only; intl_pod hidden at launch) --}}
                         @if ($book->bd_pod || $book->print_pdf)
-                            <a href="{{ auth()->check() ? route('print.show', ['slug' => $book->slug]) : route('login') }}" data-action="order-print" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                            <a href="{{ auth()->check() ? route('print.show', ['slug' => $book->slug]) : $guestLoginUrl }}" data-action="order-print" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper hover:bg-surface-muted text-sm font-semibold text-navy transition">
                                 🖨 {{ __('launch.print.order_print_cta') }}
                             </a>
                         @endif

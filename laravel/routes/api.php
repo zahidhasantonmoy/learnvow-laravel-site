@@ -10,12 +10,17 @@ use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DictionaryController;
 use App\Http\Controllers\Api\V1\EngagementController;
+use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LocalPresignedUploadController;
+use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
+use App\Http\Controllers\Api\V1\PasswordResetApiController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\PrintController;
 use App\Http\Controllers\Api\V1\ReaderChapterController;
+use App\Http\Controllers\Api\V1\ReaderSessionController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SmsGatewayController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PhoneVerificationController;
@@ -25,13 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
-    Route::get('/health', function (): JsonResponse {
-        return response()->json([
-            'status' => 'ok',
-            'app' => config('app.name'),
-            'version' => 'v1',
-        ]);
-    })->name('api.v1.health');
+    Route::get('/health', [HealthController::class, 'show'])->name('api.v1.health');
 
     // Public Catalog API (Guest-visible, API Resources, no raw storage paths)
     Route::get('/books', [CatalogController::class, 'books'])->name('api.v1.books.index');
@@ -143,9 +142,17 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/register', [AuthController::class, 'register'])
             ->middleware('throttle:auth')
             ->name('api.v1.auth.register');
+
+        Route::post('/forgot-password', [PasswordResetApiController::class, 'forgot'])
+            ->middleware('throttle:auth')
+            ->name('api.v1.auth.forgot_password');
+
+        Route::post('/reset-password', [PasswordResetApiController::class, 'reset'])
+            ->middleware('throttle:auth')
+            ->name('api.v1.auth.reset_password');
     });
 
-    Route::middleware(['auth:sanctum', 'account.active'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'account.active', 'device.header'])->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])
             ->name('api.v1.auth.logout');
 
@@ -165,36 +172,54 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:otp-verify')
             ->name('api.v1.phone.verify');
 
-        Route::get('/me', function (Request $request): JsonResponse {
-            $user = $request->user();
-
-            return response()->json([
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
-                'locale' => $user->locale,
-                'plan' => $user->plan,
-                'status' => $user->status,
-                'roles' => $user->getRoleNames()->values(),
-            ]);
-        })->name('api.v1.me');
+        Route::get('/me', [MeController::class, 'show'])->name('api.v1.me');
 
         Route::patch('/me', [AccountProfileController::class, 'updateApi'])
             ->name('api.v1.me.update');
 
+        Route::delete('/me', [AccountProfileController::class, 'destroyApi'])
+            ->name('api.v1.me.destroy');
+
+        Route::put('/me/password', [AccountProfileController::class, 'updatePasswordApi'])
+            ->middleware('throttle:auth')
+            ->name('api.v1.me.password');
+
         Route::get('/me/library', [BillingController::class, 'myLibrary'])
             ->name('api.v1.me.library');
+
+        Route::post('/reader-session', [ReaderSessionController::class, 'store'])
+            ->middleware('throttle:reader-session')
+            ->name('api.v1.reader_session.store');
 
         Route::get('/me/devices', [DeviceController::class, 'index'])
             ->name('api.v1.me.devices.index');
 
+        Route::post('/me/devices/fcm-token', [DeviceController::class, 'updateFcmToken'])
+            ->name('api.v1.me.devices.fcm_token');
+
         Route::delete('/me/devices/{device}', [DeviceController::class, 'destroy'])
             ->name('api.v1.me.devices.destroy');
+
+        Route::get('/support/tickets', [SupportWebController::class, 'listApi'])
+            ->name('api.v1.support.tickets.index');
+
+        Route::get('/support/tickets/{ticket}', [SupportWebController::class, 'showApi'])
+            ->name('api.v1.support.tickets.show');
 
         Route::post('/support/tickets', [SupportWebController::class, 'storeApi'])
             ->middleware('throttle:auth')
             ->name('api.v1.support.tickets.store');
+
+        Route::post('/support/tickets/{ticket}/reply', [SupportWebController::class, 'replyApi'])
+            ->middleware('throttle:auth')
+            ->name('api.v1.support.tickets.reply');
+
+        Route::post('/reports', [ReportController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('api.v1.reports.store');
+
+        Route::get('/author/application', [AuthorApplicationController::class, 'show'])
+            ->name('api.v1.author.application');
 
         Route::post('/author/apply', [AuthorApplicationController::class, 'store'])
             ->name('api.v1.author.apply');
@@ -241,6 +266,9 @@ Route::prefix('v1')->group(function (): void {
         // Money Flow API: Checkout, Manual TrxID, Account Balance, Gifts, Premium Subscriptions & Invoices
         Route::get('/orders', [BillingController::class, 'listOrders'])
             ->name('api.v1.orders.index');
+
+        Route::get('/orders/{order}', [BillingController::class, 'showOrder'])
+            ->name('api.v1.orders.show');
 
         Route::post('/orders', [BillingController::class, 'createOrder'])
             ->middleware(['verified.purchase', 'throttle:payments'])
@@ -299,6 +327,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/wishlist/toggle', [EngagementController::class, 'toggleWishlist'])->name('api.v1.wishlist.toggle');
             Route::get('/collections', [EngagementController::class, 'listCollections'])->name('api.v1.collections.index');
             Route::post('/collections', [EngagementController::class, 'storeCollection'])->name('api.v1.collections.store');
+            Route::patch('/collections/{collection}', [EngagementController::class, 'updateCollection'])->name('api.v1.collections.update');
+            Route::delete('/collections/{collection}', [EngagementController::class, 'destroyCollection'])->name('api.v1.collections.destroy');
             Route::post('/collections/{collection}/books', [EngagementController::class, 'addCollectionBook'])->name('api.v1.collections.books.store');
             Route::patch('/collections/{collection}/reorder', [EngagementController::class, 'reorderCollection'])->name('api.v1.collections.reorder');
             Route::delete('/collections/{collection}/books/{book}', [EngagementController::class, 'removeCollectionBook'])->name('api.v1.collections.books.destroy');
@@ -317,6 +347,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/vocabulary', [EngagementController::class, 'storeVocabulary'])->name('api.v1.vocabulary.store');
             Route::get('/vocabulary/quiz', [EngagementController::class, 'quizFlashcards'])->name('api.v1.vocabulary.quiz');
             Route::post('/vocabulary/{entry}/review', [EngagementController::class, 'reviewFlashcard'])->name('api.v1.vocabulary.review');
+            Route::delete('/vocabulary/{entry}', [EngagementController::class, 'destroyVocabulary'])->name('api.v1.vocabulary.destroy');
         });
 
         Route::get('/referrals', [EngagementController::class, 'referralDashboard'])

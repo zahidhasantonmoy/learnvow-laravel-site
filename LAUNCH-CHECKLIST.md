@@ -172,7 +172,7 @@ Run these checks after **EVERY** deploy (accidentally blocking AI answer bots is
    ```
    - [ ] `OAI-SearchBot`, `PerplexityBot`, `ClaudeBot`, `Google-Extended`: **ALLOWED** on `/`
    - [ ] `GPTBot`, `CCBot`, `Bytespider`: **DISALLOWED** (`Disallow: /`)
-   - [ ] Private routes disallowed: `/reader/`, `/audiobook/`, `/checkout/`, `/wallet/`, `/account/`, `/admin/`, `/print-partner/`, `/api/`
+   - [ ] Private routes disallowed: `/reader/`, `/audiobook/`, `/checkout/`, `/wallet/`, `/account/`, `/admin/`, `/print-partner/`, `/api/`, `/author/`, `/orders/`, `/my-library`, `/library`, `/support*`, `/print-orders`, `/print-pdfs/`, `/offline-library`, `/gifts/`, `/notifications`, `/wishlist`, `/collections`, `/reading-stats`, `/vocabulary`, `/referrals`, `/subscription`, `/become-author`, `/reports/create`
 2. **Sitemap & `llms.txt` check:**
    - [ ] `curl -I https://learnvow.com/sitemap.xml` returns `200 OK` (`application/xml`) with `en`/`bn`/`x-default` `hreflang` and NO unpublished/draft books.
    - [ ] `curl -s https://learnvow.com/llms.txt` returns `200 OK` (`text/plain`).
@@ -184,6 +184,21 @@ Run these checks after **EVERY** deploy (accidentally blocking AI answer bots is
 4. **Core Web Vitals & Payload check:**
    - [ ] Primary catalog pages (Home, Browse, Book Detail) total transfer < **1 MB**.
    - [ ] Run PageSpeed Insights / Lighthouse mobile test: targets **LCP <= 2.5s**, **INP <= 200ms**, **CLS <= 0.1**.
+
+### Known pre-launch items (from the Guest role audit, 2026-12-23)
+
+- [ ] **No rate limiter on guest-reachable API endpoints.** `throttleApi()` is never called in
+      `bootstrap/app.php`, and `GET /api/v1/books`, `/books/{slug}`, `/search`, `/categories`,
+      `/authors/{slug}`, `/dictionary`, `/books/{slug}/chapters` and `/books/{slug}/search` carry no
+      `throttle:` middleware. `/books/{slug}/search` is the worst case: it runs `strip_tags()` over
+      every sample chapter on each anonymous call. Deferred by the owner on 2026-12-23 — fix before
+      public launch. See `qa-reports/guest-ui-ux-audit.md` §13.
+- [ ] **Anonymous catalog pages are browser-cached, not CDN-cached.** `PublicCacheHeaders` now emits
+      `private, max-age=60` whenever a response carries a session cookie, because a shared cache
+      would otherwise replay one visitor's session cookie and CSRF token to the next. Restoring true
+      CDN caching needs anonymous catalog pages served without a session, which the CSRF-protected
+      locale/numeral toggle forms in `layouts/app.blade.php` currently prevent. See
+      `qa-reports/guest-ui-ux-audit.md` §3.
 
 ---
 

@@ -51,6 +51,7 @@ it('registers and logs in via phone OTP on API with queued job, auto reader role
     expect($token)->toBeString()->not->toBeEmpty();
 
     $this->withHeader('Authorization', 'Bearer '.$token)
+        ->withHeader('X-Device-Id', 'android-pixel-1')
         ->getJson('/api/v1/me')
         ->assertOk()
         ->assertJsonPath('phone', '+8801755112233');

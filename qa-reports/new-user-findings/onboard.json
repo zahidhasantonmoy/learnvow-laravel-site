@@ -1,0 +1,267 @@
+[
+  {
+    "stage": "onboarding",
+    "step": "login-page-inspect",
+    "url": "/login",
+    "status": 200,
+    "state": {
+      "title": "Sign in to LearnVow — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Sign in to LearnVow"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/login",
+      "label": "/login"
+    },
+    "vitals": {
+      "lcp": 812,
+      "cls": 0.011
+    },
+    "weight": {
+      "transferKB": 178,
+      "decodedKB": 278,
+      "resources": 9,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "formInfo": {
+      "inputs": [
+        {
+          "name": "_token",
+          "type": "hidden",
+          "placeholder": "",
+          "id": ""
+        },
+        {
+          "name": "locale",
+          "type": "hidden",
+          "placeholder": "",
+          "id": ""
+        },
+        {
+          "name": "redirect",
+          "type": "hidden",
+          "placeholder": "",
+          "id": ""
+        },
+        {
+          "name": "_token",
+          "type": "hidden",
+          "placeholder": "",
+          "id": ""
+        },
+        {
+          "name": "phone",
+          "type": "tel",
+          "placeholder": "017XXXXXXXX",
+          "id": "otp-phone"
+        },
+        {
+          "name": "_token",
+          "type": "hidden",
+          "placeholder": "",
+          "id": ""
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "placeholder": "",
+          "id": "login-email"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "placeholder": "",
+          "id": "login-password"
+        },
+        {
+          "name": "_token",
+          "type": "hidden",
+          "placeholder": "",
+          "id": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "placeholder": "",
+          "id": "reg-name"
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "placeholder": "",
+          "id": "reg-email"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "placeholder": "",
+          "id": "reg-password"
+        },
+        {
+          "name": "password_confirmation",
+          "type": "password",
+          "placeholder": "",
+          "id": "reg-password-confirm"
+        }
+      ],
+      "links": [
+        "LearnVow",
+        "← Home",
+        "Forgot password?",
+        "Continue with Google"
+      ],
+      "googleBtn": true,
+      "forgotLink": true,
+      "registerTab": true
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "register-error-cases",
+    "regErrorCases": [
+      {
+        "name": "invalid-email",
+        "email": "not-an-email",
+        "password": "Test#123456",
+        "password_confirmation": "Test#123456",
+        "expect": "email",
+        "formFound": {
+          "hasEmail": true,
+          "hasPass": true
+        },
+        "submitted": true,
+        "state": {
+          "url": "https://vynixcore.top/login",
+          "errors": [],
+          "bodySnippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordless Phone + OTP, Email, or Google. Your library, highlights, and reading progress"
+        }
+      },
+      {
+        "name": "short-password",
+        "email": "qa.test.short@example.com",
+        "password": "123",
+        "password_confirmation": "123",
+        "expect": "password",
+        "formFound": {
+          "hasEmail": true,
+          "hasPass": true
+        },
+        "submitted": true,
+        "state": {
+          "url": "https://vynixcore.top/login",
+          "errors": [],
+          "bodySnippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordless Phone + OTP, Email, or Google. Your library, highlights, and reading progress"
+        }
+      },
+      {
+        "name": "password-mismatch",
+        "email": "qa.test.mismatch@example.com",
+        "password": "Test#123456",
+        "password_confirmation": "Test#654321",
+        "expect": "password",
+        "formFound": {
+          "hasEmail": true,
+          "hasPass": true
+        },
+        "submitted": true,
+        "state": {
+          "url": "https://vynixcore.top/login",
+          "errors": [],
+          "bodySnippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordless Phone + OTP, Email, or Google. Your library, highlights, and reading progress"
+        }
+      }
+    ]
+  },
+  {
+    "stage": "onboarding",
+    "step": "forgot-password",
+    "url": "/forgot-password",
+    "status": 200,
+    "state": {
+      "title": "Reset Password — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Forgot your password?"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/forgot-password",
+      "label": "/forgot-password"
+    },
+    "vitals": {
+      "lcp": 364,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 278,
+      "resources": 9,
+      "navKB": 2
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "fpForm": {
+      "inputs": [
+        {
+          "name": "_token",
+          "type": "hidden"
+        },
+        {
+          "name": "email",
+          "type": "email"
+        }
+      ],
+      "hasEmail": true,
+      "text": "LearnVow শেখার অঙ্গীকার Back to Login Forgot your password? Enter your registered email address and we will send a single-use password reset link. Email address Email Password Re"
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "login-attempt-existing-reader",
+    "cred": {
+      "email": "qa.audit.20261222@vynixcore.top"
+    },
+    "loginResult": {
+      "ok": true,
+      "status": 200,
+      "finalUrl": "https://vynixcore.top/",
+      "action": "https://vynixcore.top/login/email"
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "auth-state",
+    "meCheck": {
+      "status": 200,
+      "body": "{\"id\":151,\"name\":\"[QA-TEST] Audit Reader\",\"email\":\"qa.audit.20261222@vynixcore.top\",\"phone\":null,\"locale\":\"en\",\"plan\":\"free\",\"status\":\"active\",\"roles\":[\"reader\""
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "bfcache-back-leak",
+    "libUrl": "https://vynixcore.top/my-library",
+    "afterLogout": {
+      "url": "https://vynixcore.top/logout",
+      "text": "Oops! An Error Occurred The server returned a \"405 Method Not Allowed\". Something is broken. Please let us know what yo"
+    },
+    "afterBack": {
+      "url": "https://vynixcore.top/my-library",
+      "meStatus": 200,
+      "text": "LearnVow শেখার অঙ্গীকার Search catalogue Search Browse Books Free Books Reading Circles Publish a Book Digits: ১২৩ বাংলা"
+    }
+  }
+]

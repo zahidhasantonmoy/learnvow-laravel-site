@@ -1,0 +1,202 @@
+[
+  {
+    "stage": "author",
+    "step": "login-reader",
+    "lg": {
+      "ok": true,
+      "me": {
+        "status": 200,
+        "body": "{\"id\":157,\"name\":\"[QA-TEST] LoadTest Reader 6\",\"email\":\"loadtest.reader06@vynixcore.top\",\"phone\":\"01799000006\",\"locale\":\"bn\",\"plan\":\"free\",\"status\":\"active\",\"roles\":[\"reader\"]}"
+      },
+      "url": "https://vynixcore.top/login",
+      "res": {
+        "status": 200,
+        "redirected": true,
+        "url": "https://vynixcore.top/"
+      }
+    }
+  },
+  {
+    "stage": "author",
+    "step": "become-author-form",
+    "url": "/become-author",
+    "status": 200,
+    "state": {
+      "title": "LearnVow লেখক হিসেবে আবেদন করুন — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "LearnVow লেখক হিসেবে আবেদন করুন"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/become-author",
+      "label": "/become-author"
+    },
+    "vitals": {
+      "lcp": 364,
+      "cls": 0.005
+    },
+    "weight": {
+      "transferKB": 215,
+      "decodedKB": 491,
+      "resources": 12,
+      "navKB": 3
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "baForm": {
+      "inputs": [
+        {
+          "name": "_token",
+          "type": "hidden"
+        },
+        {
+          "name": "locale",
+          "type": "hidden"
+        },
+        {
+          "name": "redirect",
+          "type": "hidden"
+        },
+        {
+          "name": "_token",
+          "type": "hidden"
+        },
+        {
+          "name": "_token",
+          "type": "hidden"
+        },
+        {
+          "name": "pen_name",
+          "type": "text"
+        },
+        {
+          "name": "pen_name_en",
+          "type": "text"
+        },
+        {
+          "name": "bio",
+          "type": "textarea"
+        },
+        {
+          "name": "bkash_number",
+          "type": "tel"
+        },
+        {
+          "name": "nid_number",
+          "type": "text"
+        },
+        {
+          "name": "id_document",
+          "type": "file"
+        }
+      ],
+      "h1": "LearnVow লেখক হিসেবে আবেদন করুন",
+      "text": "LearnVow শেখার অঙ্গীকার EN লগ আউট LearnVow লেখক হিসেবে আবেদন করুন আপনার বর্তমান পাঠক অ্যাকাউন্ট থেকেই ইবুক ও অডিওবুক প্রকাশ করুন এবং নিট বিক্রয়ের ৮০% আয় করুন। ছদ্মনাম / লেখকের নাম ইংরেজি নাম (ঐচ্ছিক) সংক্ষিপ্ত লেখক পরিচিতি পার্সোনাল বিকাশ নম্বর (মাসিক পেআউ"
+    }
+  },
+  {
+    "stage": "author",
+    "step": "application-fill",
+    "filled": {
+      "filled": true
+    },
+    "uploadOk": true,
+    "uploadErr": null
+  },
+  {
+    "stage": "author",
+    "step": "application-submit",
+    "app": {
+      "submitted": true
+    },
+    "appState": {
+      "url": "https://vynixcore.top/become-author",
+      "text": "LearnVow শেখার অঙ্গীকার EN লগ আউট LearnVow লেখক হিসেবে আবেদন করুন আপনার বর্তমান পাঠক অ্যাকাউন্ট থেকেই ইবুক ও অডিওবুক প্রকাশ করুন এবং নিট বিক্রয়ের ৮০% আয় করুন। আপনার লেখক আবেদন জমা হয়েছে এবং অ্যাডমিন যাচাইয়ের অপেক্ষায় আছে। এর মধ্যে আপনি স্বাভাবিকভাবে বই পড়তে পারবেন। আপনার লেখক আবেদনটি যাচাইয",
+      "errors": []
+    }
+  },
+  {
+    "stage": "author",
+    "step": "dashboard-blocked-pending",
+    "url": "/author/dashboard",
+    "status": 403,
+    "state": {
+      "title": "৪০৩ — প্রবেশাধিকার সংরক্ষিত | লার্নভাউ",
+      "lang": "bn",
+      "h1": [
+        "এই পেজে আপনার প্রবেশাধিকার নেই"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/author/dashboard",
+      "label": "/author/dashboard"
+    },
+    "vitals": {
+      "lcp": 208,
+      "cls": 0.002
+    },
+    "weight": {
+      "transferKB": 44,
+      "decodedKB": 43,
+      "resources": 2,
+      "navKB": 2
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "dbState": {
+      "url": "https://vynixcore.top/author/dashboard",
+      "text": "LearnVow শেখার অঙ্গীকার হোম বই দেখুন ত্রুটি ৪০৩ এই পেজে আপনার প্রবেশাধিকার নেই আপনার বর্তমান অ্যাকাউন্টে এই পেজটি দেখার অনুমতি নেই। সঠিক অ্যাকাউন্ট দিয়ে লগইন করুন অথবা হোমে ফিরে যান। হোমে ফিরুন হেল"
+    }
+  },
+  {
+    "stage": "author",
+    "step": "login-admin",
+    "alg": {
+      "ok": false,
+      "me": {
+        "status": 401,
+        "body": "{\"message\":\"Unauthenticated.\"}"
+      },
+      "url": "https://vynixcore.top/login",
+      "res": {
+        "status": 200,
+        "redirected": true,
+        "url": "https://vynixcore.top/login"
+      }
+    }
+  },
+  {
+    "stage": "author",
+    "step": "admin-fallback",
+    "note": "admin login failed — Studio check will use qa.author (likely invalid)",
+    "reason": "{\"message\":\"Unauthenticated.\"}"
+  },
+  {
+    "stage": "author",
+    "step": "login-author-fallback",
+    "authLg": {
+      "ok": false,
+      "me": {
+        "status": 401,
+        "body": "{\"message\":\"Unauthenticated.\"}"
+      },
+      "url": "https://vynixcore.top/login",
+      "res": {
+        "status": 200,
+        "redirected": true,
+        "url": "https://vynixcore.top/login"
+      }
+    }
+  }
+]

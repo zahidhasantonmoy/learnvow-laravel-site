@@ -1,0 +1,6 @@
+{
+  "APP_FLAVOR": "play",
+  "ENABLE_IN_APP_PAYMENT": "false",
+  "API_BASE_URL": "https://vynixcore.top/api/v1",
+  "UPDATE_URL": "https://play.google.com/store/apps/details?id=com.learnvow.app"
+}

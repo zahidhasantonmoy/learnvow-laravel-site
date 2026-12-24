@@ -1,8 +1,15 @@
 @php
     $locale = app()->getLocale();
     $localePrefix = '/' . $locale;
-    $isPaid = ! $book->is_free;
+    // Public-domain books are DRM-free by design — they must never get copy-disabled chrome.
+    $isPaid = ! $book->is_free && ! $book->is_public_domain;
+    $embed = (bool) ($embed ?? request()->boolean('embed'));
     $isFixedLayout = $book->files()->where('type', 'pdf')->exists();
+    // A paid fixed-layout PDF cannot be page-sliced into a sample, so a Guest or an
+    // unentitled Reader sees the purchase panel instead of a viewer that cannot load.
+    $pdfSampleLocked = $isFixedLayout && $sampleMode;
+    $signInUrl = url('/' . app()->getLocale() . '/login')
+        . '?redirect=' . urlencode('/reader/' . $book->slug);
     $initialPdfPage = 1;
     if (is_string($initialCfi ?? null) && preg_match('/^pdf-page-(\d+)$/', $initialCfi, $m)) {
         $initialPdfPage = max(1, (int) $m[1]);
@@ -14,9 +21,12 @@
         'isPaid' => $isPaid,
         'sampleMode' => $sampleMode,
         'isAuthenticated' => auth()->check(),
+        'signInUrl' => $signInUrl,
+        'pdfSampleLocked' => $pdfSampleLocked,
         'canSaveVocabulary' => auth()->check() && \App\Support\FeatureFlag::enabled('reading_insights'),
         'ttsEnabled' => \App\Support\FeatureFlag::enabled('tts_audiobook'),
         'canDownloadOffline' => $tocData['can_download_offline'],
+        'embed' => $embed,
         'isFixedLayout' => $isFixedLayout,
         'initialPdfPage' => $initialPdfPage,
         'totalPages' => $estimatedTotalPages ?? ($book->page_count ?: max(1, count($tocData['chapters']))),
@@ -71,14 +81,17 @@
         body, #reader-shell, #reader-header, #reader-footer { background-color: #F6F8FA; color: #111827; }
         .bg-surface { background-color: #FFFFFF; }
         .border-border-warm { border-color: #DCE4EC; }
+        @if ($embed)
+        .reader-public-chrome, #reader-locked-panel, #reader-signin-prompt { display: none !important; }
+        @endif
     </style>
 </head>
-<body class="bg-paper text-navy {{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen overflow-x-hidden' }}">
-    <div id="reader-shell" class="{{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen' }} flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
+<body data-embed="{{ $embed ? 'true' : 'false' }}" class="bg-paper text-navy {{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen overflow-x-hidden' }}">
+    <div id="reader-shell" data-reader-embed="{{ $embed ? 'true' : 'false' }}" class="{{ $isFixedLayout ? 'h-dvh overflow-hidden' : 'min-h-screen' }} flex flex-col transition-colors duration-200" data-paid-book="{{ $isPaid ? 'true' : 'false' }}">
         <header id="reader-header" class="sticky top-0 z-30 border-b border-border-warm bg-surface/95 backdrop-blur px-2.5 sm:px-5 py-2 transition-all duration-200">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0 max-w-[65%] sm:max-w-[34%]">
-                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-10 min-w-10 px-2.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-paper-alt shrink-0" title="{{ __('reader.back_to_book') }}" aria-label="{{ __('reader.back_to_book') }}">
+                    <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="reader-public-chrome min-h-10 min-w-10 px-2.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy hover:bg-paper-alt shrink-0" title="{{ __('reader.back_to_book') }}" aria-label="{{ __('reader.back_to_book') }}">
                         ← <span class="hidden lg:inline ml-1">{{ __('reader.back_to_book') }}</span>
                     </a>
                     <div class="min-w-0">
@@ -134,7 +147,7 @@
                         <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('engagement.tts.play') }}</button>
                     @endif
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ($book->has_audiobook || in_array($book->book_type, ['audiobook', 'both'], true)))
-                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="min-h-10 px-2.5 inline-flex items-center rounded-lg border border-brand bg-brand-soft text-xs font-semibold text-brand-deep">{{ $locale === 'bn' ? 'অডিও' : 'Audio' }}</a>
+                        <a href="{{ route('audiobook.show', ['slug' => $book->slug]) }}" class="reader-public-chrome min-h-10 px-2.5 inline-flex items-center rounded-lg border border-brand bg-brand-soft text-xs font-semibold text-brand-deep">{{ $locale === 'bn' ? 'অডিও' : 'Audio' }}</a>
                     @endif
                     <button type="button" id="btn-save-bookmark" class="min-h-10 min-w-10 px-2 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer" title="{{ __('reader.bookmark') }}" aria-label="{{ __('reader.bookmark') }}">★</button>
                     @if ($isFixedLayout)
@@ -144,7 +157,7 @@
                         <button type="button" data-toggle-drawer="drawer-highlight" class="min-h-10 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.highlight') }}</button>
                     @endunless
                     @auth
-                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="hidden sm:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
+                        <a href="{{ route('reader.notebook', ['slug' => $book->slug]) }}" class="reader-public-chrome hidden sm:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-brand-deep">{{ __('reader.notebook') }}</a>
                     @endauth
                     <button type="button" data-toggle-drawer="drawer-offline" class="hidden md:inline-flex min-h-10 px-2.5 items-center rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.offline') }}</button>
                     <button type="button" data-toggle-drawer="drawer-settings" class="min-h-10 min-w-10 px-3 rounded-lg bg-brand text-white text-xs font-bold cursor-pointer">Aa</button>
@@ -165,7 +178,7 @@
             <div id="pdf-floating-pill" class="hidden fixed bottom-3 left-3 z-40 px-3 py-1 rounded-full bg-navy/80 text-white text-[11px] font-semibold shadow-md backdrop-blur pointer-events-none"></div>
 
             {{-- Fixed-Layout PDF.js Container (Zero Nested Borders, Edge-to-Edge on Mobile) --}}
-            <div id="pdf-viewer" class="{{ $isFixedLayout ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full overflow-hidden">
+            <div id="pdf-viewer" class="{{ $isFixedLayout && ! $pdfSampleLocked ? 'flex-1 min-h-0 flex flex-col' : 'hidden' }} w-full overflow-hidden">
                 <div id="pdf-canvas-wrap" class="flex-1 min-h-0 relative w-full overflow-auto px-0 py-1 sm:px-6 sm:py-4 flex justify-center items-start bg-[#EDF2F6]">
                     <div id="pdf-loading-bar" class="absolute inset-x-4 top-6 z-10 mx-auto max-w-sm rounded-xl border border-border-warm bg-paper/95 p-4 text-center shadow-md space-y-2">
                         <p id="pdf-loading-text" class="text-xs font-semibold text-navy">{{ $locale === 'bn' ? 'বই লোড হচ্ছে…' : 'Loading PDF…' }}</p>
@@ -197,7 +210,15 @@
             <article id="chapter-fallback" class="hidden font-serif leading-8 space-y-4 py-4"></article>
 
             {{-- Sample Limit / Locked Paywall Notice --}}
-            <div id="reader-locked-panel" class="hidden mt-6 rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 text-center space-y-4 shadow-sm">
+            {{-- Sign-in prompt for Guests who tap Bookmark / Highlight (no silent redirect). --}}
+            <div id="reader-signin-prompt" class="reader-public-chrome hidden mt-6 rounded-2xl bg-brand-soft border border-brand/25 p-5 sm:p-6 text-center space-y-3">
+                <p class="text-sm sm:text-base font-semibold text-brand-deep">{{ __('reader.guest_sync_note') }}</p>
+                <a href="{{ $signInUrl }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold">
+                    {{ __('learnvow.nav.login') }} / {{ __('learnvow.nav.register') }}
+                </a>
+            </div>
+
+            <div id="reader-locked-panel" class="reader-public-chrome {{ $pdfSampleLocked ? '' : 'hidden' }} mt-6 rounded-2xl bg-surface border border-border-warm p-6 sm:p-8 text-center space-y-4 shadow-sm">
                 <h2 class="font-serif text-2xl font-bold text-brand-deep">{{ __('reader.locked_chapter_title') }}</h2>
                 <p class="text-sm sm:text-base text-navy/80 max-w-lg mx-auto">{{ __('reader.locked_chapter_body') }}</p>
                 <a href="{{ url($localePrefix . '/books/' . $book->slug) }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold">
@@ -496,7 +517,7 @@
             <button type="button" id="btn-remove-offline" class="w-full min-h-12 rounded-xl border border-border-warm bg-paper text-navy font-semibold text-sm cursor-pointer">
                 {{ __('reader.offline_panel.remove_btn') }}
             </button>
-            <a href="{{ route('offline.library') }}" class="w-full min-h-11 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper text-xs font-semibold">
+            <a href="{{ route('offline.library') }}" class="reader-public-chrome w-full min-h-11 inline-flex items-center justify-center rounded-xl border border-brand text-brand-deep bg-paper text-xs font-semibold">
                 {{ __('launch.pwa.offline_library_title') }} →
             </a>
             <p id="offline-status" class="text-xs text-brand-deep font-medium"></p>

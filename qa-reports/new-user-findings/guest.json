@@ -1,0 +1,801 @@
+[
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — Bangla & English Ebooks and Audiobooks",
+      "lang": "en",
+      "h1": [
+        "Read Bangla & English Books Anywhere — Without Friction"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/",
+      "label": "/"
+    },
+    "vitals": {
+      "lcp": 620,
+      "cls": 0.005
+    },
+    "weight": {
+      "transferKB": 1183,
+      "decodedKB": 1448,
+      "resources": 25,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/books",
+    "status": 200,
+    "state": {
+      "title": "Browse Books & Search Catalogue — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Browse Books & Search Catalogue"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/books",
+      "label": "/books"
+    },
+    "vitals": {
+      "lcp": 456,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 243,
+      "decodedKB": 1400,
+      "resources": 25,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/search?q=abyakta",
+    "status": 200,
+    "state": {
+      "title": "Search results for \"abyakta\" — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Search results for \"abyakta\""
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/search?q=abyakta",
+      "label": "/search?q=abyakta"
+    },
+    "vitals": {
+      "lcp": 136,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 763,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/blog",
+    "status": 200,
+    "state": {
+      "title": "Blog & Reading Guides | LearnVow",
+      "lang": "en",
+      "h1": [
+        "LearnVow Journal & Guides"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/blog",
+      "label": "/blog"
+    },
+    "vitals": {
+      "lcp": 116,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/help",
+    "status": 200,
+    "state": {
+      "title": "Help & Frequently Asked Questions | LearnVow",
+      "lang": "en",
+      "h1": [
+        "Help & Frequently Asked Questions"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/help",
+      "label": "/help"
+    },
+    "vitals": {
+      "lcp": 240,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/royalty-policy",
+    "status": 200,
+    "state": {
+      "title": "80% Author Royalty Policy | LearnVow",
+      "lang": "en",
+      "h1": [
+        "80% Author Royalty Policy"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/royalty-policy",
+      "label": "/royalty-policy"
+    },
+    "vitals": {
+      "lcp": 140,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/publishing-guide",
+    "status": 200,
+    "state": {
+      "title": "Author Publishing Guide | LearnVow",
+      "lang": "en",
+      "h1": [
+        "Author Publishing Guide"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/publishing-guide",
+      "label": "/publishing-guide"
+    },
+    "vitals": {
+      "lcp": 572,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/clubs",
+    "status": 200,
+    "state": {
+      "title": "Reading Circles | LearnVow",
+      "lang": "en",
+      "h1": [
+        "Reading Circles"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/clubs",
+      "label": "/clubs"
+    },
+    "vitals": {
+      "lcp": 164,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 4
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/legal/privacy",
+    "status": 200,
+    "state": {
+      "title": "Privacy Policy | LearnVow",
+      "lang": "en",
+      "h1": [
+        "Privacy Policy"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/legal/privacy",
+      "label": "/legal/privacy"
+    },
+    "vitals": {
+      "lcp": 120,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/legal/terms",
+    "status": 200,
+    "state": {
+      "title": "Terms of Service | LearnVow",
+      "lang": "en",
+      "h1": [
+        "Terms of Service"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/legal/terms",
+      "label": "/legal/terms"
+    },
+    "vitals": {
+      "lcp": 260,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 746,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "/search?q=%E0%A6%85%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%A4",
+    "status": 200,
+    "state": {
+      "title": "Search results for \"অব্যক্ত\" — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Search results for \"অব্যক্ত\""
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/search?q=%E0%A6%85%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%A4",
+      "label": "/search?q=%E0%A6%85%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%A4"
+    },
+    "vitals": {
+      "lcp": 184,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 763,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": [],
+    "note": "BN keyword search"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "url": "https://vynixcore.top/en/categories/fiction",
+    "status": "ERR:Error: page.goto: net::ERR_NAME_NOT_RESOLVED at https://vynixcore.tophttps//vynixcore.top/en/categories/fiction\nCall log:\n\u001b[2m  - navigating to \"https://vynixcore.tophttps//vynixcore.top/en/categories/fiction\", waiting until \"networkidle\"\u001b[22m\n",
+    "state": {
+      "title": "vynixcore.tophttps",
+      "lang": "en",
+      "h1": [
+        "This site can’t be reached"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "chrome-error://chromewebdata/",
+      "label": "https://vynixcore.top/en/categories/fiction"
+    },
+    "vitals": {
+      "lcp": 408,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 0,
+      "resources": 0,
+      "navKB": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      },
+      {
+        "url": "https://vynixcore.tophttps//vynixcore.top/en/categories/fiction",
+        "error": "net::ERR_NAME_NOT_RESOLVED"
+      }
+    ],
+    "badResponses": [],
+    "note": "category page"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/library",
+    "finalUrl": "https://vynixcore.top/login",
+    "status": 200,
+    "snippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/wallet",
+    "finalUrl": "https://vynixcore.top/login",
+    "status": 200,
+    "snippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/orders",
+    "finalUrl": "https://vynixcore.top/login",
+    "status": 200,
+    "snippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/author/dashboard",
+    "finalUrl": "https://vynixcore.top/login",
+    "status": 200,
+    "snippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/admin",
+    "finalUrl": "https://vynixcore.top/admin/login",
+    "status": 200,
+    "snippet": "LearnVow Sign in Email address* Password* Remember me Sign in"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/account/profile",
+    "finalUrl": "https://vynixcore.top/login",
+    "status": 200,
+    "snippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+  },
+  {
+    "view": "desktop",
+    "lang": "en",
+    "rbacCheck": true,
+    "url": "/subscription",
+    "finalUrl": "https://vynixcore.top/login",
+    "status": 200,
+    "snippet": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+  },
+  {
+    "view": "desktop",
+    "lang": "bn",
+    "url": "/bn",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — বাংলা ও ইংরেজি ইবুক এবং অডিওবুক",
+      "lang": "bn",
+      "h1": [
+        "বাংলা ও ইংরেজি বই পড়ুন যেকোনো সময় — ঝামেলা ছাড়াই"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn",
+      "label": "/bn"
+    },
+    "vitals": {
+      "lcp": 444,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 72,
+      "decodedKB": 1520,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "mobile",
+    "lang": "en",
+    "url": "/",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — Bangla & English Ebooks and Audiobooks",
+      "lang": "en",
+      "h1": [
+        "Read Bangla & English Books Anywhere — Without Friction"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/",
+      "label": "/"
+    },
+    "vitals": {
+      "lcp": 568,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 1183,
+      "decodedKB": 1448,
+      "resources": 25,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "mobile",
+    "lang": "bn",
+    "url": "/bn",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — বাংলা ও ইংরেজি ইবুক এবং অডিওবুক",
+      "lang": "bn",
+      "h1": [
+        "বাংলা ও ইংরেজি বই পড়ুন যেকোনো সময় — ঝামেলা ছাড়াই"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn",
+      "label": "/bn"
+    },
+    "vitals": {
+      "lcp": 248,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 72,
+      "decodedKB": 1520,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "mobile",
+    "lang": "en",
+    "url": "/books",
+    "status": 200,
+    "state": {
+      "title": "বই খুঁজুন ও ক্যাটালগ দেখুন — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "বই খুঁজুন ও ক্যাটালগ দেখুন"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/books",
+      "label": "/books"
+    },
+    "vitals": {
+      "lcp": 1964,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 243,
+      "decodedKB": 1471,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "mobile",
+    "lang": "en",
+    "url": "/search?q=%E0%A6%85%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%A4",
+    "status": 200,
+    "state": {
+      "title": "\"অব্যক্ত\" এর অনুসন্ধান ফলাফল — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "\"অব্যক্ত\" এর অনুসন্ধান ফলাফল"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/search?q=%E0%A6%85%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%A4",
+      "label": "/search?q=%E0%A6%85%E0%A6%AC%E0%A7%8D%E0%A6%AF%E0%A6%95%E0%A7%8D%E0%A6%A4"
+    },
+    "vitals": {
+      "lcp": 192,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 835,
+      "resources": 15,
+      "navKB": 7
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  }
+]

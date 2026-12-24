@@ -117,3 +117,58 @@ test('reader page enables fixed layout pdf viewer for pdf books', function () {
         ->assertSee('id="pdf-canvas"', false)
         ->assertSee('"isFixedLayout":true', false);
 });
+
+// --- Paid fixed-layout counterparts -----------------------------------------
+// The tests above all use a free + public-domain book. That blind spot hid a leak where a
+// Guest could pull the whole PDF of a PAID book, so every one of them now has a paid twin.
+
+test('pdf meta refuses a paid book without a full entitlement', function () {
+    $book = createPdfBook(['is_free' => false, 'is_public_domain' => false, 'price_bdt' => 15000]);
+
+    $this->getJson("/api/v1/books/{$book->slug}/pdf")->assertForbidden();
+
+    $reader = User::factory()->create(['status' => 'active']);
+    $this->actingAs($reader)->getJson("/api/v1/books/{$book->slug}/pdf")->assertForbidden();
+});
+
+test('signed pdf stream refuses a paid book without a full entitlement', function () {
+    $book = createPdfBook(['is_free' => false, 'is_public_domain' => false, 'price_bdt' => 15000]);
+
+    $guestSigned = URL::temporarySignedRoute('api.v1.books.pdf.stream', now()->addMinutes(10), [
+        'slug' => $book->slug,
+        'uid' => 0,
+    ]);
+    $this->get($guestSigned)->assertForbidden();
+
+    $reader = User::factory()->create(['status' => 'active']);
+    $readerSigned = URL::temporarySignedRoute('api.v1.books.pdf.stream', now()->addMinutes(10), [
+        'slug' => $book->slug,
+        'uid' => $reader->id,
+    ]);
+    $this->actingAs($reader)->get($readerSigned)->assertForbidden();
+});
+
+test('signed pdf stream serves a paid book to its owner, including range requests', function () {
+    $book = createPdfBook(['is_free' => false, 'is_public_domain' => false, 'price_bdt' => 15000]);
+
+    $owner = User::factory()->create(['status' => 'active']);
+    \App\Models\UserBook::query()->create([
+        'user_id' => $owner->id,
+        'book_id' => $book->id,
+        'source' => 'owned',
+        'granted_at' => now(),
+    ]);
+
+    $signedUrl = $this->actingAs($owner)
+        ->getJson("/api/v1/books/{$book->slug}/pdf")
+        ->assertOk()
+        ->json('data.pdf_url');
+
+    $full = $this->actingAs($owner)->get($signedUrl);
+    $full->assertOk();
+    expect($full->streamedContent())->toBe('%PDF-1.4-FAKE-CONTENT-1234567890');
+
+    $partial = $this->actingAs($owner)->withHeaders(['Range' => 'bytes=0-8'])->get($signedUrl);
+    $partial->assertStatus(206);
+    expect($partial->streamedContent())->toBe('%PDF-1.4-');
+});

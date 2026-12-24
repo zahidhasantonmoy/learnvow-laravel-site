@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>LearnVow Offline Reader</title>
+  <style>
+    @font-face {
+      font-family: 'NotoSerifBengali';
+      src: url('./fonts/NotoSerifBengali-Regular.ttf') format('truetype');
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: 'NotoSerifBengali';
+      src: url('./fonts/NotoSerifBengali-Bold.ttf') format('truetype');
+      font-weight: 700;
+    }
+    @font-face {
+      font-family: 'NotoSansBengali';
+      src: url('./fonts/NotoSansBengali-Regular.ttf') format('truetype');
+      font-weight: 400;
+    }
+    :root {
+      --canvas: #FFFFFF;
+      --ink: #111827;
+      --muted: #526071;
+      --accent: #0F5C73;
+      --chrome: #FFFFFF;
+      --border: #DCE4EC;
+      --selection: rgba(254, 240, 138, 0.7);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--canvas); color: var(--ink);
+      font-family: 'NotoSansBengali', sans-serif;
+      overflow: hidden;
+    }
+    #app { display: flex; flex-direction: column; height: 100%; }
+    #topbar {
+      height: 48px; display: flex; align-items: center; gap: 4px;
+      padding: 0 8px; background: var(--chrome); border-bottom: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+    #topbar button, #bottombar button, #selectionbar button {
+      border: 0; background: transparent; color: var(--ink);
+      min-width: 42px; min-height: 42px; border-radius: 999px;
+      font-size: 14px; font-family: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0 10px;
+    }
+    #topbar button:active, #bottombar button:active { background: rgba(15, 92, 115, 0.12); }
+    #chapterTitle {
+      flex: 1; min-width: 0; text-align: center; font-size: 13px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted);
+    }
+    #viewer { flex: 1 1 auto; min-height: 0; position: relative; background: var(--canvas); }
+    #viewer iframe { border: 0; }
+    #bottombar {
+      height: 52px; flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
+      padding: 0 10px; background: var(--chrome); border-top: 1px solid var(--border);
+    }
+    #progressText { flex: 1; font-size: 12px; color: var(--muted); text-align: center; }
+    #selectionbar {
+      position: fixed; left: 10px; right: 10px; bottom: 64px; z-index: 50;
+      display: none; align-items: center; gap: 4px; padding: 6px 8px;
+      background: #121B24; color: #FFFFFF; border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); overflow-x: auto;
+    }
+    #selectionbar button { color: #FFFFFF; font-size: 12px; }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; flex: 0 0 auto; }
+    .swatch.yellow { background: #FEF08A; }
+    .swatch.green { background: #BBF7D0; }
+    .swatch.blue { background: #BAE6FD; }
+    .swatch.pink { background: #FBCFE8; }
+    #toc {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(86vw, 340px); z-index: 80;
+      background: var(--chrome); color: var(--ink); border-right: 1px solid var(--border);
+      transform: translateX(-102%); transition: transform 180ms ease; display: flex; flex-direction: column;
+    }
+    #toc.open { transform: translateX(0); }
+    #tocHeader { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+    #tocList { overflow-y: auto; padding: 8px 0; flex: 1; }
+    .toc-item { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); padding: 11px 16px; font-family: inherit; font-size: 14px; }
+    .toc-item:active { background: rgba(15, 92, 115, 0.1); }
+    #overlay {
+      position: absolute; inset: 0; z-index: 100; background: var(--canvas);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      padding: 24px; text-align: center;
+    }
+    #overlay.hidden { display: none; }
+    .spinner { width: 30px; height: 30px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #errorText { color: var(--muted); font-size: 14px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="topbar">
+      <button id="tocBtn" aria-label="Contents">☰</button>
+      <button id="themeBtn" aria-label="Theme">◐</button>
+      <div id="chapterTitle">LearnVow</div>
+      <button id="fontDown" aria-label="Smaller text">A−</button>
+      <button id="fontUp" aria-label="Larger text">A+</button>
+    </div>
+    <div id="viewer"></div>
+    <div id="bottombar">
+      <button id="prevBtn" aria-label="Previous page">‹</button>
+      <div id="progressText">0%</div>
+      <button id="bookmarkBtn" aria-label="Bookmark">☆</button>
+      <button id="nextBtn" aria-label="Next page">›</button>
+    </div>
+  </div>
+  <div id="selectionbar">
+    <button class="swatch yellow" data-color="yellow" aria-label="Yellow highlight"></button>
+    <button class="swatch green" data-color="green" aria-label="Green highlight"></button>
+    <button class="swatch blue" data-color="blue" aria-label="Blue highlight"></button>
+    <button class="swatch pink" data-color="pink" aria-label="Pink highlight"></button>
+    <button id="dictionaryBtn">Dictionary</button>
+    <button id="closeSelection">×</button>
+  </div>
+  <div id="toc">
+    <div id="tocHeader"><span>Contents</span><button id="tocClose" aria-label="Close">×</button></div>
+    <div id="tocList"></div>
+  </div>
+  <div id="overlay">
+    <div class="spinner" id="spinner"></div>
+    <div id="errorText">Loading book…</div>
+  </div>
+  <script src="./jszip.min.js"></script>
+  <script src="./epub.min.js"></script>
+  <script src="./reader.js"></script>
+</body>
+</html>

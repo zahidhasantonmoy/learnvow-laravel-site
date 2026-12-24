@@ -1,0 +1,1474 @@
+[
+  {
+    "view": "mobile",
+    "url": "/",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — Bangla & English Ebooks and Audiobooks",
+      "lang": "en",
+      "h1": [
+        "Read Bangla & English Books Anywhere — Without Friction"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/",
+      "label": "/"
+    },
+    "vitals": {
+      "lcp": 2148,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 1184,
+      "decodedKB": 1448,
+      "resources": 25,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "home BN",
+    "tapTargets": {
+      "total": 115,
+      "flaggedCount": 38,
+      "flagged": [
+        {
+          "tag": "a",
+          "w": 129,
+          "h": 22,
+          "label": "A Christmas Carol"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 19,
+          "label": "Charles Dickens"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 19,
+          "label": "Mark Twain"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 41,
+          "label": "A Course of Pure Mathematics"
+        },
+        {
+          "tag": "a",
+          "w": 55,
+          "h": 19,
+          "label": "G. H. Hardy"
+        },
+        {
+          "tag": "a",
+          "w": 132,
+          "h": 41,
+          "label": "A Mathematician's Apology"
+        },
+        {
+          "tag": "a",
+          "w": 126,
+          "h": 22,
+          "label": "A Study in Scarlet"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 19,
+          "label": "Arthur Conan Doyle"
+        },
+        {
+          "tag": "a",
+          "w": 85,
+          "h": 19,
+          "label": "George Berkeley"
+        },
+        {
+          "tag": "a",
+          "w": 110,
+          "h": 41,
+          "label": "Youth, and Two Other Stories"
+        },
+        {
+          "tag": "a",
+          "w": 75,
+          "h": 19,
+          "label": "Joseph Conrad"
+        },
+        {
+          "tag": "a",
+          "w": 227,
+          "h": 19,
+          "label": "Russ Cox, Frans Kaashoek, and Robert Mor"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 22,
+          "label": "White Fang"
+        },
+        {
+          "tag": "a",
+          "w": 63,
+          "h": 19,
+          "label": "Jack London"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 41,
+          "label": "Washington Square"
+        },
+        {
+          "tag": "a",
+          "w": 64,
+          "h": 19,
+          "label": "Henry James"
+        },
+        {
+          "tag": "a",
+          "w": 54,
+          "h": 22,
+          "label": "Walden"
+        },
+        {
+          "tag": "a",
+          "w": 107,
+          "h": 19,
+          "label": "Henry David Thoreau"
+        },
+        {
+          "tag": "a",
+          "w": 78,
+          "h": 41,
+          "label": "Vanity Fair Volume 2"
+        },
+        {
+          "tag": "a",
+          "w": 154,
+          "h": 19,
+          "label": "William Makepeace Thackeray"
+        },
+        {
+          "tag": "a",
+          "w": 86,
+          "h": 41,
+          "label": "A Christmas Carol"
+        },
+        {
+          "tag": "a",
+          "w": 72,
+          "h": 41,
+          "label": "A Study in Scarlet"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 23,
+          "label": "Browse Books"
+        },
+        {
+          "tag": "a",
+          "w": 75,
+          "h": 23,
+          "label": "Free Classics"
+        },
+        {
+          "tag": "a",
+          "w": 176,
+          "h": 23,
+          "label": "LearnVow Premium (৳99/mo)"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 23,
+          "label": "Blog & Guides"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 23,
+          "label": "XML Sitemap"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 23,
+          "label": "Author Studio"
+        },
+        {
+          "tag": "a",
+          "w": 113,
+          "h": 23,
+          "label": "80% Royalty Policy"
+        },
+        {
+          "tag": "a",
+          "w": 100,
+          "h": 23,
+          "label": "Publishing Guide"
+        },
+        {
+          "tag": "a",
+          "w": 211,
+          "h": 23,
+          "label": "Help & Frequently Asked Questions"
+        },
+        {
+          "tag": "a",
+          "w": 137,
+          "h": 23,
+          "label": "Support Chat & Tickets"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 23,
+          "label": "7-Day Refund Policy"
+        },
+        {
+          "tag": "a",
+          "w": 228,
+          "h": 23,
+          "label": "Copyright & 48-Hour Takedown Policy"
+        },
+        {
+          "tag": "a",
+          "w": 82,
+          "h": 23,
+          "label": "Privacy Policy"
+        },
+        {
+          "tag": "a",
+          "w": 98,
+          "h": 23,
+          "label": "Terms of Service"
+        },
+        {
+          "tag": "a",
+          "w": 38,
+          "h": 16,
+          "label": "English"
+        },
+        {
+          "tag": "a",
+          "w": 27,
+          "h": 16,
+          "label": "বাংলা"
+        }
+      ]
+    },
+    "bengali": {
+      "informal": 0,
+      "formal": 0,
+      "bnDigits": 0,
+      "westernInBengali": 0,
+      "sample": "LearnVow শেখার অঙ্গীকার বাংলা Menu Search catalogue Search Bangladesh-first Ebook & Audiobook Platform Read Bangla & English Books Anywhere — Without Friction Buy any ebook once and keep it forever, o"
+    }
+  },
+  {
+    "view": "mobile",
+    "url": "/bn",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — বাংলা ও ইংরেজি ইবুক এবং অডিওবুক",
+      "lang": "bn",
+      "h1": [
+        "বাংলা ও ইংরেজি বই পড়ুন যেকোনো সময় — ঝামেলা ছাড়াই"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn",
+      "label": "/bn"
+    },
+    "vitals": {
+      "lcp": 380,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 72,
+      "decodedKB": 1520,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "home BN localized",
+    "tapTargets": {
+      "total": 115,
+      "flaggedCount": 38,
+      "flagged": [
+        {
+          "tag": "a",
+          "w": 129,
+          "h": 22,
+          "label": "A Christmas Carol"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 19,
+          "label": "Charles Dickens"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 19,
+          "label": "Mark Twain"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 41,
+          "label": "A Course of Pure Mathematics"
+        },
+        {
+          "tag": "a",
+          "w": 55,
+          "h": 19,
+          "label": "G. H. Hardy"
+        },
+        {
+          "tag": "a",
+          "w": 132,
+          "h": 41,
+          "label": "A Mathematician's Apology"
+        },
+        {
+          "tag": "a",
+          "w": 126,
+          "h": 22,
+          "label": "A Study in Scarlet"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 19,
+          "label": "Arthur Conan Doyle"
+        },
+        {
+          "tag": "a",
+          "w": 374,
+          "h": 19,
+          "label": "George Berkeley; with prolegomena and an"
+        },
+        {
+          "tag": "a",
+          "w": 110,
+          "h": 41,
+          "label": "Youth, and Two Other Stories"
+        },
+        {
+          "tag": "a",
+          "w": 75,
+          "h": 19,
+          "label": "Joseph Conrad"
+        },
+        {
+          "tag": "a",
+          "w": 227,
+          "h": 19,
+          "label": "Russ Cox, Frans Kaashoek, and Robert Mor"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 22,
+          "label": "White Fang"
+        },
+        {
+          "tag": "a",
+          "w": 63,
+          "h": 19,
+          "label": "Jack London"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 41,
+          "label": "Washington Square"
+        },
+        {
+          "tag": "a",
+          "w": 64,
+          "h": 19,
+          "label": "Henry James"
+        },
+        {
+          "tag": "a",
+          "w": 54,
+          "h": 22,
+          "label": "Walden"
+        },
+        {
+          "tag": "a",
+          "w": 107,
+          "h": 19,
+          "label": "Henry David Thoreau"
+        },
+        {
+          "tag": "a",
+          "w": 78,
+          "h": 41,
+          "label": "Vanity Fair Volume 2"
+        },
+        {
+          "tag": "a",
+          "w": 154,
+          "h": 19,
+          "label": "William Makepeace Thackeray"
+        },
+        {
+          "tag": "a",
+          "w": 86,
+          "h": 41,
+          "label": "A Christmas Carol"
+        },
+        {
+          "tag": "a",
+          "w": 72,
+          "h": 41,
+          "label": "A Study in Scarlet"
+        },
+        {
+          "tag": "a",
+          "w": 45,
+          "h": 23,
+          "label": "বই খুঁজুন"
+        },
+        {
+          "tag": "a",
+          "w": 72,
+          "h": 23,
+          "label": "ফ্রি ক্লাসিক বই"
+        },
+        {
+          "tag": "a",
+          "w": 181,
+          "h": 23,
+          "label": "LearnVow Premium (৳৯৯/মাস)"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 23,
+          "label": "ব্লগ ও গাইড"
+        },
+        {
+          "tag": "a",
+          "w": 111,
+          "h": 23,
+          "label": "এক্সএমএল সাইটম্যাপ"
+        },
+        {
+          "tag": "a",
+          "w": 62,
+          "h": 23,
+          "label": "অথর স্টুডিও"
+        },
+        {
+          "tag": "a",
+          "w": 131,
+          "h": 23,
+          "label": "৮০% রয়্যালটি নীতিমালা"
+        },
+        {
+          "tag": "a",
+          "w": 91,
+          "h": 23,
+          "label": "বই প্রকাশের গাইড"
+        },
+        {
+          "tag": "a",
+          "w": 176,
+          "h": 23,
+          "label": "সহায়তা ও সাধারণ প্রশ্নাবলি (FAQ)"
+        },
+        {
+          "tag": "a",
+          "w": 107,
+          "h": 23,
+          "label": "সাপোর্ট চ্যাট / টিকেট"
+        },
+        {
+          "tag": "a",
+          "w": 134,
+          "h": 23,
+          "label": "৭ দিনের রিফান্ড নীতিমালা"
+        },
+        {
+          "tag": "a",
+          "w": 221,
+          "h": 23,
+          "label": "কপিরাইট ও ৪৮ ঘণ্টার টেকডাউন নীতিমালা"
+        },
+        {
+          "tag": "a",
+          "w": 178,
+          "h": 23,
+          "label": "গোপনীয়তা নীতি (Privacy Policy)"
+        },
+        {
+          "tag": "a",
+          "w": 205,
+          "h": 23,
+          "label": "ব্যবহারের শর্তাবলি (Terms of Service)"
+        },
+        {
+          "tag": "a",
+          "w": 38,
+          "h": 16,
+          "label": "English"
+        },
+        {
+          "tag": "a",
+          "w": 27,
+          "h": 16,
+          "label": "বাংলা"
+        }
+      ]
+    },
+    "bengali": {
+      "informal": 0,
+      "formal": 0,
+      "bnDigits": 39,
+      "westernInBengali": 0,
+      "sample": "LearnVow শেখার অঙ্গীকার EN মেনু বই অনুসন্ধান করুন খুঁজুন বাংলাদেশের ইবুক ও অডিওবুক প্ল্যাটফর্ম বাংলা ও ইংরেজি বই পড়ুন যেকোনো সময় — ঝামেলা ছাড়াই একটি একটি করে বই কিনে আজীবন রাখুন, অথবা মাসে মাত্র ৳৯"
+    }
+  },
+  {
+    "view": "mobile",
+    "url": "/bn/books",
+    "status": 200,
+    "state": {
+      "title": "বই খুঁজুন ও ক্যাটালগ দেখুন — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "বই খুঁজুন ও ক্যাটালগ দেখুন"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn/books",
+      "label": "/bn/books"
+    },
+    "vitals": {
+      "lcp": 172,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 243,
+      "decodedKB": 1471,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "books BN",
+    "tapTargets": {
+      "total": 111,
+      "flaggedCount": 50,
+      "flagged": [
+        {
+          "tag": "a",
+          "w": 19,
+          "h": 19,
+          "label": "হোম"
+        },
+        {
+          "tag": "a",
+          "w": 31,
+          "h": 19,
+          "label": "বইসমূহ"
+        },
+        {
+          "tag": "a",
+          "w": 62,
+          "h": 40,
+          "label": "সব বই"
+        },
+        {
+          "tag": "a",
+          "w": 47,
+          "h": 40,
+          "label": "ফ্রি"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 40,
+          "label": "পেইড"
+        },
+        {
+          "tag": "a",
+          "w": 161,
+          "h": 40,
+          "label": "প্রিমিয়ামে আছে (৳৯৯/মাস)"
+        },
+        {
+          "tag": "a",
+          "w": 87,
+          "h": 40,
+          "label": "সব ক্যাটাগরি"
+        },
+        {
+          "tag": "a",
+          "w": 106,
+          "h": 40,
+          "label": "কথাসাহিত্য\n                        (৯৩)"
+        },
+        {
+          "tag": "a",
+          "w": 90,
+          "h": 40,
+          "label": "ইসলামিক\n                        (১)"
+        },
+        {
+          "tag": "a",
+          "w": 106,
+          "h": 40,
+          "label": "একাডেমিক\n                        (৩৭)"
+        },
+        {
+          "tag": "a",
+          "w": 110,
+          "h": 40,
+          "label": "আত্ম-উন্নয়ন\n                        (৪০)"
+        },
+        {
+          "tag": "a",
+          "w": 78,
+          "h": 40,
+          "label": "ইতিহাস\n                        (৪)"
+        },
+        {
+          "tag": "a",
+          "w": 74,
+          "h": 40,
+          "label": "প্রযুক্তি\n                        (৯)"
+        },
+        {
+          "tag": "a",
+          "w": 129,
+          "h": 22,
+          "label": "A Christmas Carol"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 19,
+          "label": "Charles Dickens"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 19,
+          "label": "Mark Twain"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 41,
+          "label": "A Course of Pure Mathematics"
+        },
+        {
+          "tag": "a",
+          "w": 55,
+          "h": 19,
+          "label": "G. H. Hardy"
+        },
+        {
+          "tag": "a",
+          "w": 132,
+          "h": 41,
+          "label": "A Mathematician's Apology"
+        },
+        {
+          "tag": "a",
+          "w": 126,
+          "h": 22,
+          "label": "A Study in Scarlet"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 19,
+          "label": "Arthur Conan Doyle"
+        },
+        {
+          "tag": "a",
+          "w": 374,
+          "h": 19,
+          "label": "George Berkeley; with prolegomena and an"
+        },
+        {
+          "tag": "a",
+          "w": 94,
+          "h": 41,
+          "label": "A Treatise on Painting"
+        },
+        {
+          "tag": "a",
+          "w": 92,
+          "h": 19,
+          "label": "Leonardo da Vinci"
+        },
+        {
+          "tag": "a",
+          "w": 36,
+          "h": 22,
+          "label": "অব্যক্ত"
+        },
+        {
+          "tag": "a",
+          "w": 117,
+          "h": 19,
+          "label": "Jagadish Chandra Bose"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 22,
+          "label": "আদর্শ হিন্দু হোটেল"
+        },
+        {
+          "tag": "a",
+          "w": 109,
+          "h": 19,
+          "label": "বিভূতিভূষণ বন্দ্যোপাধ্যায়"
+        },
+        {
+          "tag": "a",
+          "w": 126,
+          "h": 41,
+          "label": "Adventures of Huckleberry Finn"
+        },
+        {
+          "tag": "a",
+          "w": 102,
+          "h": 22,
+          "label": "Aesop's Fables"
+        },
+        {
+          "tag": "a",
+          "w": 33,
+          "h": 19,
+          "label": "Aesop"
+        },
+        {
+          "tag": "a",
+          "w": 132,
+          "h": 41,
+          "label": "Alice's Adventures in Wonderland"
+        },
+        {
+          "tag": "a",
+          "w": 65,
+          "h": 19,
+          "label": "Lewis Carroll"
+        },
+        {
+          "tag": "a",
+          "w": 73,
+          "h": 38,
+          "label": "Next »"
+        },
+        {
+          "tag": "a",
+          "w": 45,
+          "h": 23,
+          "label": "বই খুঁজুন"
+        },
+        {
+          "tag": "a",
+          "w": 72,
+          "h": 23,
+          "label": "ফ্রি ক্লাসিক বই"
+        },
+        {
+          "tag": "a",
+          "w": 181,
+          "h": 23,
+          "label": "LearnVow Premium (৳৯৯/মাস)"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 23,
+          "label": "ব্লগ ও গাইড"
+        },
+        {
+          "tag": "a",
+          "w": 111,
+          "h": 23,
+          "label": "এক্সএমএল সাইটম্যাপ"
+        },
+        {
+          "tag": "a",
+          "w": 62,
+          "h": 23,
+          "label": "অথর স্টুডিও"
+        },
+        {
+          "tag": "a",
+          "w": 131,
+          "h": 23,
+          "label": "৮০% রয়্যালটি নীতিমালা"
+        },
+        {
+          "tag": "a",
+          "w": 91,
+          "h": 23,
+          "label": "বই প্রকাশের গাইড"
+        },
+        {
+          "tag": "a",
+          "w": 176,
+          "h": 23,
+          "label": "সহায়তা ও সাধারণ প্রশ্নাবলি (FAQ)"
+        },
+        {
+          "tag": "a",
+          "w": 107,
+          "h": 23,
+          "label": "সাপোর্ট চ্যাট / টিকেট"
+        },
+        {
+          "tag": "a",
+          "w": 134,
+          "h": 23,
+          "label": "৭ দিনের রিফান্ড নীতিমালা"
+        },
+        {
+          "tag": "a",
+          "w": 221,
+          "h": 23,
+          "label": "কপিরাইট ও ৪৮ ঘণ্টার টেকডাউন নীতিমালা"
+        },
+        {
+          "tag": "a",
+          "w": 178,
+          "h": 23,
+          "label": "গোপনীয়তা নীতি (Privacy Policy)"
+        },
+        {
+          "tag": "a",
+          "w": 205,
+          "h": 23,
+          "label": "ব্যবহারের শর্তাবলি (Terms of Service)"
+        },
+        {
+          "tag": "a",
+          "w": 38,
+          "h": 16,
+          "label": "English"
+        },
+        {
+          "tag": "a",
+          "w": 27,
+          "h": 16,
+          "label": "বাংলা"
+        }
+      ]
+    },
+    "bengali": {
+      "informal": 0,
+      "formal": 0,
+      "bnDigits": 27,
+      "westernInBengali": 0,
+      "sample": "LearnVow শেখার অঙ্গীকার EN মেনু বই অনুসন্ধান করুন খুঁজুন হোম / বইসমূহ বই খুঁজুন ও ক্যাটালগ দেখুন বই অনুসন্ধান করুন সাজান জনপ্রিয়তা নতুন আগে সর্বোচ্চ রেটিং দাম: কম থেকে বেশি দাম: বেশি থেকে কম শিরোনাম:"
+    }
+  },
+  {
+    "view": "mobile",
+    "url": "/en/books",
+    "status": 200,
+    "state": {
+      "title": "Browse Books & Search Catalogue — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Browse Books & Search Catalogue"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/books",
+      "label": "/en/books"
+    },
+    "vitals": {
+      "lcp": 508,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 1471,
+      "resources": 26,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "books EN",
+    "tapTargets": {
+      "total": 111,
+      "flaggedCount": 50,
+      "flagged": [
+        {
+          "tag": "a",
+          "w": 31,
+          "h": 19,
+          "label": "Home"
+        },
+        {
+          "tag": "a",
+          "w": 31,
+          "h": 19,
+          "label": "Books"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 40,
+          "label": "All"
+        },
+        {
+          "tag": "a",
+          "w": 57,
+          "h": 40,
+          "label": "Free"
+        },
+        {
+          "tag": "a",
+          "w": 57,
+          "h": 40,
+          "label": "Paid"
+        },
+        {
+          "tag": "a",
+          "w": 81,
+          "h": 40,
+          "label": "Premium"
+        },
+        {
+          "tag": "a",
+          "w": 102,
+          "h": 40,
+          "label": "All Categories"
+        },
+        {
+          "tag": "a",
+          "w": 87,
+          "h": 40,
+          "label": "Fiction\n                        (93)"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 40,
+          "label": "Islamic\n                        (1)"
+        },
+        {
+          "tag": "a",
+          "w": 102,
+          "h": 40,
+          "label": "Academic\n                        (37)"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 40,
+          "label": "Self-Help\n                        (40)"
+        },
+        {
+          "tag": "a",
+          "w": 83,
+          "h": 40,
+          "label": "History\n                        (4)"
+        },
+        {
+          "tag": "a",
+          "w": 107,
+          "h": 40,
+          "label": "Technology\n                        (9)"
+        },
+        {
+          "tag": "a",
+          "w": 129,
+          "h": 22,
+          "label": "A Christmas Carol"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 19,
+          "label": "Charles Dickens"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 19,
+          "label": "Mark Twain"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 41,
+          "label": "A Course of Pure Mathematics"
+        },
+        {
+          "tag": "a",
+          "w": 55,
+          "h": 19,
+          "label": "G. H. Hardy"
+        },
+        {
+          "tag": "a",
+          "w": 132,
+          "h": 41,
+          "label": "A Mathematician's Apology"
+        },
+        {
+          "tag": "a",
+          "w": 126,
+          "h": 22,
+          "label": "A Study in Scarlet"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 19,
+          "label": "Arthur Conan Doyle"
+        },
+        {
+          "tag": "a",
+          "w": 85,
+          "h": 19,
+          "label": "George Berkeley"
+        },
+        {
+          "tag": "a",
+          "w": 94,
+          "h": 41,
+          "label": "A Treatise on Painting"
+        },
+        {
+          "tag": "a",
+          "w": 92,
+          "h": 19,
+          "label": "Leonardo da Vinci"
+        },
+        {
+          "tag": "a",
+          "w": 59,
+          "h": 22,
+          "label": "Abyakta"
+        },
+        {
+          "tag": "a",
+          "w": 117,
+          "h": 19,
+          "label": "Jagadish Chandra Bose"
+        },
+        {
+          "tag": "a",
+          "w": 107,
+          "h": 41,
+          "label": "Adarsha Hindu Hotela"
+        },
+        {
+          "tag": "a",
+          "w": 165,
+          "h": 19,
+          "label": "Bibhutibhushan Bandyopadhyay"
+        },
+        {
+          "tag": "a",
+          "w": 126,
+          "h": 41,
+          "label": "Adventures of Huckleberry Finn"
+        },
+        {
+          "tag": "a",
+          "w": 102,
+          "h": 22,
+          "label": "Aesop's Fables"
+        },
+        {
+          "tag": "a",
+          "w": 33,
+          "h": 19,
+          "label": "Aesop"
+        },
+        {
+          "tag": "a",
+          "w": 132,
+          "h": 41,
+          "label": "Alice's Adventures in Wonderland"
+        },
+        {
+          "tag": "a",
+          "w": 65,
+          "h": 19,
+          "label": "Lewis Carroll"
+        },
+        {
+          "tag": "a",
+          "w": 73,
+          "h": 38,
+          "label": "Next »"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 23,
+          "label": "Browse Books"
+        },
+        {
+          "tag": "a",
+          "w": 75,
+          "h": 23,
+          "label": "Free Classics"
+        },
+        {
+          "tag": "a",
+          "w": 176,
+          "h": 23,
+          "label": "LearnVow Premium (৳99/mo)"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 23,
+          "label": "Blog & Guides"
+        },
+        {
+          "tag": "a",
+          "w": 80,
+          "h": 23,
+          "label": "XML Sitemap"
+        },
+        {
+          "tag": "a",
+          "w": 84,
+          "h": 23,
+          "label": "Author Studio"
+        },
+        {
+          "tag": "a",
+          "w": 113,
+          "h": 23,
+          "label": "80% Royalty Policy"
+        },
+        {
+          "tag": "a",
+          "w": 100,
+          "h": 23,
+          "label": "Publishing Guide"
+        },
+        {
+          "tag": "a",
+          "w": 211,
+          "h": 23,
+          "label": "Help & Frequently Asked Questions"
+        },
+        {
+          "tag": "a",
+          "w": 137,
+          "h": 23,
+          "label": "Support Chat & Tickets"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 23,
+          "label": "7-Day Refund Policy"
+        },
+        {
+          "tag": "a",
+          "w": 228,
+          "h": 23,
+          "label": "Copyright & 48-Hour Takedown Policy"
+        },
+        {
+          "tag": "a",
+          "w": 82,
+          "h": 23,
+          "label": "Privacy Policy"
+        },
+        {
+          "tag": "a",
+          "w": 98,
+          "h": 23,
+          "label": "Terms of Service"
+        },
+        {
+          "tag": "a",
+          "w": 38,
+          "h": 16,
+          "label": "English"
+        },
+        {
+          "tag": "a",
+          "w": 27,
+          "h": 16,
+          "label": "বাংলা"
+        }
+      ]
+    },
+    "bengali": {
+      "informal": 0,
+      "formal": 0,
+      "bnDigits": 0,
+      "westernInBengali": 0,
+      "sample": "LearnVow শেখার অঙ্গীকার বাংলা Menu Search catalogue Search Home / Books Browse Books & Search Catalogue Search catalogue Sort by Most Popular Newest First Highest Rated Price: Low to High Price: High "
+    }
+  },
+  {
+    "view": "mobile",
+    "url": "/login",
+    "status": 200,
+    "state": {
+      "title": "Sign in to LearnVow — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Sign in to LearnVow"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/login",
+      "label": "/login"
+    },
+    "vitals": {
+      "lcp": 264,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 561,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "login",
+    "tapTargets": {
+      "total": 26,
+      "flaggedCount": 0,
+      "flagged": []
+    },
+    "bengali": {
+      "informal": 0,
+      "formal": 0,
+      "bnDigits": 0,
+      "westernInBengali": 0,
+      "sample": "LearnVow বাংলা Sign in to LearnVow Use your phone number for fast, passwordless OTP sign-in — one account for your library and reading sync. Phone + OTP Email Register Phone number We will send a 6-di"
+    }
+  },
+  {
+    "view": "mobile",
+    "url": "/bn/login",
+    "status": 200,
+    "state": {
+      "title": "LearnVow-এ লগইন করুন — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "LearnVow-এ লগইন করুন"
+      ],
+      "scrollWidth": 375,
+      "innerWidth": 375,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn/login",
+      "label": "/bn/login"
+    },
+    "vitals": {
+      "lcp": 104,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 561,
+      "resources": 13,
+      "navKB": 5
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "note": "login BN",
+    "tapTargets": {
+      "total": 26,
+      "flaggedCount": 0,
+      "flagged": []
+    },
+    "bengali": {
+      "informal": 0,
+      "formal": 0,
+      "bnDigits": 6,
+      "westernInBengali": 0,
+      "sample": "LearnVow EN LearnVow-এ লগইন করুন পাসওয়ার্ড ছাড়াই ফোন নম্বর ও OTP দিয়ে দ্রুত লগইন করুন — একটি অ্যাকাউন্টেই আপনার লাইব্রেরি ও সিঙ্ক। ফোন + OTP ইমেইল নতুন অ্যাকাউন্ট ফোন নম্বর আপনার ফোনে ৬ ডিজিটের SMS"
+    }
+  },
+  {
+    "view": "desktop",
+    "note": "perf /",
+    "url": "/",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — Bangla & English Ebooks and Audiobooks",
+      "lang": "en",
+      "h1": [
+        "Read Bangla & English Books Anywhere — Without Friction"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/",
+      "label": "/"
+    },
+    "vitals": {
+      "lcp": 332,
+      "cls": 0.004
+    },
+    "weight": {
+      "transferKB": 1183,
+      "decodedKB": 1448,
+      "resources": 25,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "note": "perf /bn",
+    "url": "/bn",
+    "status": 200,
+    "state": {
+      "title": "LearnVow — বাংলা ও ইংরেজি ইবুক এবং অডিওবুক",
+      "lang": "bn",
+      "h1": [
+        "বাংলা ও ইংরেজি বই পড়ুন যেকোনো সময় — ঝামেলা ছাড়াই"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn",
+      "label": "/bn"
+    },
+    "vitals": {
+      "lcp": 268,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 72,
+      "decodedKB": 1520,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "note": "perf /en/books",
+    "url": "/en/books",
+    "status": 200,
+    "state": {
+      "title": "Browse Books & Search Catalogue — LearnVow",
+      "lang": "en",
+      "h1": [
+        "Browse Books & Search Catalogue"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/en/books",
+      "label": "/en/books"
+    },
+    "vitals": {
+      "lcp": 260,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 243,
+      "decodedKB": 1471,
+      "resources": 26,
+      "navKB": 8
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  },
+  {
+    "view": "desktop",
+    "note": "perf /bn/books",
+    "url": "/bn/books",
+    "status": 200,
+    "state": {
+      "title": "বই খুঁজুন ও ক্যাটালগ দেখুন — LearnVow",
+      "lang": "bn",
+      "h1": [
+        "বই খুঁজুন ও ক্যাটালগ দেখুন"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/bn/books",
+      "label": "/bn/books"
+    },
+    "vitals": {
+      "lcp": 276,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 1471,
+      "resources": 26,
+      "navKB": 9
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": []
+  }
+]

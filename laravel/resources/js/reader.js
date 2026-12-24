@@ -164,6 +164,7 @@ class LearnVowReader {
         this.timeLeftEl = document.getElementById('reader-time-left');
         this.syncBadgeEl = document.getElementById('reader-sync-badge');
         this.lockedPanelEl = document.getElementById('reader-locked-panel');
+        this.signInPromptEl = document.getElementById('reader-signin-prompt');
 
         this.pdfDoc = null;
         this.pdfPage = Number(config.initialPdfPage || 1);
@@ -216,7 +217,11 @@ class LearnVowReader {
         this.flushOfflineQueue();
         window.addEventListener('online', () => this.flushOfflineQueue());
 
-        if (this.config.isFixedLayout && this.pdfViewerEl) {
+        if (this.config.pdfSampleLocked) {
+            // Paid fixed-layout PDF with no full entitlement: the server will refuse the file,
+            // so show the purchase panel rather than a viewer that can never load.
+            this.showLockedPanel();
+        } else if (this.config.isFixedLayout && this.pdfViewerEl) {
             await this.initPdfReader();
         } else {
             await this.loadChapter(this.currentChapterNumber);
@@ -1210,6 +1215,20 @@ class LearnVowReader {
         if (this.lockedPanelEl) this.lockedPanelEl.classList.add('hidden');
     }
 
+    /**
+     * A Guest tapped a feature that needs an account (bookmark / highlight).
+     * Explain it in place instead of silently navigating away from the book.
+     */
+    showSignInPrompt() {
+        document.querySelectorAll('[data-reader-drawer]').forEach((d) => d.classList.add('hidden'));
+        if (!this.signInPromptEl) {
+            window.location.href = this.config.signInUrl || '/login';
+            return;
+        }
+        this.signInPromptEl.classList.remove('hidden');
+        this.signInPromptEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     bindControls() {
         // Prev / Next navigation
         document.getElementById('btn-prev-chapter')?.addEventListener('click', () => {
@@ -1573,10 +1592,11 @@ class LearnVowReader {
 
         // Bookmark save
         document.getElementById('btn-save-bookmark')?.addEventListener('click', async () => {
-            if (!this.config.isAuthenticated || !this.currentChapter) {
-                window.location.href = '/login';
+            if (!this.config.isAuthenticated) {
+                this.showSignInPrompt();
                 return;
             }
+            if (!this.currentChapter) return;
             const res = await fetch('/api/v1/bookmarks', {
                 method: 'POST',
                 headers: {
@@ -1602,7 +1622,7 @@ class LearnVowReader {
         document.getElementById('highlight-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!this.config.isAuthenticated) {
-                window.location.href = '/login';
+                this.showSignInPrompt();
                 return;
             }
             const form = e.target;

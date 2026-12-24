@@ -1,0 +1,18 @@
+# Flutter / Dart generated
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# Local Android configuration and signing
+android/local.properties
+android/key.properties
+android/app/google-services.json
+*.jks
+*.keystore
+
+# Local env
+.env
+.env.*

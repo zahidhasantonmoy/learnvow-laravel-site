@@ -146,6 +146,25 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $subscription !== null && $subscription->isCurrentlyActive();
     }
 
+    public function premiumEndsAt(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->isBlocked()) {
+            return null;
+        }
+
+        $subscription = $this->activeSubscription()->first();
+
+        if ($subscription === null || ! $subscription->isCurrentlyActive()) {
+            return null;
+        }
+
+        if ($subscription->status === 'grace') {
+            return $subscription->grace_ends_at ?? $subscription->ends_at;
+        }
+
+        return $subscription->ends_at ?? $subscription->trial_ends_at;
+    }
+
     public function isApprovedAuthor(): bool
     {
         return ! $this->isBlocked()

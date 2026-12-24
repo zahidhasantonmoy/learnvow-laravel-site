@@ -1,0 +1,109 @@
+[
+  {
+    "stage": "onboarding",
+    "step": "recheck-register-errors",
+    "regResults": [
+      {
+        "name": "short-password",
+        "email": "qa.re.short@example.com",
+        "password": "123",
+        "password_confirmation": "123",
+        "pre": {
+          "emailValid": true,
+          "passValid": false,
+          "confirmValid": false,
+          "novalidate": false
+        },
+        "sub": {
+          "status": 422,
+          "url": "https://vynixcore.top/register",
+          "snippet": "{\"message\":\"The password field must be at least 8 characters.\",\"errors\":{\"password\":[\"The password field must be at least 8 characters.\"]}}"
+        },
+        "post": {
+          "url": "https://vynixcore.top/login",
+          "errors": [],
+          "hasErrorText": true
+        }
+      },
+      {
+        "name": "password-mismatch",
+        "email": "qa.re.mismatch@example.com",
+        "password": "Test#123456",
+        "password_confirmation": "Test#654321",
+        "pre": {
+          "emailValid": true,
+          "passValid": true,
+          "confirmValid": true,
+          "novalidate": false
+        },
+        "sub": {
+          "status": 422,
+          "url": "https://vynixcore.top/register",
+          "snippet": "{\"message\":\"The password field confirmation does not match.\",\"errors\":{\"password\":[\"The password field confirmation does not match.\"]}}"
+        },
+        "post": {
+          "url": "https://vynixcore.top/login",
+          "errors": [],
+          "hasErrorText": true
+        }
+      },
+      {
+        "name": "duplicate-email",
+        "email": "loadtest.reader02@vynixcore.top",
+        "password": "Test#123456",
+        "password_confirmation": "Test#123456",
+        "pre": {
+          "emailValid": true,
+          "passValid": true,
+          "confirmValid": true,
+          "novalidate": false
+        },
+        "sub": {
+          "status": 422,
+          "url": "https://vynixcore.top/register",
+          "snippet": "{\"message\":\"An account with this email address already exists.\",\"errors\":{\"email\":[\"An account with this email address already exists.\"]}}"
+        },
+        "post": {
+          "url": "https://vynixcore.top/login",
+          "errors": [],
+          "hasErrorText": true
+        }
+      }
+    ]
+  },
+  {
+    "stage": "onboarding",
+    "step": "login-again",
+    "lg": {
+      "ok": false,
+      "me": {
+        "status": 401,
+        "body": "{\"message\":\"Unauthenticated.\"}"
+      },
+      "url": "https://vynixcore.top/login",
+      "res": {
+        "status": 200,
+        "redirected": true,
+        "url": "https://vynixcore.top/login"
+      }
+    }
+  },
+  {
+    "stage": "onboarding",
+    "step": "bfcache-back-leak-proper",
+    "libUrl": "https://vynixcore.top/login",
+    "logoutFound": {
+      "kind": "none"
+    },
+    "afterLogout": {
+      "url": "https://vynixcore.top/login",
+      "meStatus": 401,
+      "text": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordles"
+    },
+    "afterBack": {
+      "url": "https://vynixcore.top/login",
+      "meStatus": 401,
+      "text": "LearnVow ← Home বাংলা One LearnVow Account One account for Readers, Authors & staff Sign in in seconds with passwordless Phone + OTP, Email"
+    }
+  }
+]

@@ -277,6 +277,7 @@ test('Free books need no phone verification, while paid purchases require verifi
         ->assertRedirect('/phone/verify');
 
     $token = $googleUser->createToken('test')->plainTextToken;
+    $this->withHeader('X-Device-Id', 'test-device');
     $this->withToken($token)
         ->postJson('/api/v1/orders', ['type' => 'book', 'book_slug' => $paidBook->slug])
         ->assertForbidden()

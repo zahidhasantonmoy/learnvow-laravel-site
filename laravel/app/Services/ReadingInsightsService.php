@@ -313,4 +313,13 @@ class ReadingInsightsService
 
         return $entry->fresh();
     }
+
+    public function deleteVocabularyEntry(VocabularyEntry $entry, User $user): void
+    {
+        if ($entry->user_id !== $user->id) {
+            throw new AuthorizationException('You do not own this vocabulary entry.');
+        }
+
+        $entry->delete();
+    }
 }

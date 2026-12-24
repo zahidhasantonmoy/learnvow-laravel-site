@@ -90,6 +90,26 @@ class EngagementController extends Controller
         return response()->json(['data' => $collection], 201);
     }
 
+    public function updateCollection(Request $request, BookCollection $collection): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'is_public' => ['sometimes', 'boolean'],
+        ]);
+
+        $updated = $this->library->updateCollection($collection, $request->user(), $validated);
+
+        return response()->json(['data' => $updated]);
+    }
+
+    public function destroyCollection(Request $request, BookCollection $collection): JsonResponse
+    {
+        $this->library->deleteCollection($collection, $request->user());
+
+        return response()->json(['deleted' => true]);
+    }
+
     public function addCollectionBook(Request $request, BookCollection $collection): JsonResponse
     {
         $validated = $request->validate([
@@ -256,6 +276,13 @@ class EngagementController extends Controller
         $updated = $this->insights->recordFlashcardReview($entry, $request->user(), (bool) $validated['known']);
 
         return response()->json(['data' => $updated]);
+    }
+
+    public function destroyVocabulary(Request $request, VocabularyEntry $entry): JsonResponse
+    {
+        $this->insights->deleteVocabularyEntry($entry, $request->user());
+
+        return response()->json(['deleted' => true]);
     }
 
     // 5. Referrals

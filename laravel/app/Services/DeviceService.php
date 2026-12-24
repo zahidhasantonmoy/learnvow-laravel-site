@@ -135,6 +135,26 @@ class DeviceService
         });
     }
 
+    public function updateFcmToken(User $user, string $deviceId, string $fcmToken): Device
+    {
+        $device = Device::query()
+            ->where('user_id', $user->id)
+            ->where('device_id', trim($deviceId))
+            ->whereNull('revoked_at')
+            ->first();
+
+        if ($device === null) {
+            throw (new \Illuminate\Database\Eloquent\ModelNotFoundException)->setModel(Device::class);
+        }
+
+        $device->update([
+            'fcm_token' => trim($fcmToken),
+            'fcm_token_updated_at' => now(),
+        ]);
+
+        return $device->fresh();
+    }
+
     public function revoke(Device $device, User $actor, ?string $ip = null, ?string $userAgent = null): Device
     {
         return DB::transaction(function () use ($device, $actor, $ip, $userAgent): Device {

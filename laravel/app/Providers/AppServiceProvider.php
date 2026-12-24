@@ -230,5 +230,18 @@ class AppServiceProvider extends ServiceProvider
 
             return $limits;
         });
+
+        RateLimiter::for('reader-session', function (Request $request): array {
+            $limits = [
+                Limit::perMinute(20)->by('reader-session-ip:'.$request->ip()),
+            ];
+
+            $user = $request->user('sanctum') ?? $request->user();
+            if ($user !== null) {
+                $limits[] = Limit::perMinute(20)->by('reader-session-user:'.$user->id);
+            }
+
+            return $limits;
+        });
     }
 }

@@ -50,7 +50,10 @@ class AdminOperationsService
     public function currentSettings(): array
     {
         $stored = PlatformSetting::query()->pluck('value', 'key')->all();
-        $premiumPlan = SubscriptionPlan::query()->where('slug', 'learnvow-premium')->first();
+        $premiumPlan = SubscriptionPlan::query()
+            ->whereIn('slug', ['learnvow-premium', 'learnvow-premium-monthly'])
+            ->orderByRaw("CASE WHEN slug = 'learnvow-premium' THEN 0 ELSE 1 END")
+            ->first();
 
         return [
             'premium_monthly_poisha' => (int) ($stored['premium_monthly_poisha']
@@ -206,7 +209,7 @@ class AdminOperationsService
             }
 
             SubscriptionPlan::query()
-                ->where('slug', 'learnvow-premium')
+                ->whereIn('slug', ['learnvow-premium', 'learnvow-premium-monthly'])
                 ->update([
                     'price_poisha' => $after['premium_monthly_poisha'],
                     'trial_days' => $after['trial_days'],

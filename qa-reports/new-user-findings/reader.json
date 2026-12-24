@@ -1,0 +1,59 @@
+[
+  {
+    "stage": "reader",
+    "step": "login",
+    "lg": {
+      "ok": true,
+      "me": {
+        "status": 200,
+        "body": "{\"id\":152,\"name\":\"[QA-TEST] LoadTest Reader 1\",\"email\":\"loadtest.reader01@vynixcore.top\",\"phone\":\"01799000001\",\"locale\":\"bn\",\"plan\":\"free\",\"status\":\"active\",\"roles\":[\"reader\"]}"
+      },
+      "url": "https://vynixcore.top/"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "library",
+    "url": "/my-library",
+    "status": 200,
+    "state": {
+      "title": "আমার লাইব্রেরি | LearnVow",
+      "lang": "bn",
+      "h1": [
+        "আমার লাইব্রেরি"
+      ],
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowX": false,
+      "overflowAmount": 0,
+      "brokenImages": [],
+      "url": "https://vynixcore.top/my-library",
+      "label": "/my-library"
+    },
+    "vitals": {
+      "lcp": 660,
+      "cls": 0
+    },
+    "weight": {
+      "transferKB": 0,
+      "decodedKB": 817,
+      "resources": 14,
+      "navKB": 6
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "libState": {
+      "h1": "আমার লাইব্রেরি",
+      "hasContinue": false,
+      "bookCards": 0,
+      "text": "LearnVow শেখার অঙ্গীকার বই অনুসন্ধান করুন খুঁজুন বই খুঁজুন ফ্রি বই রিডিং সার্কেল বই প্রকাশ করুন সংখ্যা: 123 EN 🔔 আমার লাইব্রেরি [QA-TEST] LoadTest Reader 1 ▾ আপনার ইমেইল এখনো ভেরিফাই হয়নি। বই কিনতে"
+    }
+  },
+  {
+    "stage": "reader",
+    "step": "discover-book",
+    "bookPath": null
+  }
+]

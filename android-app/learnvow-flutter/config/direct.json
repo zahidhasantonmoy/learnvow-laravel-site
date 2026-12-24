@@ -1,0 +1,6 @@
+{
+  "APP_FLAVOR": "direct",
+  "ENABLE_IN_APP_PAYMENT": "true",
+  "API_BASE_URL": "https://vynixcore.top/api/v1",
+  "UPDATE_URL": "https://vynixcore.top/learnvow-latest.apk"
+}

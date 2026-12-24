@@ -30,9 +30,6 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])
 Route::get('/llms.txt', [LegalAndSeoController::class, 'llmsTxt'])
     ->name('llms.txt');
 
-Route::get('/offline-library', [ReaderWebController::class, 'offlineLibrary'])
-    ->name('offline.library');
-
 Route::post('/locale', [LocaleController::class, 'switch'])
     ->name('locale.switch');
 
@@ -117,6 +114,10 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::post('/phone/verify/confirm', [PhoneVerificationController::class, 'verifyOtp'])
         ->middleware('throttle:otp-verify')
         ->name('phone.verify.confirm');
+
+    // Reads user_books — useless and empty without a session, so never served to a Guest.
+    Route::get('/offline-library', [ReaderWebController::class, 'offlineLibrary'])
+        ->name('offline.library');
 
     Route::get('/library', [LibraryEngagementWebController::class, 'library'])
         ->name('library.index');
@@ -445,6 +446,11 @@ Route::redirect('/author', '/author/dashboard');
 Route::get('/books/{slug}/download-free', [OfflineDownloadController::class, 'downloadFree'])
     ->middleware('throttle:downloads')
     ->name('books.download_free');
+
+// Signed one-time handoff from the mobile API into the authenticated web reader session
+Route::get('/reader/session/{token}', [ReaderWebController::class, 'handoff'])
+    ->middleware(['signed', 'throttle:auth'])
+    ->name('reader.handoff');
 
 // Web Reader & Polished Audiobook Player (noindex + strict CSP; blocked in robots.txt)
 Route::get('/reader/{slug}', [ReaderWebController::class, 'show'])

@@ -82,4 +82,19 @@ return [
         'allowed_senders' => ['bKash', 'NAGAD', 'bkash', 'nagad'],
         'replay_window_seconds' => 300,
     ],
+
+    'android' => [
+        'min_android_version' => (string) env('ANDROID_MIN_VERSION', '1.0.0'),
+        'latest_android_version' => (string) env('ANDROID_LATEST_VERSION', '1.0.0'),
+        'update_url' => (string) env('ANDROID_UPDATE_URL', 'https://vynixcore.top/'),
+        'maintenance_mode' => (bool) env('ANDROID_MAINTENANCE_MODE', false),
+        'maintenance_message_en' => (string) env(
+            'ANDROID_MAINTENANCE_MESSAGE_EN',
+            'LearnVow is undergoing scheduled maintenance. Please try again shortly.'
+        ),
+        'maintenance_message_bn' => (string) env(
+            'ANDROID_MAINTENANCE_MESSAGE_BN',
+            'লার্নভাউে নির্ধারিত রক্ষণাবেক্ষণ চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
+        ),
+    ],
 ];

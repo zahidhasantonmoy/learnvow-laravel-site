@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\DeviceLimitExceededException;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Services\DeviceService;
 use App\Services\EntitlementService;
 use App\Services\ReaderService;
@@ -98,8 +97,15 @@ class ReaderChapterController extends Controller
         $chapterModel = $this->reader->resolveChapter($book, $chapter);
 
         $mode = (string) $request->query('mode', 'sample');
+
+        // A signed URL is NOT a bearer token. When it names a user, the request must carry
+        // that user's own session or Sanctum token — never resurrect the user from `uid`,
+        // or a leaked/shared link would grant their paid access from any browser.
         $uid = (int) $request->query('uid', 0);
-        $targetUser = $user ?? ($uid > 0 ? User::query()->find($uid) : null);
+        if ($uid !== 0 && $uid !== (int) ($user?->id ?? 0)) {
+            abort(403, __('drm.errors.access_denied'));
+        }
+        $targetUser = $user;
 
         $access = $this->entitlements->resolve($targetUser, $book);
         if ($access === EntitlementService::ACCESS_NONE) {
@@ -164,14 +170,23 @@ HTML;
      */
     public function pdfMeta(Request $request, string $slug): \Illuminate\Http\JsonResponse
     {
-        $book = \App\Models\Book::query()
-            ->where('slug', $slug)
-            ->firstOrFail();
+        $user = $request->user('sanctum') ?? $request->user();
+        $book = $this->reader->findReadableBook($slug, $user);
 
-        $access = app(\App\Services\EntitlementService::class)->resolve($request->user(), $book);
-        if ($access === \App\Services\EntitlementService::ACCESS_NONE) {
+        $access = $this->entitlements->resolve($user, $book);
+        if ($access === EntitlementService::ACCESS_NONE) {
             return response()->json([
-                'message' => 'Access denied.',
+                'message' => __('drm.errors.access_denied'),
+            ], 403);
+        }
+
+        // Fixed-layout PDFs cannot be page-sliced into a sample, so a paid book is served
+        // ONLY to a full entitlement. Guests preview it via the public sample excerpt on the
+        // book page instead. Free / public-domain books resolve to ACCESS_OWNED and pass.
+        if (! in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true)) {
+            return response()->json([
+                'message' => __('drm.errors.pdf_entitlement_required'),
+                'error' => 'entitlement_required',
             ], 403);
         }
 
@@ -192,7 +207,7 @@ HTML;
             now()->addMinutes(15),
             [
                 'slug' => $book->slug,
-                'uid' => (int) ($request->user()?->id ?? 0),
+                'uid' => (int) ($user?->id ?? 0),
             ]
         );
 
@@ -201,7 +216,7 @@ HTML;
                 'pdf_url' => $signedUrl,
                 'page_count' => (int) ($book->page_count ?: 1),
                 'is_fixed_layout' => true,
-                'sample_only' => $access === \App\Services\EntitlementService::ACCESS_SAMPLE,
+                'sample_only' => false,
                 'sample_percent' => (int) ($book->sample_percent ?: 10),
             ],
         ]);
@@ -212,19 +227,29 @@ HTML;
      */
     public function streamPdf(Request $request, string $slug): \Symfony\Component\HttpFoundation\StreamedResponse|\Illuminate\Http\Response|\Illuminate\Http\JsonResponse
     {
+        $user = $request->user('sanctum') ?? $request->user();
+
+        // A signed URL is NOT a bearer token: when it names a user, the request must carry
+        // that user's own authenticated session or token.
         $expectedUid = (int) $request->query('uid', 0);
-        $actualUid = (int) ($request->user()?->id ?? 0);
-        if ($expectedUid !== 0 && $expectedUid !== $actualUid) {
-            return response()->json(['message' => 'Signed URL user mismatch.'], 403);
+        if ($expectedUid !== 0 && $expectedUid !== (int) ($user?->id ?? 0)) {
+            return response()->json(['message' => __('drm.errors.access_denied')], 403);
         }
 
-        $book = \App\Models\Book::query()
-            ->where('slug', $slug)
-            ->firstOrFail();
+        $book = $this->reader->findReadableBook($slug, $user);
 
-        $access = app(\App\Services\EntitlementService::class)->resolve($request->user(), $book);
-        if ($access === \App\Services\EntitlementService::ACCESS_NONE) {
-            return response()->json(['message' => 'Access denied.'], 403);
+        $access = $this->entitlements->resolve($user, $book);
+        if ($access === EntitlementService::ACCESS_NONE) {
+            return response()->json(['message' => __('drm.errors.access_denied')], 403);
+        }
+
+        // Re-validated on EVERY stream: a paid fixed-layout PDF leaves the server only for a
+        // live OWNED or PREMIUM entitlement. Sample access never streams the file.
+        if (! in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true)) {
+            return response()->json([
+                'message' => __('drm.errors.pdf_entitlement_required'),
+                'error' => 'entitlement_required',
+            ], 403);
         }
 
         $pdfFile = \App\Models\BookFile::query()
@@ -240,7 +265,7 @@ HTML;
         }
 
         $size = (int) $disk->size($pdfFile->storage_path);
-        $isPaid = ! $book->is_free;
+        $isPaid = ! $book->is_free && ! $book->is_public_domain;
         $headers = [
             'Content-Type' => 'application/pdf',
             'Accept-Ranges' => 'bytes',

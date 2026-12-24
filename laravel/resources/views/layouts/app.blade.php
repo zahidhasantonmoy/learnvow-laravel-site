@@ -5,7 +5,7 @@
     $pathSuffix = $pathWithoutLocale === '/' ? '' : $pathWithoutLocale;
 
     $isLocalePrefixedRoute = $pathWithoutLocale === '/'
-        || preg_match('#^/(books|search|categories|authors|help|legal|royalty-policy|publishing-guide|blog|series|clubs|login|forgot-password|my-library|support|support-chat)(/|$)#', $pathWithoutLocale) === 1;
+        || preg_match('#^/(books|search|categories|authors|help|faq|legal|royalty-policy|publishing-guide|blog|series|clubs|login|forgot-password|my-library|support|support-chat)(/|$)#', $pathWithoutLocale) === 1;
     $enUrl = $isLocalePrefixedRoute ? url('/en' . $pathSuffix) : url($pathWithoutLocale);
     $bnUrl = $isLocalePrefixedRoute ? url('/bn' . $pathSuffix) : url($pathWithoutLocale);
     $canonicalUrl = $canonical ?? ($locale === 'bn' ? $bnUrl : $enUrl);
@@ -16,6 +16,8 @@
     $useBnDigits = \App\Support\BnNumeral::shouldUseBengali();
     $copyrightYear = ($locale === 'bn' || $useBnDigits) ? \App\Support\BnNumeral::convert((string) now()->year) : now()->year;
     $localePrefix = '/' . $locale;
+    // Locale-aware login that returns a Guest to the page they came from after signing in.
+    $guestLoginUrl = url($localePrefix . '/login') . '?redirect=' . urlencode(request()->getRequestUri());
 
     $orgJsonLd = [
         '@context' => 'https://schema.org',
@@ -49,9 +51,12 @@
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
-    <link rel="alternate" hreflang="en" href="{{ $enUrl }}">
-    <link rel="alternate" hreflang="bn" href="{{ $bnUrl }}">
-    <link rel="alternate" hreflang="x-default" href="{{ $enUrl }}">
+    {{-- hreflang only where /en and /bn are genuinely distinct URLs — never two languages on one URL. --}}
+    @if ($isLocalePrefixedRoute)
+        <link rel="alternate" hreflang="en" href="{{ $enUrl }}">
+        <link rel="alternate" hreflang="bn" href="{{ $bnUrl }}">
+        <link rel="alternate" hreflang="x-default" href="{{ $enUrl }}">
+    @endif
 
     @if (!empty($noIndex))
         <meta name="robots" content="noindex, follow">
@@ -151,7 +156,8 @@
                             {{ __('engagement.clubs.title') }}
                         </a>
                     @endif
-                    <a href="{{ route('author.apply') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
+                    {{-- Guests get the public publishing guide; /become-author is auth-only. --}}
+                    <a href="{{ auth()->check() ? route('author.apply') : url($localePrefix . '/publishing-guide') }}" class="min-h-12 px-3 inline-flex items-center rounded-lg text-sm font-medium text-navy hover:bg-surface-muted transition">
                         {{ __('learnvow.nav.publish') }}
                     </a>
                 </nav>
@@ -257,10 +263,10 @@
                             </div>
                         </div>
                     @else
-                        <a href="{{ url($localePrefix . '/login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                        <a href="{{ $guestLoginUrl }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-sm font-semibold text-navy transition">
                             {{ __('learnvow.nav.login') }}
                         </a>
-                        <a href="{{ url($localePrefix . '/login') }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
+                        <a href="{{ $guestLoginUrl }}" class="hidden sm:inline-flex min-h-12 px-4 items-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shadow-sm transition">
                             {{ __('learnvow.nav.register') }}
                         </a>
                     @endauth
@@ -303,7 +309,7 @@
                 @if (\App\Support\FeatureFlag::enabled('reading_circles'))
                     <a href="{{ url($localePrefix . '/clubs') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.clubs.title') }}</a>
                 @endif
-                <a href="{{ route('author.apply') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
+                <a href="{{ auth()->check() ? route('author.apply') : url($localePrefix . '/publishing-guide') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('learnvow.nav.publish') }}</a>
                 <form method="POST" action="{{ route('locale.numerals') }}" class="sm:hidden">
                     @csrf
                     <input type="hidden" name="bn_digits" value="{{ $useBnDigits ? '0' : '1' }}">
@@ -350,7 +356,7 @@
                         <button type="submit" class="w-full text-left min-h-12 px-3 py-3 rounded-xl border border-border-warm bg-surface font-semibold">{{ $locale === 'bn' ? 'লগ আউট' : 'Log out' }} ({{ auth()->user()->name }})</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="block text-center min-h-12 px-4 py-3 rounded-xl bg-cta text-white font-semibold">{{ __('learnvow.nav.login') }} / {{ __('learnvow.nav.register') }}</a>
+                    <a href="{{ $guestLoginUrl }}" class="block text-center min-h-12 px-4 py-3 rounded-xl bg-cta text-white font-semibold">{{ __('learnvow.nav.login') }} / {{ __('learnvow.nav.register') }}</a>
                 @endauth
             </div>
         </div>
@@ -420,7 +426,12 @@
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.for_authors') }}</h2>
                     <ul class="space-y-2 text-sm">
-                        <li><a href="{{ route('author.dashboard') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
+                        {{-- Author Studio is for approved authors only; everyone else gets the publishing guide. --}}
+                        @if (auth()->check() && auth()->user()->isApprovedAuthor())
+                            <li><a href="{{ route('author.dashboard') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.author_studio') }}</a></li>
+                        @else
+                            <li><a href="{{ auth()->check() ? route('author.apply') : url($localePrefix . '/publishing-guide') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.publish') }}</a></li>
+                        @endif
                         <li><a href="{{ url($localePrefix . '/royalty-policy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/publishing-guide') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
                     </ul>
@@ -430,7 +441,10 @@
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
                     <ul class="space-y-2 text-sm">
                         <li><a href="{{ url($localePrefix . '/help') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.help_faq_title') }}</a></li>
-                        <li><a href="{{ route('support.index') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'সাপোর্ট চ্যাট / টিকেট' : 'Support Chat & Tickets' }}</a></li>
+                        {{-- Support tickets need an account; Guests are sent to the public Help/FAQ. --}}
+                        @auth
+                            <li><a href="{{ route('support.index') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'সাপোর্ট চ্যাট / টিকেট' : 'Support Chat & Tickets' }}</a></li>
+                        @endauth
                         <li><a href="{{ url($localePrefix . '/legal/refund') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.refund_title') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/copyright') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.copyright_title') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/legal/privacy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.privacy_title') }}</a></li>
