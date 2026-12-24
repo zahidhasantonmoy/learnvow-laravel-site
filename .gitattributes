@@ -1,3 +1,31 @@
 * text=auto
 *.sh text eol=lf
 .cpanel.yml text eol=lf
+
+# Binary assets, marked explicitly rather than left to git's NUL-byte guess.
+# core.autocrlf is true on the author's machine, so a binary that git mistakes for text gets
+# its 0x0A bytes rewritten to 0x0D0A on checkout and is quietly corrupted. Fonts are the
+# reason this is spelled out: four Inter faces reached the repo as HTML error pages, which
+# git stored as text quite correctly, and when real fonts replaced them the same patterns
+# would have applied to a genuine binary.
+*.ttf binary
+*.otf binary
+*.ttc binary
+*.woff binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.epub binary
+*.pdf binary
+*.mp3 binary
+*.m4a binary
+*.mp4 binary
+*.zip binary
+*.jar binary
+*.so binary
+*.keystore binary
+*.jks binary
