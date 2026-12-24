@@ -35,3 +35,6 @@ qa-reports/**/fix-progress.lock
 qa-reports/**/*.tmp
 qa-reports/**/*.bak
 qa-reports/screenshots/
+
+# Local agent tooling config — holds a live API key, never commit.
+opencode.json
