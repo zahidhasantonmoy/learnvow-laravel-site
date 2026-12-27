@@ -5,15 +5,18 @@
     $hasOtpSent = is_string(session('otp_phone')) && session('otp_phone') !== '';
     $cooldownUntil = (int) session('otp_cooldown_until', 0);
     $cooldownRemaining = max(0, $cooldownUntil - now()->timestamp);
-    // Tab order: a failed submission wins, then an explicit ?tab= from the link that got
-    // here (so "Register" in the nav opens the register form rather than the OTP form),
-    // then OTP as the default sign-in method.
+    // Tab order: explicit hidden auth_tab from the submitted form wins (so Register
+    // validation errors stay on Register even though Laravel strips password_confirmation
+    // from flashed old() input), then ?tab= query param, then OTP as default.
     $requestedTab = (string) request()->query('tab', '');
-    $defaultTab = old('password_confirmation') !== null
-        ? 'register'
-        : ($errors->has('email') || ($errors->has('password') && old('email'))
-            ? 'email'
-            : (in_array($requestedTab, ['otp', 'email', 'register'], true) ? $requestedTab : 'otp'));
+    $submittedTab = (string) old('auth_tab', '');
+    $defaultTab = in_array($submittedTab, ['otp', 'email', 'register'], true)
+        ? $submittedTab
+        : (old('password_confirmation') !== null
+            ? 'register'
+            : ($errors->has('email') || ($errors->has('password') && old('email'))
+                ? 'email'
+                : (in_array($requestedTab, ['otp', 'email', 'register'], true) ? $requestedTab : 'otp')));
     $yearDisplay = $locale === 'bn' ? \App\Support\BnNumeral::convert((string) now()->year) : now()->year;
 @endphp
 <!DOCTYPE html>
@@ -304,6 +307,7 @@
                 <div id="auth-panel-email" role="tabpanel" class="auth-tab-panel {{ $defaultTab === 'email' ? 'is-active' : '' }}">
                     <form method="POST" action="{{ route('login.email') }}" class="space-y-4">
                         @csrf
+                        <input type="hidden" name="auth_tab" value="email">
                         <div>
                             <label for="login-email" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.email_label') }}</label>
                             <input id="login-email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand">
@@ -331,6 +335,7 @@
                 <div id="auth-panel-register" role="tabpanel" class="auth-tab-panel {{ $defaultTab === 'register' ? 'is-active' : '' }}">
                     <form method="POST" action="{{ route('register.email') }}" class="space-y-3.5">
                         @csrf
+                        <input type="hidden" name="auth_tab" value="register">
                         <div>
                             <label for="reg-name" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.full_name_required') }}</label>
                             <input id="reg-name" name="name" type="text" autocomplete="name" required value="{{ old('name') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy focus:outline-none focus:ring-2 focus:ring-brand">

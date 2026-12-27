@@ -25,9 +25,39 @@
 
             <div class="space-y-1">
                 <label for="invite-link-field" class="block text-xs uppercase tracking-wider opacity-80">{{ __('engagement.referrals.invite_link') }}</label>
-                <input id="invite-link-field" type="text" readonly value="{{ $dashboard['invite_url'] }}" class="w-full min-h-12 px-4 rounded-xl bg-paper text-navy font-mono text-sm">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="invite-link-field" type="text" readonly value="{{ $dashboard['invite_url'] }}" class="flex-1 min-h-12 px-4 rounded-xl bg-paper text-navy font-mono text-sm">
+                    <button
+                        type="button"
+                        id="copy-invite-btn"
+                        data-copied-label="{{ __('engagement.referrals.copied') }}"
+                        data-default-label="{{ __('engagement.referrals.copy_btn') }}"
+                        class="min-h-12 px-5 rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shrink-0 cursor-pointer transition"
+                    >
+                        {{ __('engagement.referrals.copy_btn') }}
+                    </button>
+                </div>
             </div>
         </section>
+
+        <script>
+            (function () {
+                const btn = document.getElementById('copy-invite-btn');
+                const field = document.getElementById('invite-link-field');
+                if (!btn || !field) return;
+                btn.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(field.value);
+                    } catch (_) {
+                        field.select();
+                        document.execCommand('copy');
+                    }
+                    const prev = btn.dataset.defaultLabel || btn.textContent;
+                    btn.textContent = btn.dataset.copiedLabel || 'Copied!';
+                    setTimeout(() => { btn.textContent = prev; }, 2000);
+                });
+            })();
+        </script>
 
         <section class="rounded-2xl bg-surface border border-border-warm p-6 space-y-4">
             <h2 class="font-serif text-xl font-bold text-brand-deep">{{ __('engagement.referrals.history_heading') }}</h2>

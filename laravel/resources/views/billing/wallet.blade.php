@@ -52,6 +52,19 @@
                 @endforeach
             </div>
 
+            @php
+                $walletEmailUnverified = auth()->check() && ! empty(auth()->user()->email) && auth()->user()->email_verified_at === null;
+            @endphp
+
+            @if ($walletEmailUnverified)
+                <div role="alert" class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ __('auth.email_banner.message') }}</span>
+                    <a href="{{ route('verification.notice') }}" class="font-bold text-brand-deep underline underline-offset-4 hover:text-brand shrink-0">
+                        {{ __('auth.email_banner.verify_action') }} →
+                    </a>
+                </div>
+            @endif
+
             <form method="POST" action="{{ route('wallet.topup') }}" class="space-y-4">
                 @csrf
                 <div>
@@ -84,7 +97,7 @@
                     </div>
                 </div>
 
-                <button type="submit" class="min-h-12 px-6 rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+                <button type="submit" @disabled($walletEmailUnverified) class="min-h-12 px-6 rounded-xl bg-cta hover:bg-cta-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition cursor-pointer">
                     {{ __('billing.wallet.submit_topup') }}
                 </button>
             </form>

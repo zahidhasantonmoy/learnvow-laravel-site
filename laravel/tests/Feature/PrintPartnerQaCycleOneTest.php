@@ -93,13 +93,22 @@ it('PARTNER-001, PARTNER-004, PARTNER-005: serves /print-partner/history and /pr
         ->assertSee('৳240.00');
 });
 
-it('PARTNER-002 & PARTNER-003: redirects wrong-role user at /print-partner/login instead of bare 403 and renders branded 403 on unauthorized panels', function (): void {
+it('PARTNER-002 & PARTNER-003: shows Switch Account confirmation on GET /print-partner/login without logging out active user, and signs out only on POST switch-account', function (): void {
     $authorUser = User::factory()->create(['status' => 'active']);
     $authorUser->syncRoles(['reader', 'author']);
 
-    // Visiting /print-partner/login while signed in as Author cleanly signs out and redirects to login form
+    // Visiting GET /print-partner/login while signed in as Author preserves session and renders Switch Account confirmation
     $this->actingAs($authorUser, 'web')
         ->get('/print-partner/login')
+        ->assertForbidden()
+        ->assertSee('Signed in as a different role')
+        ->assertSee('Sign Out & Go to Print Partner Login');
+
+    expect(auth()->check())->toBeTrue();
+
+    // Explicit POST /print-partner/switch-account cleanly signs out and redirects to login form
+    $this->actingAs($authorUser, 'web')
+        ->post('/print-partner/switch-account')
         ->assertRedirect('/print-partner/login');
 
     expect(auth()->check())->toBeFalse();

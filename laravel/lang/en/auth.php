@@ -17,6 +17,7 @@ return [
     'google_unavailable' => 'Google sign-in could not be completed. Please try phone OTP login.',
     'author_application_exists' => 'You already have an active or pending author application.',
     'author_application_submitted' => 'Your author application has been submitted and is pending admin review. You can keep reading normally in the meantime.',
+    'signed_out_switch_partner' => 'Signed out cleanly. Please sign in with your Print Partner credentials.',
 
     'email_banner' => [
         'message' => 'Your email is not verified yet. Verify it to buy books or start a subscription.',

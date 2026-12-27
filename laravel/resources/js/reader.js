@@ -13,6 +13,12 @@ if (typeof window !== 'undefined' && typeof EventTarget !== 'undefined') {
 // epub.js + JSZip (reflowable EPUB) and pdf.js + its worker (fixed-layout PDF) are each
 // several hundred KB, and loading both on every reader page was the dominant cost of the
 // reader's LCP. Each loader memoises its promise so repeat calls share a single fetch.
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+function toBnDigits(value) {
+    return String(value ?? '').replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}
+
 let epubEnginePromise = null;
 let pdfEnginePromise = null;
 

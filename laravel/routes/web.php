@@ -166,6 +166,15 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::post('/logout', [WebAuthController::class, 'logout'])
         ->name('logout');
 
+    Route::post('/print-partner/switch-account', function (\Illuminate\Http\Request $request) {
+        \Illuminate\Support\Facades\Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/print-partner/login')
+            ->with('status', __('auth.signed_out_switch_partner'));
+    })->name('print_partner.switch_account');
+
     Route::get('/become-author', [AuthorApplicationWebController::class, 'show'])
         ->name('author.apply');
 
@@ -222,6 +231,7 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         Route::post('/books/{slug}/wishlist', [LibraryEngagementWebController::class, 'toggleWishlist'])->name('wishlist.toggle');
         Route::get('/collections', [LibraryEngagementWebController::class, 'collections'])->name('collections.index');
         Route::post('/collections', [LibraryEngagementWebController::class, 'storeCollection'])->name('collections.store');
+        Route::delete('/collections/{collection}', [LibraryEngagementWebController::class, 'destroyCollection'])->name('collections.destroy');
         Route::post('/collections/{collection}/books', [LibraryEngagementWebController::class, 'addBookToCollection'])->name('collections.books.add');
         Route::delete('/collections/{collection}/books/{book}', [LibraryEngagementWebController::class, 'removeBookFromCollection'])->name('collections.books.remove');
         Route::patch('/collections/{collection}/reorder', [LibraryEngagementWebController::class, 'reorderCollection'])->name('collections.reorder');

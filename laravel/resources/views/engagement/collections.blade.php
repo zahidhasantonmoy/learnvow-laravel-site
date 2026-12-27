@@ -47,9 +47,24 @@
                                     <p class="text-sm text-navy/75">{{ $collection->description }}</p>
                                 @endif
                             </div>
-                            <span class="px-3 py-1 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
-                                {{ $collection->books->count() }} books
-                            </span>
+                            <div class="flex items-center gap-2">
+                                @php
+                                    $bookCount = $collection->books->count();
+                                    $countLabel = app()->getLocale() === 'bn'
+                                        ? \App\Support\BnNumeral::convert((string) $bookCount).'টি বই'
+                                        : \App\Support\BnNumeral::convert((string) $bookCount).' '.($bookCount === 1 ? 'book' : 'books');
+                                @endphp
+                                <span class="px-3 py-1 rounded-full bg-brand-soft text-brand-deep text-xs font-semibold">
+                                    {{ $countLabel }}
+                                </span>
+                                <form method="POST" action="{{ route('collections.destroy', $collection) }}" onsubmit="return confirm('{{ __('engagement.collections.delete_confirm') }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="min-h-11 px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-semibold cursor-pointer">
+                                        {{ __('engagement.collections.delete_btn') }}
+                                    </button>
+                                </form>
+                            </div>
                         </div>
 
                         {{-- Add Book to Shelf --}}

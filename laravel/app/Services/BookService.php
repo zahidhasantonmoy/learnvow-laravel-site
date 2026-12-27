@@ -53,26 +53,41 @@ class BookService
                     ->published()
                     ->with(['author:id,pen_name,pen_name_en,slug,type', 'category:id,name,name_en,slug', 'media']);
 
+                $trending = $base()->orderByDesc('reads_count')->orderByDesc('rating_avg')->orderByDesc('id')->limit(6)->get();
+                $trendingIds = $trending->pluck('id')->all();
+
+                $newThisWeekQuery = $base()->orderByDesc('published_at')->orderByDesc('id');
+                if ($trendingIds !== [] && (clone $newThisWeekQuery)->whereNotIn('id', $trendingIds)->count() >= 6) {
+                    $newThisWeekQuery->whereNotIn('id', $trendingIds);
+                }
+                $newThisWeek = $newThisWeekQuery->limit(6)->get();
+                $shownIds = array_values(array_unique(array_merge($trendingIds, $newThisWeek->pluck('id')->all())));
+
+                $freeBooksQuery = $base()
+                    ->where('is_free', true)
+                    ->orderByDesc('is_public_domain')
+                    ->orderByDesc('reads_count')
+                    ->orderByRaw("CASE WHEN language = 'bn' THEN 0 ELSE 1 END")
+                    ->orderByDesc('id');
+                if ($shownIds !== [] && (clone $freeBooksQuery)->whereNotIn('id', $shownIds)->count() >= 6) {
+                    $freeBooksQuery->whereNotIn('id', $shownIds);
+                }
+
                 return [
                     'banners' => Banner::query()
                         ->where('placement', 'home_hero')
                         ->where('is_active', true)
                         ->orderBy('sort_order')
                         ->get(),
-                    'trending' => $base()->orderByDesc('reads_count')->orderByDesc('rating_avg')->limit(6)->get(),
-                    'newThisWeek' => $base()->orderByDesc('published_at')->orderByDesc('id')->limit(6)->get(),
+                    'trending' => $trending,
+                    'newThisWeek' => $newThisWeek,
                     'bestsellers' => $base()
                         ->where('is_free', false)
                         ->orderByDesc('reads_count')
                         ->orderByDesc('rating_count')
                         ->limit(6)
                         ->get(),
-                    'freeBooks' => $base()
-                        ->where('is_free', true)
-                        ->orderByDesc('is_public_domain')
-                        ->orderByDesc('reads_count')
-                        ->limit(6)
-                        ->get(),
+                    'freeBooks' => $freeBooksQuery->limit(6)->get(),
                     'categories' => $this->getActiveCategories(),
                 ];
             }

@@ -133,6 +133,15 @@ class LibraryEngagementWebController extends Controller
         return back()->with('status', __('engagement.collections.updated_flash'));
     }
 
+    public function destroyCollection(Request $request, BookCollection $collection): RedirectResponse
+    {
+        $this->library->deleteCollection($collection, $request->user());
+
+        return redirect()
+            ->route('collections.index')
+            ->with('status', __('engagement.collections.deleted_flash'));
+    }
+
     public function series(Request $request, ?string $locale = null, ?string $slug = null): View
     {
         $resolvedSlug = $slug ?? $locale ?? '';

@@ -14,8 +14,11 @@
         </div>
 
         @if (session('status'))
-            <div class="rounded-2xl border border-brand bg-brand-soft px-5 py-4 text-sm font-medium text-brand-deep">
-                {{ session('status') }}
+            <div role="status" class="rounded-2xl border border-brand bg-brand-soft px-5 py-4 text-sm font-medium text-brand-deep flex flex-wrap items-center justify-between gap-3">
+                <span>{{ session('status') }}</span>
+                <a href="{{ route('reports.index') }}" class="font-bold underline underline-offset-4 hover:text-brand shrink-0">
+                    {{ __('engagement.report.index_title') }} →
+                </a>
             </div>
         @endif
 

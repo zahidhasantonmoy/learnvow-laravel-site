@@ -7,9 +7,9 @@
     $locale = app()->getLocale();
     $localePrefix = '/' . $locale;
     $premiumMonthlyBdt = 99;
-    $premiumPriceDisplay = $locale === 'bn'
-        ? '৳' . \App\Support\BnNumeral::convert((string) $premiumMonthlyBdt)
-        : '৳' . $premiumMonthlyBdt;
+    $premiumPriceDisplay = '৳'.\App\Support\BnNumeral::convert((string) $premiumMonthlyBdt);
+    $guestRegisterUrl = url($localePrefix.'/login').'?tab=register';
+    $guestPublishUrl = url($localePrefix.'/publishing-guide');
 @endphp
 
 @section('content')
@@ -34,8 +34,8 @@
 
                     <div class="space-y-4">
                         <div class="flex flex-wrap items-center gap-3">
-                            <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-full bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
-                                {{ __('learnvow.hero.cta_primary') }}
+                            <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : $guestRegisterUrl }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-full bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                                {{ \App\Support\BnNumeral::convert(__('learnvow.hero.cta_primary')) }}
                             </a>
                             <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-full border border-border-warm text-brand-deep bg-surface hover:bg-brand-soft font-semibold transition">
                                 {{ __('learnvow.hero.cta_secondary') }}
@@ -63,7 +63,7 @@
                         </div>
 
                         <p class="text-sm font-semibold" style="color: #3E4BB3;">
-                            {{ $locale === 'bn' ? '৭ দিনের ফ্রি ট্রায়াল — যেকোনো সময় বাতিল করুন' : '7-day free trial — cancel anytime' }}
+                            {{ \App\Support\BnNumeral::convert($locale === 'bn' ? '৭ দিনের ফ্রি ট্রায়াল — যেকোনো সময় বাতিল করুন' : '7-day free trial — cancel anytime') }}
                         </p>
 
                         <ul class="space-y-2 pt-2 text-sm text-navy/85">
@@ -82,8 +82,8 @@
                         </ul>
                     </div>
 
-                    <a href="{{ auth()->check() ? route('subscription.show') : route('login') }}" class="min-h-12 w-full px-5 inline-flex items-center justify-center rounded-full text-sm font-semibold text-white shadow-sm transition hover:opacity-95" style="background-color: #5B6AD0;">
-                        {{ $locale === 'bn' ? '৭ দিনের ফ্রি ট্রায়াল শুরু করুন →' : 'Start 7-Day Free Trial →' }}
+                    <a href="{{ auth()->check() ? route('subscription.show') : $guestRegisterUrl }}" class="min-h-12 w-full px-5 inline-flex items-center justify-center rounded-full text-sm font-semibold text-white shadow-sm transition hover:opacity-95" style="background-color: #5B6AD0;">
+                        {{ \App\Support\BnNumeral::convert($locale === 'bn' ? '৭ দিনের ফ্রি ট্রায়াল শুরু করুন →' : 'Start 7-Day Free Trial →') }}
                     </a>
                 </aside>
             </div>
@@ -247,12 +247,12 @@
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="rounded-3xl bg-brand-deep text-paper p-6 sm:p-8 flex flex-col justify-between gap-5">
                 <div class="space-y-2">
-                    <h2 class="font-serif text-2xl font-bold">{{ __('learnvow.sections.premium_title') }}</h2>
-                    <p class="text-sm sm:text-base text-paper/85">{{ __('learnvow.sections.premium_subtitle') }}</p>
+                    <h2 class="font-serif text-2xl font-bold">{{ \App\Support\BnNumeral::convert(__('learnvow.sections.premium_title')) }}</h2>
+                    <p class="text-sm sm:text-base text-paper/85">{{ \App\Support\BnNumeral::convert(__('learnvow.sections.premium_subtitle')) }}</p>
                 </div>
                 <div>
-                    <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : route('login') }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition">
-                        {{ __('learnvow.hero.cta_primary') }}
+                    <a href="{{ auth()->check() ? url($localePrefix . '/books?filter=subscription') : $guestRegisterUrl }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold transition">
+                        {{ \App\Support\BnNumeral::convert(__('learnvow.hero.cta_primary')) }}
                     </a>
                 </div>
             </div>
@@ -260,10 +260,10 @@
             <div class="rounded-3xl bg-surface border border-border-warm p-6 sm:p-8 flex flex-col justify-between gap-5">
                 <div class="space-y-2">
                     <h2 class="font-serif text-2xl font-bold text-navy">{{ __('learnvow.sections.author_title') }}</h2>
-                    <p class="text-sm sm:text-base text-navy/80">{{ __('learnvow.sections.author_subtitle') }}</p>
+                    <p class="text-sm sm:text-base text-navy/80">{{ \App\Support\BnNumeral::convert(__('learnvow.sections.author_subtitle')) }}</p>
                 </div>
                 <div>
-                    <a href="{{ route('author.apply') }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition">
+                    <a href="{{ auth()->check() ? route('author.apply') : $guestPublishUrl }}" class="min-h-12 px-6 inline-flex items-center rounded-xl bg-brand hover:bg-brand-deep text-white font-semibold transition">
                         {{ __('learnvow.sections.author_cta') }}
                     </a>
                 </div>

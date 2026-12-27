@@ -28,7 +28,7 @@
                             <form method="POST" action="{{ route('wishlist.toggle', ['slug' => $item->book->slug]) }}">
                                 @csrf
                                 <button type="submit" class="w-full min-h-12 rounded-xl border border-border-warm bg-surface hover:bg-surface-muted text-xs font-semibold text-navy cursor-pointer">
-                                    ✕ {{ __('engagement.wishlist.remove') }}
+                                    ✕ {{ __('engagement.wishlist.remove_action') }}
                                 </button>
                             </form>
                         </div>

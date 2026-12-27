@@ -147,8 +147,8 @@
                     @endif
                     @unless ($isFixedLayout)
                         <button type="button" data-toggle-drawer="drawer-search" class="min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.search') }}</button>
-                        <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
                     @endunless
+                    <button type="button" data-toggle-drawer="drawer-dictionary" class="hidden sm:inline-flex items-center min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('reader.dictionary') }}</button>
                     @if (\App\Support\FeatureFlag::enabled('tts_audiobook') && ! $isFixedLayout)
                         <button type="button" data-toggle-drawer="drawer-tts" class="hidden sm:inline-flex items-center min-h-12 px-2.5 rounded-lg border border-border-warm bg-surface text-xs font-semibold text-navy cursor-pointer">{{ __('engagement.tts.play') }}</button>
                     @endif
@@ -532,6 +532,6 @@
         @endif
     </aside>
 
-    <script id="learnvow-reader-config" type="application/json">{!! json_encode($readerConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    <script id="learnvow-reader-config" type="application/json">{!! json_encode($readerConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 </body>
 </html>
