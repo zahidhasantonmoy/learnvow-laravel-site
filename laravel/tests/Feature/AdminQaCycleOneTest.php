@@ -277,7 +277,8 @@ it('ADMIN-016: provides Author detail view page with payout details and approval
         ->assertOk()
         ->assertSee('Detail View Author')
         ->assertSee('Detailed author biography for QA verification.')
-        ->assertSee('01799887766');
+        ->assertSee('••••7766')
+        ->assertDontSee('01799887766');
 });
 
 it('ADMIN-017: enforces configurable 7-day refund window for Admin while allowing audited Super Admin override', function (): void {

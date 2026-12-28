@@ -224,17 +224,22 @@ class AuthorResource extends Resource
                 ->schema([
                     TextEntry::make('bkash_number')
                         ->label(__('admin.authors.bkash_number'))
+                        ->formatStateUsing(fn (?string $state): string => $state
+                            ? (auth()->user()?->isSuperAdmin() ? $state : '••••'.substr($state, -4))
+                            : __('admin.authors.not_provided'))
                         ->placeholder(__('admin.authors.not_provided')),
                     TextEntry::make('bank_account_name')->label(__('admin.authors.bank_account_name'))->placeholder('—'),
                     TextEntry::make('bank_name')->label(__('admin.authors.bank_name'))->placeholder('—'),
                     TextEntry::make('bank_account_number')
                         ->label(__('admin.authors.bank_account_number'))
-                        ->formatStateUsing(fn (?string $state): string => $state ? '••••'.substr($state, -4) : '—'),
+                        ->formatStateUsing(fn (?string $state): string => $state ? '••••'.substr($state, -4) : '—')
+                        ->placeholder('—'),
                     TextEntry::make('nid_number')
                         ->label(__('admin.authors.nid'))
                         ->formatStateUsing(fn (?string $state): string => $state
                             ? __('admin.authors.verified_masked', ['masked' => '••••'.substr($state, -4)])
-                            : __('admin.authors.not_submitted')),
+                            : __('admin.authors.not_submitted'))
+                        ->placeholder(__('admin.authors.not_submitted')),
                     TextEntry::make('books_count')
                         ->label(__('admin.authors.total_books'))
                         ->state(fn (Author $record): string => BnNumeral::convert($record->books()->count())),
