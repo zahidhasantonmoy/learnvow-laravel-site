@@ -36,7 +36,7 @@ class PrintPartnerPanelProvider extends PanelProvider
         return $panel
             ->id('print-partner')
             ->path('print-partner')
-            ->brandName('LearnVow Print Partner')
+            ->brandName(fn (): string => app()->getLocale() === 'bn' ? 'LearnVow প্রিন্ট পার্টনার' : 'LearnVow Print Partner')
             ->brandLogo(fn () => view('filament.print-partner.brand-logo'))
             ->brandLogoHeight('2rem')
             ->login()

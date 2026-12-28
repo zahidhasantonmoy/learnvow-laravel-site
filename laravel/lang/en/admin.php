@@ -10,8 +10,8 @@ return [
     ],
 
     'locale' => [
-        'switch_to_en' => 'Switch admin language to English',
-        'switch_to_bn' => 'Switch admin language to Bangla',
+        'switch_to_en' => 'Switch language to English',
+        'switch_to_bn' => 'Switch language to Bangla',
         'en_short' => 'EN',
         'bn_short' => 'বাংলা',
     ],

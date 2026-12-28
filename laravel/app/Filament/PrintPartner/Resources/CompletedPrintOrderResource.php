@@ -73,6 +73,7 @@ class CompletedPrintOrderResource extends Resource
     {
         return $table
             ->defaultSort('delivered_at', 'desc')
+            ->emptyStateHeading(fn (): string => __('print_partner.empty.history_heading'))
             ->columns([
                 TextColumn::make('order.order_number')
                     ->label(__('print_partner.cols.order_number'))

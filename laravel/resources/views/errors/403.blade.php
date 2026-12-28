@@ -6,6 +6,7 @@
     $homeUrl = url('/' . $locale);
     $browseUrl = url('/' . $locale . '/books');
     $helpUrl = url('/' . $locale . '/help');
+    $footerYear = $locale === 'bn' ? \App\Support\BnNumeral::convert((int) date('Y'), true) : date('Y');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', $locale) }}">
@@ -216,6 +217,6 @@
             <a href="{{ $helpUrl }}" class="help-link">{{ $locale === 'bn' ? 'হেল্প সেন্টারে যান →' : 'Visit Help Center →' }}</a>
         </div>
     </main>
-    <footer>&copy; {{ date('Y') }} LearnVow · শেখার অঙ্গীকার</footer>
+    <footer>&copy; {{ $footerYear }} LearnVow · শেখার অঙ্গীকার</footer>
 </body>
 </html>

@@ -59,6 +59,11 @@ return [
     'notes_label' => 'Tracking / Fulfillment Notes',
     'back_to_queue' => 'Back to Assigned Orders',
 
+    'empty' => [
+        'queue_heading' => 'No assigned print orders yet',
+        'history_heading' => 'No completed print orders yet',
+    ],
+
     'detail' => [
         'title' => 'Print Order :order',
         'subtitle' => 'Inspect print specifications, packing-slip address, and advance status forward.',

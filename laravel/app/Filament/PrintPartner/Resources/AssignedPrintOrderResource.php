@@ -88,6 +88,7 @@ class AssignedPrintOrderResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->emptyStateHeading(fn (): string => __('print_partner.empty.queue_heading'))
             ->columns([
                 TextColumn::make('order.order_number')
                     ->label(__('print_partner.cols.order_number'))
