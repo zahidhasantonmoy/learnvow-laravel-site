@@ -115,7 +115,7 @@
                         </button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold text-sm shadow-sm transition">
+                    <a href="{{ url($localePrefix . '/login') . '?redirect=' . urlencode(request()->getRequestUri()) }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold text-sm shadow-sm transition">
                         {{ __('catalog.author.login_to_follow') }}
                     </a>
                 @endauth

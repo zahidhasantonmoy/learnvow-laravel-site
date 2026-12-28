@@ -5,7 +5,7 @@
     $pathSuffix = $pathWithoutLocale === '/' ? '' : $pathWithoutLocale;
 
     $isLocalePrefixedRoute = $pathWithoutLocale === '/'
-        || preg_match('#^/(books|search|categories|authors|help|faq|legal|royalty-policy|publishing-guide|blog|series|clubs|login|forgot-password|my-library|support|support-chat)(/|$)#', $pathWithoutLocale) === 1;
+        || preg_match('#^/(books|search|categories|authors|about|contact|help|faq|legal|royalty-policy|publishing-guide|blog|series|clubs|login|forgot-password|my-library|support|support-chat)(/|$)#', $pathWithoutLocale) === 1;
     $enUrl = $isLocalePrefixedRoute ? url('/en' . $pathSuffix) : url($pathWithoutLocale);
     $bnUrl = $isLocalePrefixedRoute ? url('/bn' . $pathSuffix) : url($pathWithoutLocale);
     $canonicalUrl = $canonical ?? ($locale === 'bn' ? $bnUrl : $enUrl);
@@ -49,6 +49,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0F5C73">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDescription }}">
@@ -437,7 +439,7 @@
                     <ul class="lv-taplist space-y-1 text-sm">
                         <li><a href="{{ url($localePrefix . '/books') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.browse') }}</a></li>
                         <li><a href="{{ url($localePrefix . '/books?filter=free') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.free_books') }}</a></li>
-                        <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.premium') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/books?filter=subscription') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ \App\Support\BnNumeral::convert(__('learnvow.footer.links.premium')) }}</a></li>
                         <li><a href="{{ url($localePrefix . '/blog') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'ব্লগ ও গাইড' : 'Blog & Guides' }}</a></li>
                         <li><a href="{{ url('/sitemap.xml') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'এক্সএমএল সাইটম্যাপ' : 'XML Sitemap' }}</a></li>
                     </ul>
@@ -452,7 +454,7 @@
                         @else
                             <li><a href="{{ auth()->check() ? route('author.apply') : url($localePrefix . '/publishing-guide') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.nav.publish') }}</a></li>
                         @endif
-                        <li><a href="{{ url($localePrefix . '/royalty-policy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.royalty_policy') }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/royalty-policy') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ \App\Support\BnNumeral::convert(__('learnvow.footer.links.royalty_policy')) }}</a></li>
                         <li><a href="{{ url($localePrefix . '/publishing-guide') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('learnvow.footer.links.publish_guide') }}</a></li>
                     </ul>
                 </div>
@@ -460,6 +462,8 @@
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-brand-deep mb-3">{{ __('learnvow.footer.support') }}</h2>
                     <ul class="lv-taplist space-y-1 text-sm">
+                        <li><a href="{{ url($localePrefix . '/about') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'আমাদের সম্পর্কে' : 'About LearnVow' }}</a></li>
+                        <li><a href="{{ url($localePrefix . '/contact') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ $locale === 'bn' ? 'যোগাযোগ' : 'Contact Us' }}</a></li>
                         <li><a href="{{ url($localePrefix . '/help') }}" class="hover:text-brand underline-offset-4 hover:underline">{{ __('launch.legal.help_faq_title') }}</a></li>
                         {{-- Support tickets need an account; Guests are sent to the public Help/FAQ. --}}
                         @auth

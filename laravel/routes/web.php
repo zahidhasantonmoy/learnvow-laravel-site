@@ -36,6 +36,10 @@ Route::post('/locale', [LocaleController::class, 'switch'])
 Route::post('/locale/numerals', [LocaleController::class, 'toggleNumerals'])
     ->name('locale.numerals');
 
+Route::post('/contact', [LegalAndSeoController::class, 'submitContact'])
+    ->middleware('throttle:auth')
+    ->name('contact.submit');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [WebAuthController::class, 'showLogin'])
         ->name('login');
@@ -492,6 +496,8 @@ Route::middleware('public.cache:60')->group(function (): void {
     Route::get('/books/{slug}/license', [CatalogController::class, 'bookLicense'])->name('books.license');
     Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show');
     Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq');
+    Route::get('/about', [LegalAndSeoController::class, 'about'])->name('about');
+    Route::get('/contact', [LegalAndSeoController::class, 'contact'])->name('contact');
     Route::redirect('/faq', '/help', 301)->name('faq.redirect');
     Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show');
     Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy');
@@ -519,6 +525,8 @@ Route::middleware('public.cache:60')->group(function (): void {
             Route::get('/books/{slug}/license', [CatalogController::class, 'bookLicense'])->name('books.license.localized');
             Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('authors.show.localized');
             Route::get('/help', [LegalAndSeoController::class, 'faq'])->name('help.faq.localized');
+            Route::get('/about', [LegalAndSeoController::class, 'about'])->name('about.localized');
+            Route::get('/contact', [LegalAndSeoController::class, 'contact'])->name('contact.localized');
             Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show.localized');
             Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy.localized');
             Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide.localized');

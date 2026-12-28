@@ -115,7 +115,7 @@ it('BUG-6 & BUG-7: converts home prices in Bengali numeral mode, fixes guest CTA
     $home = $this->withCookie('learnvow_bn_digits', '1')->get('/en');
     $home->assertOk()
         ->assertSee('৳৯৯')
-        ->assertSee('/en/login?tab=register')
+        ->assertSee('/en/login?redirect='.urlencode('/en').'&amp;tab=register', false)
         ->assertSee('/en/publishing-guide');
 
     // Reader UX fixes

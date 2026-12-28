@@ -62,6 +62,17 @@
                     {{ __('engagement.clubs.create_btn') }}
                 </button>
             </form>
+        @else
+            <div class="rounded-2xl bg-surface border border-border-warm p-5 flex flex-wrap items-center justify-between gap-4">
+                <p class="text-sm text-navy/80">
+                    {{ $locale === 'bn'
+                        ? 'যেকোনো রিডিং সার্কেলে যোগ দিতে, আলোচনা লিখতে বা নতুন সার্কেল শুরু করতে সাইন ইন করুন।'
+                        : 'Sign in or create a free account to join discussions or start a new Reading Circle.' }}
+                </p>
+                <a href="{{ url($localePrefix . '/login') . '?redirect=' . urlencode(request()->getRequestUri()) . '&tab=register' }}" class="min-h-12 px-5 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white text-sm font-semibold shrink-0 transition">
+                    {{ $locale === 'bn' ? 'যোগ দিতে লগইন / সাইনআপ করুন' : 'Sign in to Join or Start a Circle' }}
+                </a>
+            </div>
         @endauth
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

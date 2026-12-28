@@ -8,7 +8,7 @@
     $localePrefix = '/' . $locale;
     $premiumMonthlyBdt = 99;
     $premiumPriceDisplay = '৳'.\App\Support\BnNumeral::convert((string) $premiumMonthlyBdt);
-    $guestRegisterUrl = url($localePrefix.'/login').'?tab=register';
+    $guestRegisterUrl = url($localePrefix.'/login').'?redirect='.urlencode(request()->getRequestUri()).'&tab=register';
     $guestPublishUrl = url($localePrefix.'/publishing-guide');
 @endphp
 
@@ -28,7 +28,7 @@
                         </h1>
 
                         <p class="text-base sm:text-lg text-navy/85 leading-relaxed max-w-2xl">
-                            {{ __('learnvow.hero.subtitle') }}
+                            {{ \App\Support\BnNumeral::convert(__('learnvow.hero.subtitle')) }}
                         </p>
                     </div>
 
@@ -183,23 +183,25 @@
             </div>
         </section>
 
-        {{-- Bestsellers Rail --}}
-        <section aria-labelledby="rail-bestsellers">
-            <div class="flex items-end justify-between gap-4 mb-5">
-                <div>
-                    <h2 id="rail-bestsellers" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.bestsellers') }}</h2>
-                    <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.bestsellers_sub') }}</p>
+        {{-- Bestsellers Rail (shown only when paid books exist) --}}
+        @if ($bestsellers->isNotEmpty())
+            <section aria-labelledby="rail-bestsellers">
+                <div class="flex items-end justify-between gap-4 mb-5">
+                    <div>
+                        <h2 id="rail-bestsellers" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.bestsellers') }}</h2>
+                        <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.bestsellers_sub') }}</p>
+                    </div>
+                    <a href="{{ url($localePrefix . '/books?filter=paid&sort=popularity') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
+                        {{ __('catalog.rails.view_all') }} →
+                    </a>
                 </div>
-                <a href="{{ url($localePrefix . '/books?filter=paid&sort=popularity') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
-                    {{ __('catalog.rails.view_all') }} →
-                </a>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                @foreach ($bestsellers as $book)
-                    <x-book-card :book="$book" />
-                @endforeach
-            </div>
-        </section>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                    @foreach ($bestsellers as $book)
+                        <x-book-card :book="$book" />
+                    @endforeach
+                </div>
+            </section>
+        @endif
 
         {{-- Free Books & Public-Domain Classics Rail --}}
         <section aria-labelledby="rail-free" class="rounded-3xl bg-paper-alt border border-border-warm p-5 sm:p-8">

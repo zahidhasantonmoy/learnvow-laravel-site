@@ -27,6 +27,8 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ __('auth.ui.login_title') }} — {{ __('learnvow.brand') }}</title>
     <meta name="theme-color" content="#0F5C73">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
@@ -142,8 +144,26 @@
 
             <div class="p-6 sm:p-8 space-y-5 min-w-0">
                 <div class="space-y-1.5">
+                    @php
+                        $subtitleOtp = __('auth.ui.login_subtitle');
+                        $subtitleEmail = $locale === 'bn'
+                            ? 'আপনার ইমেইল ও পাসওয়ার্ড দিয়ে আপনার লাইব্রেরি ও পড়ার অগ্রগতিতে প্রবেশ করুন।'
+                            : 'Sign in with your email and password to access your library and synced progress.';
+                        $subtitleRegister = $locale === 'bn'
+                            ? 'কয়েক সেকেন্ডে একটি ফ্রি পাঠক অ্যাকাউন্ট তৈরি করুন এবং বই পড়া শুরু করুন।'
+                            : 'Create your free LearnVow Reader account in seconds to save books, highlights, and progress.';
+                        $activeSubtitle = $defaultTab === 'register'
+                            ? $subtitleRegister
+                            : ($defaultTab === 'email' ? $subtitleEmail : $subtitleOtp);
+                    @endphp
                     <h1 class="font-serif text-2xl font-bold text-brand-deep">{{ __('auth.ui.login_title') }}</h1>
-                    <p class="text-sm text-navy/80">{{ __('auth.ui.login_subtitle') }}</p>
+                    <p
+                        id="auth-subtitle"
+                        class="text-sm text-navy/80"
+                        data-subtitle-otp="{{ $subtitleOtp }}"
+                        data-subtitle-email="{{ $subtitleEmail }}"
+                        data-subtitle-register="{{ $subtitleRegister }}"
+                    >{{ $activeSubtitle }}</p>
                 </div>
 
                 @if (session('status'))
@@ -387,6 +407,7 @@
             const isBn = document.documentElement.lang === 'bn';
             const tabButtons = document.querySelectorAll('[data-auth-tab]');
             const tabPanels = document.querySelectorAll('.auth-tab-panel');
+            const subtitleEl = document.getElementById('auth-subtitle');
 
             tabButtons.forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -399,6 +420,10 @@
                     tabPanels.forEach((p) => {
                         p.classList.toggle('is-active', p.id === `auth-panel-${target}`);
                     });
+                    if (subtitleEl) {
+                        const key = target === 'register' ? 'subtitleRegister' : (target === 'email' ? 'subtitleEmail' : 'subtitleOtp');
+                        if (subtitleEl.dataset[key]) subtitleEl.textContent = subtitleEl.dataset[key];
+                    }
                 });
             });
 

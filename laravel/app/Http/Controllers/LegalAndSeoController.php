@@ -5,9 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Faq;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Throwable;
 
 class LegalAndSeoController extends Controller
 {
@@ -22,6 +27,109 @@ class LegalAndSeoController extends Controller
             'slug' => $resolved,
             'document' => $this->resolveLegalDocument($resolved, app()->getLocale()),
         ]);
+    }
+
+    public function about(): View
+    {
+        $isBn = app()->getLocale() === 'bn';
+
+        return view('legal.show', [
+            'slug' => 'about',
+            'document' => [
+                'title' => $isBn ? 'LearnVow সম্পর্কে (শেখার অঙ্গীকার)' : 'About LearnVow (শেখার অঙ্গীকার)',
+                'meta' => $isBn
+                    ? 'LearnVow বাংলাদেশের নিজস্ব বাংলা ও ইংরেজি ইবুক, অডিওবুক ও স্থানীয় প্রিন্ট-অন-ডিমান্ড প্ল্যাটফর্ম।'
+                    : 'LearnVow is a Bangladesh-first Bengali and English ebook, audiobook, and local print-on-demand platform.',
+                'updated' => '2026-12-28',
+                'sections' => $isBn ? [
+                    [
+                        'heading' => 'আমাদের লক্ষ্য',
+                        'body' => 'বাংলা ও ইংরেজি বই পড়াকে সবার জন্য সহজ, দ্রুত এবং আরামদায়ক করা — এমনকি সাধারণ অ্যান্ড্রয়েড ফোন ও ধীরগতির ইন্টারনেটেও। স্পষ্ট বাংলা টাইপোগ্রাফি (Noto Serif Bengali ও Hind Siliguri), অফলাইন রিডার সিঙ্ক এবং বিকাশ/নগদ পেমেন্টের মাধ্যমে আমরা বাংলাদেশের পাঠকদের জন্য একটি বিশ্বস্ত পড়ার ঠিকানা গড়ে তুলছি।',
+                    ],
+                    [
+                        'heading' => 'লেখকদের জন্য ন্যায্য ৮০% রয়্যালটি',
+                        'body' => 'প্রতিটি একক বই বিক্রির নেট আয়ের ৮০% সরাসরি লেখকের অ্যাকাউন্টে যায়। এছাড়া LearnVow Premium সাবস্ক্রিপশন পুলের নেট আয়ের ৮০% পাঠকদের পড়ার সময়ের অনুপাতে লেখকদের মধ্যে মাসিকভাবে বণ্টন করা হয়।',
+                    ],
+                    [
+                        'heading' => 'ফ্রি ও পাবলিক-ডোমেইন সাহিত্য',
+                        'body' => 'আমাদের সব ফ্রি ও পাবলিক-ডোমেইন ক্লাসিক বই সম্পূর্ণ DRM-মুক্ত। যেকোনো পাঠক বিনামূল্যে পড়তে এবং ডাউনলোড করতে পারেন।',
+                    ],
+                    [
+                        'heading' => 'যোগাযোগ ও সহায়তা',
+                        'body' => 'যেকোনো প্রশ্ন, পরামর্শ বা কপিরাইট অভিযোগের জন্য আমাদের যোগাযোগ পেজ ব্যবহার করুন অথবা support@vynixcore.top-এ ইমেইল করুন।',
+                    ],
+                ] : [
+                    [
+                        'heading' => 'Our Mission',
+                        'body' => 'LearnVow makes reading Bengali and English books effortless, fast, and accessible — even on affordable Android phones and slower connections. With crisp self-hosted Bengali fonts (Noto Serif Bengali and Hind Siliguri), synced progress, and bKash/Nagad payments, we are building a calm, reliable reading home for Bangladesh.',
+                    ],
+                    [
+                        'heading' => 'Fair 80% Author Royalties',
+                        'body' => 'Approved authors keep 80% of net revenue on every direct book sale, plus a reading-time share from the 80% LearnVow Premium author pool with transparent monthly bKash payouts.',
+                    ],
+                    [
+                        'heading' => 'DRM-Free Classics & Responsible Copyright',
+                        'body' => 'Free and public-domain books on LearnVow are DRM-free by design. We enforce a strict 48-hour takedown SLA for copyright and abuse reports.',
+                    ],
+                    [
+                        'heading' => 'Get in Touch',
+                        'body' => 'Questions, feedback, or partnership inquiries? Reach out via our Contact page or email support@vynixcore.top.',
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    public function contact(): View
+    {
+        return view('legal.contact');
+    }
+
+    public function submitContact(Request $request): RedirectResponse
+    {
+        // Anti-spam honeypot: silently accept bot submissions without sending mail.
+        if (filled($request->input('website'))) {
+            $msg = app()->getLocale() === 'bn'
+                ? 'ধন্যবাদ! আপনার বার্তাটি আমাদের কাছে পৌঁছেছে।'
+                : 'Thank you! Your message has been received.';
+
+            return back()->with('status', $msg);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:191'],
+            'subject' => ['required', 'string', 'max:160'],
+            'message' => ['required', 'string', 'min:10', 'max:3000'],
+        ]);
+
+        Log::info('Public contact form submitted', [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'subject' => $validated['subject'],
+            'ip' => $request->ip(),
+            'length' => strlen($validated['message']),
+        ]);
+
+        $recipient = (string) (config('mail.from.address') ?: 'support@vynixcore.top');
+        if ($recipient !== '' && filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $body = "Name: {$validated['name']}\nEmail: {$validated['email']}\nSubject: {$validated['subject']}\n\n{$validated['message']}";
+                Mail::raw($body, function ($mail) use ($recipient, $validated): void {
+                    $mail->to($recipient)
+                        ->replyTo($validated['email'], $validated['name'])
+                        ->subject('[LearnVow Contact] '.$validated['subject']);
+                });
+            } catch (Throwable $e) {
+                Log::warning('Contact form mail delivery skipped/failed', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $msg = app()->getLocale() === 'bn'
+            ? 'ধন্যবাদ! আপনার বার্তাটি সফলভাবে জমা হয়েছে। আমাদের টিম শীঘ্রই উত্তর দেবে।'
+            : 'Thank you! Your message has been submitted. Our team will get back to you soon.';
+
+        return back()->with('status', $msg);
     }
 
     public function faq(): View

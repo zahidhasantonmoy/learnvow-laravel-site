@@ -54,6 +54,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     <meta name="theme-color" content="#0F5C73">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $book->title }} — {{ __('reader.title_suffix') }} | {{ __('learnvow.brand') }}</title>
@@ -128,7 +130,7 @@
                         <div class="hidden sm:flex items-center gap-1 ml-0.5">
                             <label for="pdf-page-input" class="sr-only">Page</label>
                             <input type="number" id="pdf-page-input" min="1" value="{{ $initialPdfPage }}" class="w-12 min-h-8 px-1 rounded-lg border border-border-warm bg-white text-center text-xs font-medium text-navy" />
-                            <span id="pdf-page-total" class="text-[11px] opacity-75">/ {{ $estimatedTotalPages ?? ($book->page_count ?: 1) }}</span>
+                            <span id="pdf-page-total" class="text-[11px] opacity-75">/ {{ \App\Support\BnNumeral::convert($estimatedTotalPages ?? ($book->page_count ?: 1)) }}</span>
                             <button type="button" id="btn-pdf-page-go" class="min-h-8 px-2 rounded-lg bg-brand text-white font-medium cursor-pointer">Go</button>
                         </div>
 

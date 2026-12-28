@@ -226,7 +226,7 @@
                 <div class="rounded-2xl bg-surface border border-border-warm p-5 space-y-4" data-cta-mode="{{ $cta['mode'] }}">
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($cta['primary_action'] === 'register_free')
-                            <a href="{{ $guestLoginUrl }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
+                            <a href="{{ $guestLoginUrl . '&tab=register' }}" class="min-h-12 px-6 inline-flex items-center justify-center rounded-xl bg-cta hover:bg-cta-hover text-white font-semibold shadow-sm transition">
                                 {{ __('catalog.cta.register_free') }}
                             </a>
                         @elseif ($cta['primary_action'] === 'login_to_buy')
@@ -289,6 +289,12 @@
                                         {{ ! empty($isWishlisted) ? '♥ '.__('engagement.wishlist.remove') : '♡ '.__('engagement.wishlist.add') }}
                                     </button>
                                 </form>
+                            @endif
+                        @else
+                            @if (\App\Support\FeatureFlag::enabled('wishlist_collections'))
+                                <a href="{{ $guestLoginUrl }}" data-action="guest-wishlist" class="min-h-12 px-4 inline-flex items-center justify-center rounded-xl border border-border-warm bg-paper hover:bg-surface-muted text-sm font-semibold text-navy transition">
+                                    ♡ {{ $locale === 'bn' ? 'উইশলিস্টে রাখতে লগইন' : 'Save to Wishlist' }}
+                                </a>
                             @endif
                         @endauth
 

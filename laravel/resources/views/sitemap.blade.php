@@ -25,6 +25,22 @@
             <changefreq>monthly</changefreq>
             <priority>0.6</priority>
         </url>
+        <url>
+            <loc>{{ url('/' . $loc . '/about') }}</loc>
+            <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/about') }}" />
+            <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/about') }}" />
+            <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/about') }}" />
+            <changefreq>monthly</changefreq>
+            <priority>0.6</priority>
+        </url>
+        <url>
+            <loc>{{ url('/' . $loc . '/contact') }}</loc>
+            <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/contact') }}" />
+            <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/contact') }}" />
+            <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/contact') }}" />
+            <changefreq>monthly</changefreq>
+            <priority>0.6</priority>
+        </url>
         @foreach (['privacy', 'terms', 'refund', 'copyright'] as $legalSlug)
             <url>
                 <loc>{{ url('/' . $loc . '/legal/' . $legalSlug) }}</loc>
