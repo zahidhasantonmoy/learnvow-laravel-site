@@ -126,6 +126,10 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
     Route::get('/library', [LibraryEngagementWebController::class, 'library'])
         ->name('library.index');
 
+    Route::get('/{locale}/library', [LibraryEngagementWebController::class, 'library'])
+        ->whereIn('locale', ['en', 'bn'])
+        ->name('library.index.localized');
+
     Route::get('/my-library', [LibraryEngagementWebController::class, 'library'])
         ->name('library.my');
 

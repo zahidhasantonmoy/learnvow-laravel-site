@@ -6,6 +6,8 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ app()->getLocale() === 'bn' ? 'পাসওয়ার্ড রিসেট' : 'Reset Password' }} — {{ __('learnvow.brand') }}</title>
     <meta name="theme-color" content="#0F5C73">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico" sizes="any">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
@@ -98,7 +100,12 @@
     </main>
 
     <footer class="border-t border-border-warm py-4 text-center text-xs text-navy/70">
-        {{ __('learnvow.footer.copyright', ['year' => now()->year]) }}
+        @php
+            $yearDisplay = (app()->getLocale() === 'bn' || \App\Support\BnNumeral::shouldUseBengali())
+                ? \App\Support\BnNumeral::convert((string) now()->year)
+                : now()->year;
+        @endphp
+        {{ __('learnvow.footer.copyright', ['year' => $yearDisplay]) }}
     </footer>
 </body>
 </html>

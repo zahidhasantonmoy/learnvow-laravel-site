@@ -132,7 +132,7 @@
                     <div class="grid sm:grid-cols-2 gap-4">
                         <div>
                             <label for="bkash_number" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.bkash_label') }}</label>
-                            <input id="bkash_number" name="bkash_number" type="tel" required placeholder="017XXXXXXXX" value="{{ old('bkash_number') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
+                            <input id="bkash_number" name="bkash_number" type="tel" required pattern="(\+?88)?01[3-9][0-9]{8}" title="{{ app()->getLocale() === 'bn' ? 'সঠিক ১১ সংখ্যার বাংলাদেশি বিকাশ নম্বর দিন (যেমন 017XXXXXXXX)' : 'Enter a valid 11-digit Bangladeshi bKash number (e.g. 017XXXXXXXX)' }}" placeholder="017XXXXXXXX" value="{{ old('bkash_number') }}" class="w-full min-h-12 px-4 rounded-xl border border-border-warm bg-paper text-navy">
                         </div>
                         <div>
                             <label for="nid_number" class="block text-sm font-medium text-navy mb-1">{{ __('auth.ui.nid_label') }}</label>
