@@ -429,7 +429,7 @@ return [
         'manual_payments' => 'ম্যানুয়াল পেমেন্ট কিউ',
         'manual_payments_desc' => ':verified যাচাইকৃত ম্যানুয়াল পেমেন্ট',
         'pending_queue' => 'অপেক্ষমাণ পর্যালোচনা কিউ',
-        'pending_queue_desc' => ':books বই · :authors লেখক · :reports রিপোর্ট',
+        'pending_queue_desc' => ':books বই · :authors লেখক · :payments পেমেন্ট · :reports রিপোর্ট',
     ],
 
     // LV-065: Book Preview Modal
@@ -594,6 +594,7 @@ return [
         'statuses' => [
             'pending' => 'অপেক্ষমাণ',
             'payment_submitted' => 'পেমেন্ট জমাকৃত',
+            'cod_confirmed' => 'সিওডি নিশ্চিত',
             'paid' => 'পরিশোধিত',
             'refunded' => 'রিফান্ডকৃত',
             'cancelled' => 'বাতিলকৃত',

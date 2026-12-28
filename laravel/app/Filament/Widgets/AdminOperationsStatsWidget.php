@@ -52,7 +52,7 @@ class AdminOperationsStatsWidget extends StatsOverviewWidget
         $pendingAuthors = Author::query()->where('status', 'pending')->count();
 
         $paidOrders = Order::query()->where('status', 'paid')->count();
-        $pendingOrders = Order::query()->whereIn('status', ['pending', 'payment_submitted'])->count();
+        $pendingOrders = Order::query()->whereIn('status', ['pending', 'payment_submitted', 'cod_confirmed'])->count();
         $refundedOrders = Order::query()->where('status', 'refunded')->count();
 
         $submittedPayments = Payment::query()
@@ -96,6 +96,7 @@ class AdminOperationsStatsWidget extends StatsOverviewWidget
                 ->description(__('admin.ops.pending_queue_desc', [
                     'books' => BnNumeral::convert(number_format($inReviewBooks)),
                     'authors' => BnNumeral::convert(number_format($pendingAuthors)),
+                    'payments' => BnNumeral::convert(number_format($submittedPayments)),
                     'reports' => BnNumeral::convert(number_format($openReports)),
                 ]))
                 ->color($totalPendingQueue > 0 ? 'warning' : 'success'),

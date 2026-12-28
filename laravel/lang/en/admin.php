@@ -429,7 +429,7 @@ return [
         'manual_payments' => 'Manual Payments Queue',
         'manual_payments_desc' => ':verified verified manual payments',
         'pending_queue' => 'Pending Review Queue',
-        'pending_queue_desc' => ':books books · :authors authors · :reports reports',
+        'pending_queue_desc' => ':books books · :authors authors · :payments payments · :reports reports',
     ],
 
     // LV-065: Book Preview Modal
@@ -594,6 +594,7 @@ return [
         'statuses' => [
             'pending' => 'Pending',
             'payment_submitted' => 'Payment Submitted',
+            'cod_confirmed' => 'COD Confirmed',
             'paid' => 'Paid',
             'refunded' => 'Refunded',
             'cancelled' => 'Cancelled',

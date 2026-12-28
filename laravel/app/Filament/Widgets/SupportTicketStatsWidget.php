@@ -29,7 +29,7 @@ class SupportTicketStatsWidget extends StatsOverviewWidget
         return [
             Stat::make(__('support.tickets.kpi_open'), BnNumeral::convert((int) ($counts['open'] ?? 0)))
                 ->color('warning'),
-            Stat::make(__('support.tickets.kpi_in_progress'), BnNumeral::convert((int) ($counts['in_progress'] ?? 0)))
+            Stat::make(__('support.tickets.kpi_in_progress'), BnNumeral::convert((int) ($counts['in_progress'] ?? 0) + (int) ($counts['replied'] ?? 0)))
                 ->color('primary'),
             Stat::make(__('support.tickets.kpi_escalated'), BnNumeral::convert((int) ($counts['escalated'] ?? 0)))
                 ->color('danger'),

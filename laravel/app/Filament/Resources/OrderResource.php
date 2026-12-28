@@ -101,6 +101,7 @@ class OrderResource extends Resource
                     })
                     ->color(fn (string $state): string => match ($state) {
                         'paid' => 'success',
+                        'cod_confirmed' => 'info',
                         'payment_submitted', 'pending' => 'warning',
                         'refunded', 'cancelled' => 'danger',
                         default => 'gray',
@@ -117,6 +118,7 @@ class OrderResource extends Resource
                     ->options(fn (): array => [
                         'pending' => __('admin.orders.statuses.pending'),
                         'payment_submitted' => __('admin.orders.statuses.payment_submitted'),
+                        'cod_confirmed' => __('admin.orders.statuses.cod_confirmed'),
                         'paid' => __('admin.orders.statuses.paid'),
                         'refunded' => __('admin.orders.statuses.refunded'),
                         'cancelled' => __('admin.orders.statuses.cancelled'),
