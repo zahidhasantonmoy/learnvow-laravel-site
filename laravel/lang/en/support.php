@@ -150,7 +150,7 @@ return [
 
     'faqs' => [
         'singular' => 'FAQ',
-        'plural' => 'FAQs Manager',
+        'plural' => 'FAQs',
         'category' => 'Category',
         'sort_order' => 'Order',
         'published' => 'Published',

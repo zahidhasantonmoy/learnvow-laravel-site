@@ -150,7 +150,7 @@ return [
 
     'faqs' => [
         'singular' => 'FAQ',
-        'plural' => 'FAQ ম্যানেজার',
+        'plural' => 'সচরাচর প্রশ্ন',
         'category' => 'ক্যাটাগরি',
         'sort_order' => 'ক্রম',
         'published' => 'প্রকাশিত',

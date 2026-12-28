@@ -68,8 +68,10 @@ class SupportTicketResource extends Resource
         return $schema->components([
             Select::make('user_id')
                 ->label(__('support.tickets.form.reader_account'))
-                ->options(fn (): array => User::query()->orderBy('name')->limit(100)->pluck('name', 'id')->all())
-                ->searchable()
+                ->relationship('user', 'name')
+                ->getOptionLabelFromRecordUsing(fn (User $record): string => $record->email ? "{$record->name} ({$record->email})" : $record->name)
+                ->searchable(['name', 'email'])
+                ->preload(false)
                 ->nullable(),
             TextInput::make('requester_name')
                 ->label(__('support.tickets.form.requester_name'))

@@ -208,7 +208,7 @@
             <div class="flex items-end justify-between gap-4 mb-5">
                 <div>
                     <h2 id="rail-free" class="font-serif text-2xl font-bold text-brand-deep">{{ __('catalog.rails.free_books') }}</h2>
-                    <p class="text-sm text-navy/75 mt-1">{{ __('catalog.rails.free_books_sub') }}</p>
+                    <p class="text-sm text-navy/75 mt-1">{{ \App\Support\BnNumeral::convert(__('catalog.rails.free_books_sub')) }}</p>
                 </div>
                 <a href="{{ url($localePrefix . '/books?filter=free') }}" class="min-h-12 px-3 inline-flex items-center text-sm font-semibold text-brand hover:underline shrink-0">
                     {{ __('catalog.rails.view_all') }} →

@@ -61,7 +61,7 @@ class PaymentResource extends Resource
             ->where('status', 'submitted')
             ->count();
 
-        return $count > 0 ? (string) $count : null;
+        return $count > 0 ? BnNumeral::convert($count) : null;
     }
 
     public static function table(Table $table): Table
