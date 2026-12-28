@@ -97,7 +97,7 @@ class PrintOrder extends Model
 
     public function book(): BelongsTo
     {
-        return $this->belongsTo(Book::class);
+        return $this->belongsTo(Book::class)->withTrashed();
     }
 
     public function printEdition(): BelongsTo

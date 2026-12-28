@@ -58,7 +58,7 @@ class PrintOrderResource extends Resource
     {
         $open = PrintOrder::query()->whereIn('status', ['pending', 'received', 'printing'])->count();
 
-        return $open > 0 ? (string) $open : null;
+        return $open > 0 ? BnNumeral::convert($open) : null;
     }
 
     public static function table(Table $table): Table
@@ -74,6 +74,7 @@ class PrintOrderResource extends Resource
                 TextColumn::make('book.title')
                     ->label(__('admin.print_orders.book'))
                     ->description(fn (PrintOrder $record): string => (string) ($record->shipping_city ?? ''))
+                    ->placeholder('—')
                     ->searchable(),
                 TextColumn::make('type')
                     ->label(__('admin.print_orders.edition'))

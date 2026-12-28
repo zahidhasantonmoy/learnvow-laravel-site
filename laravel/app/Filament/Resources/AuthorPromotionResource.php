@@ -59,6 +59,7 @@ class AuthorPromotionResource extends Resource
                 TextColumn::make('book.title')
                     ->label(__('admin.promotions.book'))
                     ->description(fn (AuthorPromotion $record): string => (string) ($record->author?->pen_name ?? ''))
+                    ->placeholder('—')
                     ->limit(24)
                     ->searchable(),
                 TextColumn::make('author.pen_name')
