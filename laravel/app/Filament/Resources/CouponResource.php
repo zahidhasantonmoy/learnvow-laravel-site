@@ -19,6 +19,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -78,12 +79,21 @@ class CouponResource extends Resource
                     'percent' => __('admin.coupons.form_type_percent'),
                     'fixed_poisha' => __('admin.coupons.form_type_fixed'),
                 ])
+                ->live()
                 ->default('percent'),
             TextInput::make('value')
                 ->label(__('admin.coupons.form_value'))
                 ->numeric()
                 ->required()
-                ->minValue(1),
+                ->minValue(1)
+                ->maxValue(fn (Get $get): ?int => $get('type') === 'percent' ? 100 : null)
+                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                    if ($get('type') === 'percent' && is_numeric($value) && (int) $value > 100) {
+                        $fail(app()->getLocale() === 'bn'
+                            ? 'শতকরা ডিসকাউন্ট ১০০%-এর বেশি হতে পারবে না।'
+                            : 'Percentage discount cannot exceed 100%.');
+                    }
+                }),
             Select::make('book_id')
                 ->label(__('admin.coupons.form_scope'))
                 ->searchable()
