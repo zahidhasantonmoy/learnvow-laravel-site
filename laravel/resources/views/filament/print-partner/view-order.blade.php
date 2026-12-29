@@ -67,12 +67,30 @@
                             <p class="lv-kpi-label">{{ __('print_partner.cols.payment') }}</p>
                             <p style="margin:0.25rem 0 0;font-weight:600;">{{ $paymentLabel }}</p>
                         </div>
+                        @if ($paymentKey === 'cod')
+                            <div class="lv-span-2" style="padding:0.75rem 1rem;border-radius:0.75rem;background:var(--lv-surface-mist);border:1px solid var(--lv-primary);">
+                                <p class="lv-kpi-label">{{ __('print_partner.detail.cod_collect_label') }}</p>
+                                <p class="lv-accent lv-mono" style="margin:0.25rem 0 0;font-size:1.25rem;font-weight:800;">
+                                    {{ BnNumeral::formatMoney((int) $order->total_poisha) }}
+                                </p>
+                            </div>
+                        @endif
                     </div>
                 </section>
 
-                <section class="lv-card">
-                    <h2 class="lv-h2">{{ __('print_partner.detail.dispatch_heading') }}</h2>
-                    <p class="lv-xs">{{ __('print_partner.detail.dispatch_privacy_note') }}</p>
+                <section class="lv-card" id="lv-packing-slip">
+                    <div class="lv-row-between" style="gap:0.75rem;flex-wrap:wrap;">
+                        <h2 class="lv-h2">{{ __('print_partner.detail.dispatch_heading') }}</h2>
+                        <button
+                            type="button"
+                            onclick="window.print()"
+                            class="lv-btn-pill lv-btn-pill--outline lv-no-print"
+                            style="cursor:pointer;"
+                        >
+                            {{ __('print_partner.detail.print_slip_btn') }}
+                        </button>
+                    </div>
+                    <p class="lv-xs lv-no-print">{{ __('print_partner.detail.dispatch_privacy_note') }}</p>
 
                     <div class="lv-grid-2" style="margin-top:1rem;">
                         <div>
@@ -91,8 +109,27 @@
                             <p class="lv-kpi-label">{{ __('print_partner.detail.address') }}</p>
                             <p style="margin:0.25rem 0 0;">{{ $order->shipping_address ?: '—' }}</p>
                         </div>
+                        <div class="lv-span-2" style="border-top:1px dashed var(--lv-border);padding-top:0.75rem;">
+                            <p class="lv-kpi-label">{{ __('print_partner.detail.slip_summary_label') }}</p>
+                            <p style="margin:0.25rem 0 0;font-size:0.875rem;">
+                                {{ $order->order?->order_number ?? ('#'.$order->id) }} · {{ $order->book?->title ?? '—' }} × {{ BnNumeral::convert((int) $order->quantity) }}
+                                @if ($paymentKey === 'cod')
+                                    · <strong>{{ __('print_partner.detail.cod_collect_label') }}: {{ BnNumeral::formatMoney((int) $order->total_poisha) }}</strong>
+                                @else
+                                    · <strong>{{ __('print_partner.detail.prepaid_badge') }}</strong>
+                                @endif
+                            </p>
+                        </div>
                     </div>
                 </section>
+                <style>
+                    @media print {
+                        body * { visibility: hidden !important; }
+                        #lv-packing-slip, #lv-packing-slip * { visibility: visible !important; }
+                        #lv-packing-slip { position: fixed; inset: 0; width: 100%; border: 2px solid #000 !important; box-shadow: none !important; background: #fff !important; }
+                        .lv-no-print { display: none !important; }
+                    }
+                </style>
             </div>
 
             <form wire:submit="savePipeline" class="lv-card" style="align-self:start;">

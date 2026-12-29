@@ -4,10 +4,12 @@ namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\DeterministicInitialsAvatarProvider;
 use App\Filament\PrintPartner\Pages\PartnerProfilePage;
+use App\Filament\PrintPartner\Pages\PartnerSecurityProfile;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\RedirectWrongRoleOnPartnerLogin;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -40,6 +42,10 @@ class PrintPartnerPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.print-partner.brand-logo'))
             ->brandLogoHeight('2rem')
             ->login()
+            ->profile(PartnerSecurityProfile::class)
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ], isRequired: false)
             ->defaultAvatarProvider(DeterministicInitialsAvatarProvider::class)
             ->userMenuItems([
                 MenuItem::make()

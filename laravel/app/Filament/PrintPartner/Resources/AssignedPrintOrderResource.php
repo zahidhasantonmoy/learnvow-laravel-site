@@ -162,6 +162,7 @@ class AssignedPrintOrderResource extends Resource
                         Select::make('status')
                             ->label(__('print_partner.pipeline_label'))
                             ->required()
+                            ->live()
                             ->options(function () use ($record): array {
                                 $allowed = PrintOrder::PARTNER_ALLOWED_TRANSITIONS[(string) $record->status] ?? PrintOrder::PIPELINE_STATUSES;
                                 $opts = [];
@@ -173,9 +174,11 @@ class AssignedPrintOrderResource extends Resource
                             }),
                         TextInput::make('courier')
                             ->label(__('print_partner.cols.courier'))
+                            ->required(fn ($get): bool => $get('status') === 'shipped')
                             ->maxLength(64),
                         TextInput::make('tracking_number')
                             ->label(__('print_partner.cols.tracking_number'))
+                            ->required(fn ($get): bool => $get('status') === 'shipped')
                             ->maxLength(100),
                         Textarea::make('tracking_notes')
                             ->label(__('print_partner.notes_label'))

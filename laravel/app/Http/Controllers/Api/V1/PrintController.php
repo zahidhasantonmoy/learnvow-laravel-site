@@ -23,7 +23,12 @@ class PrintController extends Controller
             ->where('user_id', $request->user()->id)
             ->with(['order:id,order_number,status', 'book:id,title,slug', 'pdfDownloads'])
             ->latest('id')
-            ->get();
+            ->get()
+            ->each(fn (PrintOrder $po) => $po->makeHidden([
+                'partner_cost_poisha',
+                'author_share_poisha',
+                'platform_share_poisha',
+            ]));
 
         return response()->json(['data' => $orders]);
     }

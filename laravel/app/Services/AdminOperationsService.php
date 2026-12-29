@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\Book;
+use App\Models\Order;
+use App\Models\Payment;
 use App\Models\PlatformSetting;
 use App\Models\PrintOrder;
 use App\Models\Report;
@@ -684,45 +686,123 @@ class AdminOperationsService
             }
         }
 
-        $before = [
-            'status' => $printOrder->status,
-            'tracking_number' => $printOrder->tracking_number,
-            'courier' => $printOrder->courier,
-            'tracking_notes' => $printOrder->tracking_notes,
-        ];
+        $nextTracking = $trackingNumber !== null ? trim($trackingNumber) : (string) ($printOrder->tracking_number ?? '');
+        $nextCourier = $courier !== null ? trim($courier) : (string) ($printOrder->courier ?? '');
 
-        $updates = [
-            'status' => $status,
-            'tracking_number' => $trackingNumber !== null ? trim($trackingNumber) : $printOrder->tracking_number,
-            'courier' => $courier !== null ? trim($courier) : $printOrder->courier,
-            'tracking_notes' => $trackingNotes !== null ? trim($trackingNotes) : $printOrder->tracking_notes,
-        ];
-
-        if ($status === 'shipped' && $printOrder->shipped_at === null) {
-            $updates['shipped_at'] = now();
+        if ($status === 'shipped' && ($nextCourier === '' || $nextTracking === '')) {
+            $errors = [];
+            if ($nextCourier === '') {
+                $errors['courier'] = __('print_partner.errors.courier_required_for_shipped');
+            }
+            if ($nextTracking === '') {
+                $errors['tracking_number'] = __('print_partner.errors.tracking_required_for_shipped');
+            }
+            throw ValidationException::withMessages($errors);
         }
 
-        if ($status === 'delivered' && $printOrder->delivered_at === null) {
-            $updates['shipped_at'] ??= $printOrder->shipped_at ?? now();
-            $updates['delivered_at'] = now();
-        }
+        $codSettled = false;
 
-        $printOrder->forceFill($updates)->save();
+        $printOrder = DB::transaction(function () use (
+            $printOrder,
+            $actor,
+            $status,
+            $nextTracking,
+            $nextCourier,
+            $trackingNotes,
+            $ip,
+            $userAgent,
+            &$codSettled
+        ): PrintOrder {
+            $locked = PrintOrder::query()->whereKey($printOrder->id)->lockForUpdate()->firstOrFail();
 
-        $this->recordAudit(
-            action: 'print_order.status_updated',
-            subject: $printOrder,
-            actor: $actor,
-            before: $before,
-            after: [
-                'status' => $printOrder->status,
-                'tracking_number' => $printOrder->tracking_number,
-                'courier' => $printOrder->courier,
-                'tracking_notes' => $printOrder->tracking_notes,
-            ],
-            ip: $ip,
-            userAgent: $userAgent,
-        );
+            $before = [
+                'status' => $locked->status,
+                'tracking_number' => $locked->tracking_number,
+                'courier' => $locked->courier,
+                'tracking_notes' => $locked->tracking_notes,
+            ];
+
+            $updates = [
+                'status' => $status,
+                'tracking_number' => $nextTracking !== '' ? $nextTracking : $locked->tracking_number,
+                'courier' => $nextCourier !== '' ? $nextCourier : $locked->courier,
+                'tracking_notes' => $trackingNotes !== null ? trim($trackingNotes) : $locked->tracking_notes,
+            ];
+
+            if ($status === 'shipped' && $locked->shipped_at === null) {
+                $updates['shipped_at'] = now();
+            }
+
+            if ($status === 'delivered' && $locked->delivered_at === null) {
+                $updates['shipped_at'] ??= $locked->shipped_at ?? now();
+                $updates['delivered_at'] = now();
+            }
+
+            $locked->forceFill($updates)->save();
+
+            // C2-PP-001: Settle parent Order/Payment and credit author royalty atomically when COD order is delivered.
+            if ($status === 'delivered' && $locked->payment_method === 'cod' && $locked->order_id !== null) {
+                $parentOrder = Order::query()->whereKey($locked->order_id)->lockForUpdate()->first();
+                if ($parentOrder !== null && $parentOrder->status !== 'paid') {
+                    $orderBefore = ['status' => $parentOrder->status];
+                    $parentOrder->forceFill([
+                        'status' => 'paid',
+                        'paid_at' => $parentOrder->paid_at ?? now(),
+                    ])->save();
+
+                    $codPayment = Payment::query()
+                        ->where('order_id', $parentOrder->id)
+                        ->where('method', 'cod')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($codPayment !== null && $codPayment->status !== 'verified') {
+                        $codPayment->forceFill([
+                            'status' => 'verified',
+                            'verified_by' => $actor->id,
+                            'verified_at' => now(),
+                            'verification_note' => trim(($codPayment->verification_note ? $codPayment->verification_note.' | ' : '').'COD collected on delivery'),
+                        ])->save();
+                    }
+
+                    // Idempotent (firstOrCreate keyed by order_item_id) — never double-credits.
+                    app(BillingService::class)->recordSaleAuthorEarnings($parentOrder);
+                    $codSettled = true;
+
+                    $this->recordAudit(
+                        action: 'print_order.cod_settled_on_delivery',
+                        subject: $parentOrder,
+                        actor: $actor,
+                        before: $orderBefore,
+                        after: [
+                            'status' => 'paid',
+                            'print_order_id' => $locked->id,
+                            'payment_id' => $codPayment?->id,
+                        ],
+                        ip: $ip,
+                        userAgent: $userAgent,
+                    );
+                }
+            }
+
+            $this->recordAudit(
+                action: 'print_order.status_updated',
+                subject: $locked,
+                actor: $actor,
+                before: $before,
+                after: [
+                    'status' => $locked->status,
+                    'tracking_number' => $locked->tracking_number,
+                    'courier' => $locked->courier,
+                    'tracking_notes' => $locked->tracking_notes,
+                    'cod_settled' => $codSettled,
+                ],
+                ip: $ip,
+                userAgent: $userAgent,
+            );
+
+            return $locked;
+        });
 
         if (FeatureFlag::enabled('notifications')) {
             $printOrder->loadMissing(['order', 'book', 'user']);

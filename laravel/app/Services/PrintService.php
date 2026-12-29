@@ -77,7 +77,8 @@ class PrintService
 
         $printCostPoisha = $unitPrintCost * $qty;
         $retailSubtotalPoisha = $unitPrice * $qty;
-        $shippingPoisha = stripos(trim($city), 'dhaka') !== false
+        $cleanCity = trim($city);
+        $shippingPoisha = (stripos($cleanCity, 'dhaka') !== false || str_contains($cleanCity, 'ঢাকা'))
             ? self::SHIPPING_DHAKA_POISHA
             : self::SHIPPING_OUTSIDE_POISHA;
 

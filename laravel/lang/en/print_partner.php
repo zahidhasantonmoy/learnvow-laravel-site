@@ -82,6 +82,15 @@ return [
         'save_btn' => 'Save & Update Status',
         'updated_toast' => 'Print order status updated.',
         'delivered_locked' => 'This order is already delivered and archived in Completed History.',
+        'cod_collect_label' => 'COD Amount to Collect',
+        'prepaid_badge' => 'PREPAID',
+        'print_slip_btn' => 'Print Packing Slip',
+        'slip_summary_label' => 'Packing Slip Summary',
+    ],
+
+    'errors' => [
+        'courier_required_for_shipped' => 'Courier name is required before marking an order as shipped.',
+        'tracking_required_for_shipped' => 'Tracking number is required before marking an order as shipped.',
     ],
 
     'profile' => [

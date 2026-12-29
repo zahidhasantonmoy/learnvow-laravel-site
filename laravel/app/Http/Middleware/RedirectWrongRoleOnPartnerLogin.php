@@ -26,7 +26,16 @@ class RedirectWrongRoleOnPartnerLogin
             $user = Auth::guard('web')->user();
 
             if ($user instanceof User && ! $user->hasRole('print-partner')) {
-                $roleLabel = ucfirst((string) ($user->getRoleNames()->first() ?? 'user'));
+                $roles = $user->getRoleNames()->all();
+                $priority = ['super-admin', 'admin', 'support', 'author', 'reader'];
+                $primaryRole = 'user';
+                foreach ($priority as $candidate) {
+                    if (in_array($candidate, $roles, true)) {
+                        $primaryRole = $candidate;
+                        break;
+                    }
+                }
+                $roleLabel = ucwords(str_replace('-', ' ', $primaryRole));
 
                 return response()
                     ->view('filament.print-partner.switch-account', [

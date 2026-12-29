@@ -1561,7 +1561,7 @@ class BillingService
         }
     }
 
-    private function recordSaleAuthorEarnings(Order $order): void
+    public function recordSaleAuthorEarnings(Order $order): void
     {
         $items = $order->items()->with('book')->get();
         foreach ($items as $item) {

@@ -5,10 +5,13 @@ namespace App\Filament\PrintPartner\Pages;
 use App\Models\AuditLog;
 use App\Models\PrintOrder;
 use App\Models\User;
+use App\Support\PhoneNormalizer;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PartnerProfilePage extends Page
 {
@@ -70,16 +73,19 @@ class PartnerProfilePage extends Page
 
         $this->completedCount = PrintOrder::query()
             ->where('assigned_partner_id', $user->id)
+            ->where('type', 'bd_pod')
             ->where('status', 'delivered')
             ->count();
 
         $this->activeCount = PrintOrder::query()
             ->where('assigned_partner_id', $user->id)
+            ->where('type', 'bd_pod')
             ->whereIn('status', ['received', 'printing', 'ready', 'shipped'])
             ->count();
 
         $this->totalSettlementPoisha = (int) PrintOrder::query()
             ->where('assigned_partner_id', $user->id)
+            ->where('type', 'bd_pod')
             ->where('status', 'delivered')
             ->sum('partner_cost_poisha');
     }
@@ -88,19 +94,30 @@ class PartnerProfilePage extends Page
     {
         abort_unless(static::canAccess(), 403);
 
+        /** @var User $user */
+        $user = auth()->user();
+
+        if (trim($this->phone) !== '') {
+            try {
+                $this->phone = PhoneNormalizer::normalize($this->phone);
+            } catch (ValidationException $e) {
+                $this->addError('phone', $e->validator->errors()->first('phone') ?: __('auth.invalid_phone'));
+
+                return;
+            }
+        }
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:120'],
-            'phone' => ['nullable', 'string', 'max:32'],
+            'phone' => ['nullable', 'string', 'max:32', Rule::unique('users', 'phone')->ignore($user->id)],
             'locale' => ['required', 'in:en,bn'],
         ]);
 
-        /** @var User $user */
-        $user = auth()->user();
         $before = ['name' => $user->name, 'phone' => $user->phone, 'locale' => $user->locale];
 
         $user->forceFill([
             'name' => trim($validated['name']),
-            'phone' => $validated['phone'] !== '' ? trim((string) $validated['phone']) : $user->phone,
+            'phone' => ! empty($validated['phone']) ? trim((string) $validated['phone']) : $user->phone,
             'locale' => $validated['locale'],
         ])->save();
 

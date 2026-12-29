@@ -73,9 +73,12 @@ class ViewAssignedPrintOrder extends ViewRecord
 
         $validated = $this->validate([
             'status' => ['required', 'in:'.implode(',', $allowed)],
-            'courier' => ['nullable', 'string', 'max:64'],
-            'tracking_number' => ['nullable', 'string', 'max:100'],
+            'courier' => ['nullable', 'required_if:status,shipped', 'string', 'max:64'],
+            'tracking_number' => ['nullable', 'required_if:status,shipped', 'string', 'max:100'],
             'tracking_notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'courier.required_if' => __('print_partner.errors.courier_required_for_shipped'),
+            'tracking_number.required_if' => __('print_partner.errors.tracking_required_for_shipped'),
         ]);
 
         app(AdminOperationsService::class)->updatePrintOrderStatus(
