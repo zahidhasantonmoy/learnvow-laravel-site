@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\Bookmark;
 use App\Models\Highlight;
 use App\Models\ReadingProgress;
+use App\Services\EntitlementService;
 use App\Services\ReaderService;
 use App\Services\ReadingInsightsService;
 use App\Support\FeatureFlag;
@@ -47,19 +48,36 @@ class ReaderSyncController extends Controller
         ]);
 
         $book = isset($validated['book_id'])
-            ? Book::query()->findOrFail($validated['book_id'])
-            : Book::query()->where('slug', $validated['book_slug'])->firstOrFail();
+            ? Book::query()->published()->findOrFail($validated['book_id'])
+            : Book::query()->published()->where('slug', $validated['book_slug'])->firstOrFail();
+
+        $user = $request->user();
+        $access = app(EntitlementService::class)->resolve($user, $book);
+        if (! in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true)) {
+            abort(403, __('drm.errors.access_denied'));
+        }
 
         $existing = ReadingProgress::query()
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $user->id)
             ->where('book_id', $book->id)
             ->first();
 
-        $readingSeconds = isset($validated['reading_seconds'])
-            ? max((int) ($existing?->reading_seconds ?? 0), (int) $validated['reading_seconds'])
-            : (int) ($existing?->reading_seconds ?? 0);
+        $prevSeconds = (int) ($existing?->reading_seconds ?? 0);
+        if (isset($validated['reading_seconds'])) {
+            $requestedSeconds = (int) $validated['reading_seconds'];
+            $maxDelta = 120;
+            // Server-side elapsed-time guard prevents fabricating hours of reading in one request.
+            if ($existing?->last_read_at !== null) {
+                $elapsed = max(0, (int) $existing->last_read_at->diffInSeconds(now()));
+                $maxDelta = min(120, max(15, $elapsed + 15));
+            }
+            $clampedDelta = max(0, min($maxDelta, $requestedSeconds - $prevSeconds));
+            $readingSeconds = $prevSeconds + $clampedDelta;
+        } else {
+            $readingSeconds = $prevSeconds;
+        }
 
-        $progress = ReadingProgress::upsertForUserBook($request->user()->id, $book->id, [
+        $progress = ReadingProgress::upsertForUserBook($user->id, $book->id, [
             'cfi' => $validated['cfi'] ?? $existing?->cfi,
             'percent' => round((float) $validated['percent'], 2),
             'chapter' => $validated['chapter'] ?? $existing?->chapter,
@@ -70,8 +88,8 @@ class ReaderSyncController extends Controller
         ]);
 
         if (FeatureFlag::enabled('reading_insights')) {
-            $deltaSeconds = max(0, $readingSeconds - (int) ($existing?->reading_seconds ?? 0));
-            app(ReadingInsightsService::class)->recordReadingActivity($request->user(), $deltaSeconds);
+            $deltaSeconds = max(0, $readingSeconds - $prevSeconds);
+            app(ReadingInsightsService::class)->recordReadingActivity($user, $deltaSeconds);
         }
 
         return response()->json(['data' => $progress]);

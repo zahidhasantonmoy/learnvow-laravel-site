@@ -273,6 +273,8 @@ class AuthService
         $user = User::query()->where('email', mb_strtolower(trim($email)))->first();
 
         if ($user === null || $user->password === null || ! Hash::check($password, $user->password)) {
+            event(new \Illuminate\Auth\Events\Failed('web', $user, ['email' => mb_strtolower(trim($email))]));
+
             throw ValidationException::withMessages([
                 'email' => [__('auth.failed')],
             ]);

@@ -55,7 +55,7 @@ return [
         ],
         'sslcommerz' => [
             'enabled' => false,
-            'webhook_secret' => env('SSLCOMMERZ_WEBHOOK_SECRET', 'learnvow-sslcommerz-stub-secret'),
+            'webhook_secret' => env('SSLCOMMERZ_WEBHOOK_SECRET'),
         ],
     ],
 

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Exceptions\OtpCooldownException;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\AuthService;
 use App\Services\SmsGatewayService;
+use App\Support\PhoneNormalizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,9 +53,18 @@ class PhoneVerificationController extends Controller
             'phone' => ['required', 'string', 'max:32'],
         ]);
 
+        $normalized = PhoneNormalizer::normalize((string) $validated['phone']);
+        $taken = User::query()
+            ->where('phone', $normalized)
+            ->where('id', '!=', $request->user()->id)
+            ->exists();
+        if ($taken) {
+            return back()->withErrors(['phone' => __('auth.phone_taken')])->withInput();
+        }
+
         try {
             $otp = $this->auth->requestOtp(
-                rawPhone: (string) $validated['phone'],
+                rawPhone: $normalized,
                 ipAddress: $request->ip(),
                 purpose: 'phone_verify',
             );
@@ -103,9 +114,21 @@ class PhoneVerificationController extends Controller
             'phone' => ['required', 'string', 'max:32'],
         ]);
 
+        $normalized = PhoneNormalizer::normalize((string) $validated['phone']);
+        $taken = User::query()
+            ->where('phone', $normalized)
+            ->where('id', '!=', $request->user()->id)
+            ->exists();
+        if ($taken) {
+            return response()->json([
+                'message' => __('auth.phone_taken'),
+                'errors' => ['phone' => [__('auth.phone_taken')]],
+            ], 422);
+        }
+
         try {
             $otp = $this->auth->requestOtp(
-                rawPhone: (string) $validated['phone'],
+                rawPhone: $normalized,
                 ipAddress: $request->ip(),
                 purpose: 'phone_verify',
             );

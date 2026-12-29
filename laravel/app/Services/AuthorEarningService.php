@@ -110,8 +110,18 @@ class AuthorEarningService
             ->where('is_subscription_included', true)
             ->pluck('id');
 
+        $activeSubscriberIds = \App\Models\Subscription::query()
+            ->whereIn('status', ['active', 'grace'])
+            ->where(function ($q) use ($start): void {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', $start);
+            })
+            ->pluck('user_id')
+            ->unique()
+            ->all();
+
         $qualifyingBase = ReadingProgress::query()
             ->whereIn('book_id', $eligibleBookIds)
+            ->whereIn('user_id', $activeSubscriberIds !== [] ? $activeSubscriberIds : [0])
             ->whereBetween('last_read_at', [$start, $end])
             ->where(function ($q): void {
                 $q->where('reading_seconds', '>=', 600)
@@ -121,7 +131,10 @@ class AuthorEarningService
         $platformSeconds = (int) (clone $qualifyingBase)->sum('reading_seconds');
         $authorSeconds = $authorBookIds->isEmpty()
             ? 0
-            : (int) (clone $qualifyingBase)->whereIn('book_id', $authorBookIds)->sum('reading_seconds');
+            : (int) (clone $qualifyingBase)
+                ->whereIn('book_id', $authorBookIds)
+                ->where('user_id', '!=', (int) $author->user_id)
+                ->sum('reading_seconds');
 
         $shareBps = $platformSeconds > 0
             ? intdiv($authorSeconds * 10000, $platformSeconds)

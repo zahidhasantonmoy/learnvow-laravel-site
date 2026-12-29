@@ -26,16 +26,14 @@ class PasswordResetController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        Password::sendResetLink($request->only('email'));
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
-        }
+        // Always return a neutral message to prevent account enumeration.
+        $neutral = app()->getLocale() === 'bn'
+            ? 'এই ইমেইলে কোনো অ্যাকাউন্ট থাকলে আমরা পাসওয়ার্ড রিসেট লিংক পাঠিয়েছি।'
+            : 'If an account matches that email address, we have sent a password reset link.';
 
-        // Return a neutral confirmation or validation message without leaking user existence unnecessarily.
-        return back()
-            ->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+        return back()->with('status', $neutral);
     }
 
     public function showResetForm(Request $request, string $token): View
