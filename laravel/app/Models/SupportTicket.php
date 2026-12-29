@@ -67,8 +67,18 @@ class SupportTicket extends Model
         return $this->hasMany(SupportMessage::class)->orderBy('id');
     }
 
+    public function publicMessages(): HasMany
+    {
+        return $this->hasMany(SupportMessage::class)->where('is_internal', false)->orderBy('id');
+    }
+
     public function latestMessage(): HasOne
     {
         return $this->hasOne(SupportMessage::class)->latestOfMany();
+    }
+
+    public function latestPublicMessage(): HasOne
+    {
+        return $this->hasOne(SupportMessage::class)->where('is_internal', false)->latestOfMany();
     }
 }

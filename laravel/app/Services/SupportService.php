@@ -63,7 +63,7 @@ class SupportService
     {
         return SupportTicket::query()
             ->where('user_id', $user->id)
-            ->with('latestMessage')
+            ->with('latestPublicMessage')
             ->latest('id')
             ->limit($limit)
             ->get();
@@ -72,9 +72,9 @@ class SupportService
     public function thread(SupportTicket $ticket): SupportTicket
     {
         return $ticket->load([
-            'messages' => fn ($query) => $query->orderBy('id'),
+            'messages' => fn ($query) => $query->where('is_internal', false)->orderBy('id'),
             'messages.sender:id,name',
-            'latestMessage',
+            'latestPublicMessage',
         ]);
     }
 
@@ -87,19 +87,28 @@ class SupportService
         $cleanBody = trim($body);
         if ($cleanBody === '') {
             throw ValidationException::withMessages([
-                'body' => 'Reply message cannot be empty.',
+                'body' => __('support.tickets.empty_reply'),
             ]);
         }
 
         return DB::transaction(function () use ($ticket, $user, $cleanBody): SupportMessage {
+            $locked = SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'closed') {
+                throw ValidationException::withMessages([
+                    'body' => __('support.tickets.closed_cannot_reply'),
+                ]);
+            }
+
             $message = SupportMessage::query()->create([
-                'support_ticket_id' => $ticket->id,
+                'support_ticket_id' => $locked->id,
                 'sender_id' => $user->id,
                 'sender_role' => 'reader',
                 'body' => $cleanBody,
+                'is_internal' => false,
             ]);
 
-            $ticket->forceFill([
+            $locked->forceFill([
                 'status' => 'open',
                 'last_replied_by' => $user->id,
                 'last_replied_at' => now(),

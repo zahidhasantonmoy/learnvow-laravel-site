@@ -88,6 +88,7 @@ class SupportTicketResource extends Resource
                 ->label(__('support.tickets.form.status'))
                 ->options([
                     'open' => __('support.tickets.statuses.open'),
+                    'in_progress' => __('support.tickets.statuses.in_progress'),
                     'replied' => __('support.tickets.statuses.replied'),
                     'escalated' => __('support.tickets.statuses.escalated'),
                     'resolved' => __('support.tickets.statuses.resolved'),

@@ -54,6 +54,32 @@ return [
         'conversation_heading' => 'Conversation: :ticket',
         'reply_to_ticket' => 'Reply to Ticket',
         'reply_sent_toast' => 'Reply sent to ticket.',
+        'created_flash' => 'Support ticket :ticket created. Our team will reply soon.',
+        'reply_added_flash' => 'Reply added to ticket :ticket.',
+        'empty_reply' => 'Reply message cannot be empty.',
+        'closed_cannot_reply' => 'This ticket is closed and cannot receive new replies. Please open a new ticket.',
+    ],
+
+    'roles' => [
+        'super-admin' => 'Super Admin',
+        'admin' => 'Admin',
+        'support' => 'Support',
+        'author' => 'Author',
+        'reader' => 'Reader',
+        'print-partner' => 'Print Partner',
+        'guest' => 'Guest',
+        'user' => 'User',
+    ],
+
+    'notifications' => [
+        'ticket_replied_title' => 'New reply on ticket :ticket',
+        'ticket_replied_body' => 'Our Support team replied to your ticket :ticket.',
+        'ticket_resolved_title' => 'Ticket :ticket updated',
+        'ticket_resolved_body' => 'Your support ticket :ticket has been marked as :status.',
+        'ticket_escalated_title' => 'Escalated support ticket :ticket',
+        'ticket_escalated_body' => 'Ticket :ticket was escalated to Admin. Reason: :reason',
+        'view_ticket' => 'View Ticket',
+        'open_ticket' => 'Open Ticket',
     ],
 
     'thread' => [
@@ -62,6 +88,7 @@ return [
         'status_label' => 'Status',
         'staff_badge' => 'Support / Staff',
         'reader_badge' => 'Reader',
+        'internal_badge' => 'Internal Note',
         'empty' => 'No messages recorded yet.',
     ],
 

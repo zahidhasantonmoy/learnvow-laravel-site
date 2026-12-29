@@ -54,14 +54,8 @@
                                 <h3 class="font-serif text-lg font-bold text-navy">{{ $ticket->subject }}</h3>
                             </div>
                             @php
-                                $statusLabel = $isBn ? match ($ticket->status) {
-                                    'open' => 'খোলা',
-                                    'replied' => 'উত্তর দেওয়া হয়েছে',
-                                    'escalated' => 'এসকালেটেড',
-                                    'resolved' => 'সমাধান হয়েছে',
-                                    'closed' => 'বন্ধ',
-                                    default => $ticket->status,
-                                } : $ticket->status;
+                                $statusKey = 'support.tickets.statuses.'.$ticket->status;
+                                $statusLabel = trans()->has($statusKey) ? __($statusKey) : ucfirst(str_replace('_', ' ', $ticket->status));
                             @endphp
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-paper-alt border border-border-warm text-navy">
                                 {{ $statusLabel }}
@@ -71,12 +65,8 @@
                         <div class="space-y-2">
                             @foreach ($ticket->messages as $msg)
                                 @php
-                                    $roleLabel = $isBn ? match ($msg->sender_role) {
-                                        'reader' => 'পাঠক',
-                                        'support' => 'সাপোর্ট',
-                                        'admin' => 'অ্যাডমিন',
-                                        default => $msg->sender_role,
-                                    } : $msg->sender_role;
+                                    $roleKey = 'support.roles.'.$msg->sender_role;
+                                    $roleLabel = trans()->has($roleKey) ? __($roleKey) : ucfirst(str_replace('-', ' ', $msg->sender_role));
                                 @endphp
                                 <div class="rounded-xl p-3 text-sm {{ $msg->sender_role === 'reader' ? 'bg-paper border border-border-warm' : 'bg-brand-soft/60 border border-brand/25' }}">
                                     <p class="text-xs font-bold uppercase text-navy/70">{{ $roleLabel }} · {{ $msg->created_at?->diffForHumans() }}</p>

@@ -15,7 +15,18 @@ class SupportMessage extends Model
         'sender_id',
         'sender_role',
         'body',
+        'is_internal',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_internal' => 'boolean',
+        ];
+    }
 
     public function ticket(): BelongsTo
     {

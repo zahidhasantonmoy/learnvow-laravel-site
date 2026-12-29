@@ -6,9 +6,12 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Faq;
 use App\Models\Page;
+use App\Models\SupportMessage;
+use App\Models\SupportTicket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -120,6 +123,28 @@ class LegalAndSeoController extends Controller
             'subject' => ['required', 'string', 'max:160'],
             'message' => ['required', 'string', 'min:10', 'max:3000'],
         ]);
+
+        DB::transaction(function () use ($request, $validated): void {
+            $user = $request->user();
+
+            $ticket = SupportTicket::query()->create([
+                'user_id' => $user?->id,
+                'requester_name' => $validated['name'],
+                'requester_email' => $validated['email'],
+                'subject' => '[Contact] '.$validated['subject'],
+                'status' => 'open',
+                'last_replied_by' => $user?->id,
+                'last_replied_at' => now(),
+            ]);
+
+            SupportMessage::query()->create([
+                'support_ticket_id' => $ticket->id,
+                'sender_id' => $user?->id,
+                'sender_role' => $user ? 'reader' : 'guest',
+                'body' => $validated['message'],
+                'is_internal' => false,
+            ]);
+        });
 
         Log::info('Public contact form submitted', [
             'name' => $validated['name'],

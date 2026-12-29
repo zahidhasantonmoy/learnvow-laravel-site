@@ -24,7 +24,7 @@ class SupportWebController extends Controller
     {
         $tickets = SupportTicket::query()
             ->where('user_id', $request->user()->id)
-            ->with('messages')
+            ->with(['messages' => fn ($q) => $q->where('is_internal', false)->orderBy('id')])
             ->latest('id')
             ->get();
 
@@ -51,7 +51,7 @@ class SupportWebController extends Controller
 
         return redirect()
             ->route('support.index')
-            ->with('status', "Support ticket {$ticket->ticket_number} created. Our team will reply soon.");
+            ->with('status', __('support.tickets.created_flash', ['ticket' => $ticket->ticket_number]));
     }
 
     public function storeApi(Request $request): JsonResponse
@@ -142,7 +142,9 @@ class SupportWebController extends Controller
 
         $this->support->addReaderReply($ticket, $request->user(), (string) $validated['body']);
 
-        return redirect()->route('support.index')->with('status', 'Reply added to ticket '.$ticket->ticket_number.'.');
+        return redirect()
+            ->route('support.index')
+            ->with('status', __('support.tickets.reply_added_flash', ['ticket' => $ticket->ticket_number]));
     }
 
     /**
@@ -150,7 +152,9 @@ class SupportWebController extends Controller
      */
     private function serializeTicket(SupportTicket $ticket): array
     {
-        $latestMessage = $ticket->relationLoaded('latestMessage') ? $ticket->latestMessage : null;
+        $latestMessage = $ticket->relationLoaded('latestPublicMessage')
+            ? $ticket->latestPublicMessage
+            : ($ticket->relationLoaded('latestMessage') && ! $ticket->latestMessage?->is_internal ? $ticket->latestMessage : null);
 
         return [
             'id' => $ticket->id,

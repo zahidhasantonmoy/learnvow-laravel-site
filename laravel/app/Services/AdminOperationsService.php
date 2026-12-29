@@ -20,6 +20,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -440,6 +441,7 @@ class AdminOperationsService
         string $status = 'replied',
         ?string $ip = null,
         ?string $userAgent = null,
+        bool $isInternal = false,
     ): SupportMessage {
         if (Gate::forUser($actor)->denies('reply', $ticket)) {
             throw new AuthorizationException('You are not authorized to reply to support tickets.');
@@ -458,7 +460,7 @@ class AdminOperationsService
             ]);
         }
 
-        return DB::transaction(function () use ($ticket, $actor, $cleanBody, $status, $ip, $userAgent): SupportMessage {
+        $message = DB::transaction(function () use ($ticket, $actor, $cleanBody, $status, $ip, $userAgent, $isInternal): SupportMessage {
             $locked = SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
 
             $before = [
@@ -475,6 +477,7 @@ class AdminOperationsService
                 'sender_id' => $actor->id,
                 'sender_role' => $senderRole,
                 'body' => $cleanBody,
+                'is_internal' => $isInternal,
             ]);
 
             $locked->forceFill([
@@ -493,13 +496,47 @@ class AdminOperationsService
                     'status' => $status,
                     'message_id' => $message->id,
                     'assigned_to' => $locked->assigned_to,
+                    'is_internal' => $isInternal,
                 ],
                 ip: $ip,
                 userAgent: $userAgent,
             );
 
-            return $message->fresh(['sender', 'ticket']);
+            return $message->fresh(['sender', 'ticket.user']);
         });
+
+        if (! $isInternal && $message->ticket?->user !== null) {
+            $isResolution = in_array($status, ['resolved', 'closed'], true);
+            $event = $isResolution ? 'support.ticket_resolved' : 'support.ticket_replied';
+            $title = $isResolution
+                ? __('support.notifications.ticket_resolved_title', ['ticket' => $message->ticket->ticket_number])
+                : __('support.notifications.ticket_replied_title', ['ticket' => $message->ticket->ticket_number]);
+            $notifBody = $isResolution
+                ? __('support.notifications.ticket_resolved_body', ['ticket' => $message->ticket->ticket_number, 'status' => __('support.tickets.statuses.'.$status)])
+                : __('support.notifications.ticket_replied_body', ['ticket' => $message->ticket->ticket_number]);
+
+            try {
+                $message->ticket->user->notify(new LearnVowNotification(
+                    event: $event,
+                    title: $title,
+                    body: $notifBody,
+                    actionUrl: url('/support'),
+                    actionLabel: __('support.notifications.view_ticket'),
+                    data: [
+                        'ticket_id' => $message->ticket->id,
+                        'ticket_number' => $message->ticket->ticket_number,
+                        'status' => $status,
+                    ],
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('Support reply notification failed', [
+                    'ticket_id' => $message->ticket->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $message;
     }
 
     /**
@@ -528,7 +565,7 @@ class AdminOperationsService
             ? User::query()->whereKey($assignToAdminId)->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))->first()
             : User::query()->where('status', 'active')->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))->orderBy('id')->first();
 
-        return DB::transaction(function () use ($ticket, $actor, $cleanReason, $assignee, $ip, $userAgent): SupportTicket {
+        $escalated = DB::transaction(function () use ($ticket, $actor, $cleanReason, $assignee, $ip, $userAgent): SupportTicket {
             $locked = SupportTicket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
 
             $before = [
@@ -541,6 +578,7 @@ class AdminOperationsService
                 'sender_id' => $actor->id,
                 'sender_role' => $actor->isSuperAdmin() ? 'super-admin' : ($actor->hasRole('admin') ? 'admin' : 'support'),
                 'body' => '[Escalated to Admin] '.$cleanReason,
+                'is_internal' => true,
             ]);
 
             $locked->forceFill([
@@ -566,6 +604,48 @@ class AdminOperationsService
 
             return $locked->fresh(['assignee', 'messages']);
         });
+
+        $adminRecipients = User::query()
+            ->where('status', 'active')
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'super-admin']))
+            ->get();
+
+        if ($assignee !== null && ! $adminRecipients->contains('id', $assignee->id)) {
+            $adminRecipients->push($assignee);
+        }
+
+        $targets = $adminRecipients->reject(fn (User $u): bool => $u->id === $actor->id)->unique('id');
+        if ($targets->isEmpty() && $assignee !== null) {
+            $targets = collect([$assignee]);
+        }
+
+        foreach ($targets as $recipient) {
+            try {
+                $recipient->notify(new LearnVowNotification(
+                    event: 'support.ticket_escalated',
+                    title: __('support.notifications.ticket_escalated_title', ['ticket' => $escalated->ticket_number]),
+                    body: __('support.notifications.ticket_escalated_body', [
+                        'ticket' => $escalated->ticket_number,
+                        'reason' => $cleanReason,
+                    ]),
+                    actionUrl: url('/admin/support-tickets/'.$escalated->id),
+                    actionLabel: __('support.notifications.open_ticket'),
+                    data: [
+                        'ticket_id' => $escalated->id,
+                        'ticket_number' => $escalated->ticket_number,
+                        'assigned_to' => $escalated->assigned_to,
+                    ],
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('Support escalation notification failed', [
+                    'ticket_id' => $escalated->id,
+                    'recipient_id' => $recipient->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $escalated;
     }
 
     /**

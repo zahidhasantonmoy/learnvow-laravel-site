@@ -114,6 +114,62 @@ class SmsBroadcastService
     }
 
     /**
+     * Fast SQL COUNT(*) preview for Filament Livewire renders without hydrating the users table.
+     *
+     * @return array{sms:int,email:int,invalid:int,sample_names:list<string>}
+     */
+    public function countAudience(string $segment, ?string $customContacts = null, bool $withSamples = false): array
+    {
+        if ($segment === 'custom_numbers') {
+            $resolved = $this->resolveAudience('custom_numbers', $customContacts);
+
+            return [
+                'sms' => $resolved['sms']->count(),
+                'email' => $resolved['email']->count(),
+                'invalid' => count($resolved['invalid']),
+                'sample_names' => [],
+            ];
+        }
+
+        $baseQuery = $this->segmentQuery($segment);
+        $smsQuery = (clone $baseQuery)->whereNotNull('phone')->where('phone', '!=', '');
+        $emailQuery = (clone $baseQuery)->whereNotNull('email')->where('email', '!=', '');
+
+        $sampleNames = [];
+        if ($withSamples) {
+            $sampleNames = (clone $smsQuery)
+                ->limit(3)
+                ->pluck('name')
+                ->map(static fn ($n): string => (string) ($n ?? ''))
+                ->all();
+        }
+
+        return [
+            'sms' => (clone $smsQuery)->distinct('phone')->count('phone'),
+            'email' => (clone $emailQuery)->distinct('email')->count('email'),
+            'invalid' => 0,
+            'sample_names' => $sampleNames,
+        ];
+    }
+
+    private function segmentQuery(string $segment)
+    {
+        $query = User::query()->whereNotIn('status', User::BLOCKED_STATUSES);
+
+        match ($segment) {
+            'all_verified_phones' => $query->whereNotNull('phone')->where('phone', '!=', '')->whereNotNull('phone_verified_at'),
+            'all_with_phone' => $query->whereNotNull('phone')->where('phone', '!=', ''),
+            'premium_subscribers' => $query->where('plan', 'premium'),
+            'free_readers' => $query->where('plan', 'free'),
+            'authors' => $query->whereHas('roles', fn ($q) => $q->where('name', 'author')),
+            'recent_buyers' => $query->whereIn('id', Order::query()->where('status', 'paid')->select('user_id')),
+            default => null, // all_users_email
+        };
+
+        return $query;
+    }
+
+    /**
      * Resolve deduplicated recipients for a segment.
      *
      * @return array{sms:Collection<int,array{phone:string,name:string}>,email:Collection<int,array{email:string,name:string}>,invalid:list<string>}
@@ -163,19 +219,8 @@ class SmsBroadcastService
             ];
         }
 
-        $query = User::query()
-            ->whereNotIn('status', User::BLOCKED_STATUSES)
+        $query = $this->segmentQuery($segment)
             ->select(['id', 'name', 'phone', 'email', 'phone_verified_at', 'plan']);
-
-        match ($segment) {
-            'all_verified_phones' => $query->whereNotNull('phone')->where('phone', '!=', '')->whereNotNull('phone_verified_at'),
-            'all_with_phone' => $query->whereNotNull('phone')->where('phone', '!=', ''),
-            'premium_subscribers' => $query->where('plan', 'premium'),
-            'free_readers' => $query->where('plan', 'free'),
-            'authors' => $query->whereHas('roles', fn ($q) => $q->where('name', 'author')),
-            'recent_buyers' => $query->whereIn('id', Order::query()->where('status', 'paid')->select('user_id')),
-            default => null, // all_users_email
-        };
 
         $seenPhones = [];
         $seenEmails = [];

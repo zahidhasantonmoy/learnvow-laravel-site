@@ -301,9 +301,11 @@ class SmsBroadcastPage extends Page
                 ->get(['id', 'name', 'phone', 'email', 'plan']);
         }
 
-        $audiencePreview = $broadcast->resolveAudience(
+        $needSamples = trim($this->bc_sms_message) !== '';
+        $audienceCounts = $broadcast->countAudience(
             $this->bc_segment,
             $this->bc_segment === 'custom_numbers' ? $this->bc_custom_contacts : null,
+            $needSamples,
         );
 
         $indStats = $broadcast->estimateSegments($this->ind_message);
@@ -312,13 +314,13 @@ class SmsBroadcastPage extends Page
         $availableSimBalance = ($heartbeat['sim1_enabled'] ? (int) ($heartbeat['sim1_balance'] ?? 0) : 0)
             + ($heartbeat['sim2_enabled'] ? (int) ($heartbeat['sim2_balance'] ?? 0) : 0);
 
-        $smsRecipientsCount = in_array($this->bc_channel, ['sms', 'both'], true) ? $audiencePreview['sms']->count() : 0;
-        $emailRecipientsCount = in_array($this->bc_channel, ['email', 'both'], true) ? $audiencePreview['email']->count() : 0;
+        $smsRecipientsCount = in_array($this->bc_channel, ['sms', 'both'], true) ? $audienceCounts['sms'] : 0;
+        $emailRecipientsCount = in_array($this->bc_channel, ['email', 'both'], true) ? $audienceCounts['email'] : 0;
         $totalSmsSegmentsNeeded = $smsRecipientsCount * max(1, $bcStats['segments']);
 
         $samplePreviews = [];
-        if (trim($this->bc_sms_message) !== '') {
-            $sampleNames = $audiencePreview['sms']->take(3)->pluck('name')->all();
+        if ($needSamples) {
+            $sampleNames = $audienceCounts['sample_names'];
             if ($sampleNames === []) {
                 $sampleNames = ['Zahid', 'Nusrat', ''];
             }
@@ -349,7 +351,7 @@ class SmsBroadcastPage extends Page
             'bcStats' => $bcStats,
             'smsRecipientsCount' => $smsRecipientsCount,
             'emailRecipientsCount' => $emailRecipientsCount,
-            'invalidCustomCount' => count($audiencePreview['invalid']),
+            'invalidCustomCount' => $audienceCounts['invalid'],
             'totalSmsSegmentsNeeded' => $totalSmsSegmentsNeeded,
             'balanceInsufficient' => $smsRecipientsCount > 0 && $totalSmsSegmentsNeeded > $availableSimBalance,
             'samplePreviews' => $samplePreviews,

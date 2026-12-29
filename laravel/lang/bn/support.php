@@ -54,6 +54,32 @@ return [
         'conversation_heading' => 'কথোপকথন: :ticket',
         'reply_to_ticket' => 'টিকিটে উত্তর দিন',
         'reply_sent_toast' => 'টিকিটে উত্তর পাঠানো হয়েছে।',
+        'created_flash' => 'সাপোর্ট টিকিট :ticket তৈরি হয়েছে। আমাদের টিম শীঘ্রই উত্তর দেবে।',
+        'reply_added_flash' => 'টিকিট :ticket-এ আপনার উত্তর যোগ করা হয়েছে।',
+        'empty_reply' => 'উত্তরের বার্তা খালি রাখা যাবে না।',
+        'closed_cannot_reply' => 'এই টিকিটটি বন্ধ হয়ে গেছে, তাই নতুন উত্তর পাঠানো যাবে না। অনুগ্রহ করে নতুন টিকিট খুলুন।',
+    ],
+
+    'roles' => [
+        'super-admin' => 'সুপার অ্যাডমিন',
+        'admin' => 'অ্যাডমিন',
+        'support' => 'সাপোর্ট',
+        'author' => 'লেখক',
+        'reader' => 'পাঠক',
+        'print-partner' => 'প্রিন্ট পার্টনার',
+        'guest' => 'অতিথি',
+        'user' => 'ব্যবহারকারী',
+    ],
+
+    'notifications' => [
+        'ticket_replied_title' => 'টিকিট :ticket-এ নতুন উত্তর',
+        'ticket_replied_body' => 'আমাদের সাপোর্ট টিম আপনার টিকিট :ticket-এ উত্তর দিয়েছে।',
+        'ticket_resolved_title' => 'টিকিট :ticket হালনাগাদ হয়েছে',
+        'ticket_resolved_body' => 'আপনার সাপোর্ট টিকিট :ticket-এর অবস্থা এখন :status।',
+        'ticket_escalated_title' => 'এস্কেলেটকৃত সাপোর্ট টিকিট :ticket',
+        'ticket_escalated_body' => 'টিকিট :ticket অ্যাডমিনে এস্কেলেট করা হয়েছে। কারণ: :reason',
+        'view_ticket' => 'টিকিট দেখুন',
+        'open_ticket' => 'টিকিট খুলুন',
     ],
 
     'thread' => [
@@ -62,6 +88,7 @@ return [
         'status_label' => 'অবস্থা',
         'staff_badge' => 'সাপোর্ট / স্টাফ',
         'reader_badge' => 'পাঠক',
+        'internal_badge' => 'অভ্যন্তরীণ নোট',
         'empty' => 'এখনো কোনো বার্তা রেকর্ড হয়নি।',
     ],
 

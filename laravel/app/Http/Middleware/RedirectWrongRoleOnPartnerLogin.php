@@ -35,7 +35,10 @@ class RedirectWrongRoleOnPartnerLogin
                         break;
                     }
                 }
-                $roleLabel = ucwords(str_replace('-', ' ', $primaryRole));
+                $roleKey = 'support.roles.'.$primaryRole;
+                $roleLabel = trans()->has($roleKey)
+                    ? __($roleKey)
+                    : ucwords(str_replace('-', ' ', $primaryRole));
 
                 return response()
                     ->view('filament.print-partner.switch-account', [

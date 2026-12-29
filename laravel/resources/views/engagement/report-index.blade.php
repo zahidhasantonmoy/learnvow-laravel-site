@@ -31,7 +31,11 @@
                     'in_review' => 'bg-[#EEF0FC] text-[#2A347A] border-[#5B6AD0]/30',
                     default => 'bg-paper-alt text-navy border-border-warm',
                 };
-                $reportedTitle = $report->reportable?->title ?? __('engagement.report.removed_item');
+                $reportedTitle = match (true) {
+                    $report->reportable instanceof \App\Models\Book => $report->reportable->title,
+                    $report->reportable instanceof \App\Models\Review => __('support.reports.target_review', ['id' => \App\Support\BnNumeral::convert((string) $report->reportable->id)]),
+                    default => __('engagement.report.removed_item'),
+                };
             @endphp
 
             <article class="rounded-2xl bg-surface border border-border-warm p-5 sm:p-6 space-y-3 shadow-xs">

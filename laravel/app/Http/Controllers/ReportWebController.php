@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Report;
+use App\Models\Review;
 use App\Services\ReportService;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ReportWebController extends Controller
@@ -25,7 +28,14 @@ class ReportWebController extends Controller
     {
         $reports = Report::query()
             ->where('reporter_id', $request->user()->id)
-            ->with('reportable:id,title,title_en,slug')
+            ->with([
+                'reportable' => function (MorphTo $morphTo): void {
+                    $morphTo->constrain([
+                        Book::class => static fn ($q) => $q->select('id', 'title', 'title_en', 'slug'),
+                        Review::class => static fn ($q) => $q->select('id', 'book_id', 'body'),
+                    ]);
+                },
+            ])
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
@@ -60,13 +70,13 @@ class ReportWebController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'book_id' => ['required', 'integer', 'exists:books,id'],
+            'book_id' => ['required', 'integer', Rule::exists('books', 'id')->where('status', 'published')],
             'reason' => ['required', 'in:copyright,abuse,inappropriate,typo,other'],
             'details' => ['required', 'string', 'min:15', 'max:2000'],
             'evidence_url' => ['nullable', 'url', 'max:500'],
         ]);
 
-        $book = Book::query()->findOrFail((int) $validated['book_id']);
+        $book = Book::query()->published()->findOrFail((int) $validated['book_id']);
 
         $report = $this->reports->submitBookReport(
             user: $request->user(),

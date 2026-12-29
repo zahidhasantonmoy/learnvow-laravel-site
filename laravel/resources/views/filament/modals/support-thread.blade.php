@@ -32,8 +32,11 @@
             @endphp
             <div class="lv-card lv-card--compact {{ $isStaff ? 'lv-card--primary-soft' : '' }}">
                 <div class="lv-row-between" style="font-size:0.75rem;">
-                    <span style="font-weight:600;">
+                    <span style="font-weight:600;display:inline-flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
                         {{ $message->sender?->name ?? ($isStaff ? __('support.thread.staff_badge') : __('support.thread.reader_badge')) }}
+                        @if ($message->is_internal)
+                            <span class="lv-pill lv-pill--amber" style="font-size:0.6875rem;">{{ __('support.thread.internal_badge') }}</span>
+                        @endif
                     </span>
                     <span class="lv-mono" style="opacity:0.8;">{{ $timeText }}</span>
                 </div>
