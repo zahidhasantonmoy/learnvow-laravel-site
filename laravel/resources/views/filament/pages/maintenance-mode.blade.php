@@ -31,6 +31,16 @@
                 <code class="lv-mono lv-accent">{{ $bypassUrl }}</code>
             </p>
 
+            <div style="margin-top:1rem;">
+                <label for="maintenance_message" class="lv-label">Downtime Message (EN)</label>
+                <textarea id="maintenance_message" rows="2" wire:model="maintenance_message" class="lv-input" maxlength="500" style="width:100%;margin-top:0.35rem;"></textarea>
+            </div>
+
+            <div style="margin-top:0.875rem;">
+                <label for="maintenance_message_bn" class="lv-label">রক্ষণাবেক্ষণ বার্তা (BN)</label>
+                <textarea id="maintenance_message_bn" rows="2" wire:model="maintenance_message_bn" class="lv-input" maxlength="500" style="width:100%;margin-top:0.35rem;"></textarea>
+            </div>
+
             <div class="lv-divider lv-row-between">
                 <span class="lv-xs" style="margin:0;">{{ __('admin.common.audit_notice') }}</span>
                 @if (! $isDown)

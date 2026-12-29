@@ -6,7 +6,9 @@
 @php
     $locale = app()->getLocale();
     $localePrefix = '/' . $locale;
-    $premiumMonthlyBdt = 99;
+    $premiumMonthlySetting = \App\Models\PlatformSetting::query()->where('key', 'premium_monthly_poisha')->value('value');
+    $premiumMonthlyPoisha = (int) ($premiumMonthlySetting ?? config('learnvow.money.premium_monthly_poisha', 9900));
+    $premiumMonthlyBdt = intdiv(max(0, $premiumMonthlyPoisha), 100);
     $premiumPriceDisplay = '৳'.\App\Support\BnNumeral::convert((string) $premiumMonthlyBdt);
     $guestRegisterUrl = url($localePrefix.'/login').'?redirect='.urlencode(request()->getRequestUri()).'&tab=register';
     $guestPublishUrl = url($localePrefix.'/publishing-guide');

@@ -35,7 +35,7 @@ class PrintWebController extends Controller
             'bdPod' => $book->bd_pod ? $this->print->calculateBdPodBreakdown($book, $qty, $city) : null,
             'printPdf' => $book->print_pdf ? $this->print->calculatePrintPdfBreakdown($book) : null,
             'balancePoisha' => $request->user()->walletBalancePoisha(),
-            'manualAccounts' => config('learnvow.payments.manual_accounts', []),
+            'manualAccounts' => app(\App\Services\AdminOperationsService::class)->manualAccounts(),
             'noIndex' => true,
         ]);
     }

@@ -341,7 +341,7 @@ class AuthorStudioWebController extends Controller
         return view('author.payouts', [
             'author' => $author,
             'availablePoisha' => $this->earnings->availableBalancePoisha($author),
-            'minPayoutPoisha' => AuthorPayout::MIN_PAYOUT_POISHA,
+            'minPayoutPoisha' => (int) (app(AdminOperationsService::class)->currentSettings()['min_payout_poisha'] ?? AuthorPayout::MIN_PAYOUT_POISHA),
             'payouts' => AuthorPayout::query()
                 ->where('author_id', $author->id)
                 ->latest('id')

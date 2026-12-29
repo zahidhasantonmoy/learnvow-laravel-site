@@ -7,7 +7,9 @@ use App\Services\AdminOperationsService;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Foundation\Http\MaintenanceModeBypassCookie;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use UnitEnum;
@@ -41,6 +43,8 @@ class MaintenanceModePage extends Page
 
     public string $maintenance_message = 'LearnVow is undergoing scheduled maintenance. Please check back in a few minutes.';
 
+    public string $maintenance_message_bn = 'LearnVow-এ নির্ধারিত রক্ষণাবেক্ষণ কাজ চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।';
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -52,10 +56,22 @@ class MaintenanceModePage extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $storedSecret = PlatformSetting::query()->where('key', 'maintenance_bypass_secret')->value('value');
+        $stored = PlatformSetting::query()
+            ->whereIn('key', ['maintenance_bypass_secret', 'maintenance_message_en', 'maintenance_message_bn'])
+            ->pluck('value', 'key')
+            ->all();
+
+        $storedSecret = $stored['maintenance_bypass_secret'] ?? null;
         $this->bypass_secret = is_string($storedSecret) && strlen($storedSecret) >= 16
             ? $storedSecret
             : 'lv-bypass-'.Str::random(20);
+
+        if (! empty($stored['maintenance_message_en'])) {
+            $this->maintenance_message = (string) $stored['maintenance_message_en'];
+        }
+        if (! empty($stored['maintenance_message_bn'])) {
+            $this->maintenance_message_bn = (string) $stored['maintenance_message_bn'];
+        }
     }
 
     public function enableMaintenance(): void
@@ -68,22 +84,49 @@ class MaintenanceModePage extends Page
             $this->bypass_secret = $secret;
         }
 
-        PlatformSetting::query()->updateOrCreate(
-            ['key' => 'maintenance_bypass_secret'],
-            ['value' => $secret, 'group' => 'operations', 'updated_by' => auth()->id()]
-        );
+        $msgEn = trim($this->maintenance_message) !== ''
+            ? mb_substr(trim($this->maintenance_message), 0, 500)
+            : 'LearnVow is undergoing scheduled maintenance. Please check back in a few minutes.';
+        $msgBn = trim($this->maintenance_message_bn) !== ''
+            ? mb_substr(trim($this->maintenance_message_bn), 0, 500)
+            : 'LearnVow-এ নির্ধারিত রক্ষণাবেক্ষণ কাজ চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।';
+
+        $this->maintenance_message = $msgEn;
+        $this->maintenance_message_bn = $msgBn;
+
+        $settingsToPersist = [
+            'maintenance_bypass_secret' => $secret,
+            'maintenance_message_en' => $msgEn,
+            'maintenance_message_bn' => $msgBn,
+            'android_maintenance_mode' => '1',
+        ];
+        foreach ($settingsToPersist as $key => $value) {
+            PlatformSetting::query()->updateOrCreate(
+                ['key' => $key],
+                ['value' => $value, 'group' => 'operations', 'updated_by' => auth()->id()]
+            );
+        }
 
         Artisan::call('down', [
             '--secret' => $secret,
             '--retry' => 60,
+            '--refresh' => 60,
         ]);
+
+        // Auto-attach the maintenance bypass cookie so the owner does not lock themselves out.
+        Cookie::queue(MaintenanceModeBypassCookie::create($secret));
 
         app(AdminOperationsService::class)->recordAudit(
             action: 'maintenance.enabled',
             subject: null,
             actor: auth()->user(),
             before: ['maintenance' => false],
-            after: ['maintenance' => true, 'bypass_configured' => true],
+            after: [
+                'maintenance' => true,
+                'bypass_configured' => true,
+                'message_en' => $msgEn,
+                'message_bn' => $msgBn,
+            ],
             ip: request()->ip(),
             userAgent: request()->userAgent(),
         );
@@ -99,6 +142,11 @@ class MaintenanceModePage extends Page
         abort_unless(static::canAccess(), 403);
 
         Artisan::call('up');
+
+        PlatformSetting::query()->updateOrCreate(
+            ['key' => 'android_maintenance_mode'],
+            ['value' => '0', 'group' => 'operations', 'updated_by' => auth()->id()]
+        );
 
         app(AdminOperationsService::class)->recordAudit(
             action: 'maintenance.disabled',

@@ -11,10 +11,15 @@ use Illuminate\Support\Facades\DB;
 
 class DeviceService
 {
+    public function maxActiveDevices(): int
+    {
+        return max(1, min(20, (int) (app(AdminOperationsService::class)->currentSettings()['drm_max_active_devices'] ?? Device::MAX_ACTIVE_DEVICES)));
+    }
+
     /**
-     * Enforce the 3-device limit on paid chapter streaming and offline downloads.
+     * Enforce the configured device limit on paid chapter streaming and offline downloads.
      * - Rejects explicitly revoked devices immediately (Super Admin or user revocation).
-     * - Rejects a 4th device (or missing device fingerprint once 3 active devices exist).
+     * - Rejects an extra device (or missing device fingerprint once the active limit is reached).
      */
     public function enforceForContentAccess(
         User $user,
@@ -24,15 +29,16 @@ class DeviceService
         ?string $userAgent = null,
     ): ?Device {
         $cleanId = $deviceId !== null ? trim($deviceId) : '';
+        $maxDevices = $this->maxActiveDevices();
 
-        return DB::transaction(function () use ($user, $cleanId, $deviceName, $platform, $userAgent): ?Device {
+        return DB::transaction(function () use ($user, $cleanId, $deviceName, $platform, $userAgent, $maxDevices): ?Device {
             $activeCount = Device::query()
                 ->where('user_id', $user->id)
                 ->whereNull('revoked_at')
                 ->count();
 
             if ($cleanId === '') {
-                if ($activeCount >= Device::MAX_ACTIVE_DEVICES) {
+                if ($activeCount >= $maxDevices) {
                     throw new DeviceLimitExceededException(__('drm.errors.device_limit_exceeded'));
                 }
 
@@ -59,7 +65,7 @@ class DeviceService
                 return $existing;
             }
 
-            if ($activeCount >= Device::MAX_ACTIVE_DEVICES) {
+            if ($activeCount >= $maxDevices) {
                 throw new DeviceLimitExceededException(__('drm.errors.device_limit_exceeded'));
             }
 
@@ -108,7 +114,8 @@ class DeviceService
                 ->whereNull('revoked_at')
                 ->count();
 
-            if ($activeCount >= Device::MAX_ACTIVE_DEVICES) {
+            $maxDevices = $this->maxActiveDevices();
+            if ($activeCount >= $maxDevices) {
                 throw new DeviceLimitExceededException();
             }
 

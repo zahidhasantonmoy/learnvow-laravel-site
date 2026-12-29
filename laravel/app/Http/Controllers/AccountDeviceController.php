@@ -26,7 +26,7 @@ class AccountDeviceController extends Controller
         return view('account.devices', [
             'devices' => $devices,
             'activeCount' => $devices->whereNull('revoked_at')->count(),
-            'maxDevices' => Device::MAX_ACTIVE_DEVICES,
+            'maxDevices' => $this->devices->maxActiveDevices(),
             'currentDeviceId' => (string) ($request->cookie('learnvow_device_id') ?? ''),
             'noIndex' => true,
         ]);

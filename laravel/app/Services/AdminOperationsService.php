@@ -53,10 +53,12 @@ class AdminOperationsService
     public function currentSettings(): array
     {
         $stored = PlatformSetting::query()->pluck('value', 'key')->all();
-        $premiumPlan = SubscriptionPlan::query()
-            ->whereIn('slug', ['learnvow-premium', 'learnvow-premium-monthly'])
-            ->orderByRaw("CASE WHEN slug = 'learnvow-premium' THEN 0 ELSE 1 END")
-            ->first();
+        $premiumPlan = (! isset($stored['premium_monthly_poisha']) || ! isset($stored['trial_days']))
+            ? SubscriptionPlan::query()
+                ->whereIn('slug', ['learnvow-premium', 'learnvow-premium-monthly'])
+                ->orderByRaw("CASE WHEN slug = 'learnvow-premium' THEN 0 ELSE 1 END")
+                ->first()
+            : null;
 
         return [
             'premium_monthly_poisha' => (int) ($stored['premium_monthly_poisha']
@@ -84,6 +86,11 @@ class AdminOperationsService
             'supported_countries' => (string) ($stored['supported_countries'] ?? 'BD'),
             'international_payments_enabled' => (int) ($stored['international_payments_enabled'] ?? 0),
             'max_sample_percent' => max(5, min(100, (int) ($stored['max_sample_percent'] ?? 50))),
+            'drm_max_active_devices' => max(1, min(20, (int) ($stored['drm_max_active_devices'] ?? \App\Models\Device::MAX_ACTIVE_DEVICES))),
+            'drm_signed_url_ttl_minutes' => max(1, min(120, (int) ($stored['drm_signed_url_ttl_minutes'] ?? ReaderService::SIGNED_URL_TTL_MINUTES))),
+            'drm_social_watermark_enabled' => (int) ($stored['drm_social_watermark_enabled'] ?? 1),
+            'ai_author_optout_enabled' => (int) ($stored['ai_author_optout_enabled'] ?? 0),
+            'ai_llms_txt_enabled' => (int) ($stored['ai_llms_txt_enabled'] ?? 1),
         ];
     }
 

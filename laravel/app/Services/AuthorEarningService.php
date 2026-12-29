@@ -95,7 +95,7 @@ class AuthorEarningService
             $netSubRevenuePoisha += max(0, (int) $order->total_poisha - (int) $order->fee_poisha);
         }
 
-        $poolSharePct = (int) config('learnvow.money.author_share_pct', 80);
+        $poolSharePct = max(0, min(100, (int) (app(AdminOperationsService::class)->currentSettings()['default_author_share_pct'] ?? config('learnvow.money.author_share_pct', 80))));
         $authorPoolPoisha = intdiv($netSubRevenuePoisha * $poolSharePct, 100);
 
         // 2. Qualifying reads: >= 10 minutes (600s) OR >= 10% of the book on published subscription-included books
@@ -212,8 +212,9 @@ class AuthorEarningService
             $lockedAuthor = Author::query()->whereKey($author->id)->lockForUpdate()->firstOrFail();
             $available = $this->availableBalancePoisha($lockedAuthor, lockForUpdate: true);
             $requested = $amountPoisha ?? $available;
+            $minPayoutPoisha = (int) (app(AdminOperationsService::class)->currentSettings()['min_payout_poisha'] ?? AuthorPayout::MIN_PAYOUT_POISHA);
 
-            if ($requested < AuthorPayout::MIN_PAYOUT_POISHA) {
+            if ($requested < $minPayoutPoisha) {
                 throw ValidationException::withMessages([
                     'amount_poisha' => __('author.errors.payout_below_minimum'),
                 ]);

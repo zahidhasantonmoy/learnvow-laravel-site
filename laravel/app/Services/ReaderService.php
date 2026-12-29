@@ -119,7 +119,8 @@ class ReaderService
             );
         }
 
-        $expiresAt = now()->addMinutes(self::SIGNED_URL_TTL_MINUTES);
+        $ttlMinutes = max(1, min(120, (int) (app(AdminOperationsService::class)->currentSettings()['drm_signed_url_ttl_minutes'] ?? self::SIGNED_URL_TTL_MINUTES)));
+        $expiresAt = now()->addMinutes($ttlMinutes);
         $signedUrl = URL::temporarySignedRoute(
             'api.v1.chapters.stream',
             $expiresAt,
@@ -161,7 +162,7 @@ class ReaderService
                 'content_html' => $html,
                 'signed_url' => $signedUrl,
                 'signed_url_expires_at' => $expiresAt->toIso8601String(),
-                'signed_url_ttl_minutes' => self::SIGNED_URL_TTL_MINUTES,
+                'signed_url_ttl_minutes' => $ttlMinutes,
             ],
         ];
     }

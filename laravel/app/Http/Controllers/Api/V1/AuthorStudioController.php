@@ -184,7 +184,7 @@ class AuthorStudioController extends Controller
 
         return response()->json([
             'available_balance_poisha' => $this->earnings->availableBalancePoisha($author),
-            'min_payout_poisha' => AuthorPayout::MIN_PAYOUT_POISHA,
+            'min_payout_poisha' => (int) (app(\App\Services\AdminOperationsService::class)->currentSettings()['min_payout_poisha'] ?? AuthorPayout::MIN_PAYOUT_POISHA),
             'data' => AuthorPayout::query()
                 ->where('author_id', $author->id)
                 ->latest('id')

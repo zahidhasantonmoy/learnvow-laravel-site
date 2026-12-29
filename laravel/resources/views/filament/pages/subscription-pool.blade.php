@@ -1,7 +1,7 @@
 @php
     use App\Support\BnNumeral;
 
-    $sharePctLabel = BnNumeral::convert('80');
+    $sharePctLabel = BnNumeral::convert((string) ($sharePct ?? 80));
 @endphp
 <x-filament-panels::page>
     <div class="lv-page">

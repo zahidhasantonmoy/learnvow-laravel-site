@@ -3,9 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Models\AuthorEarning;
+use App\Models\Book;
 use App\Models\Order;
 use App\Models\ReadingProgress;
 use App\Models\Subscription;
+use App\Services\AdminOperationsService;
 use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -55,21 +57,50 @@ class SubscriptionPoolPage extends Page
     protected function getViewData(): array
     {
         $monthStart = now()->startOfMonth();
+        $monthEnd = now()->endOfMonth();
+
+        $settings = app(AdminOperationsService::class)->currentSettings();
+        $sharePct = max(0, min(100, (int) ($settings['default_author_share_pct'] ?? 80)));
+
+        $activeSubscriberIds = Subscription::query()
+            ->whereIn('status', ['active', 'grace'])
+            ->where(function ($q) use ($monthStart): void {
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', $monthStart);
+            })
+            ->pluck('user_id')
+            ->unique()
+            ->all();
 
         $activeSubscribers = Subscription::query()
             ->whereIn('status', ['active', 'trial', 'grace'])
             ->count();
 
-        $monthlyGrossPoisha = (int) Order::query()
+        $subOrders = Order::query()
             ->where('type', 'subscription')
             ->where('status', 'paid')
-            ->where('paid_at', '>=', $monthStart)
-            ->sum('total_poisha');
+            ->whereBetween('paid_at', [$monthStart, $monthEnd])
+            ->get(['total_poisha', 'fee_poisha']);
 
-        $authorPoolPoisha = (int) floor($monthlyGrossPoisha * 0.80);
+        $monthlyGrossPoisha = 0;
+        $monthlyNetPoisha = 0;
+        foreach ($subOrders as $order) {
+            $gross = (int) $order->total_poisha;
+            $fee = (int) $order->fee_poisha;
+            $monthlyGrossPoisha += $gross;
+            $monthlyNetPoisha += max(0, $gross - $fee);
+        }
+
+        $authorPoolPoisha = intdiv($monthlyNetPoisha * $sharePct, 100);
+
+        $eligibleBookIds = Book::query()
+            ->published()
+            ->where('is_subscription_included', true)
+            ->pluck('id');
 
         $qualifiedReads = ReadingProgress::query()
-            ->where('last_read_at', '>=', $monthStart)
+            ->whereIn('book_id', $eligibleBookIds->isNotEmpty() ? $eligibleBookIds : [0])
+            ->whereIn('user_id', $activeSubscriberIds !== [] ? $activeSubscriberIds : [0])
+            ->whereBetween('last_read_at', [$monthStart, $monthEnd])
             ->where(function ($q): void {
                 $q->where('reading_seconds', '>=', 600)
                     ->orWhere('percent', '>=', 10);
@@ -77,7 +108,7 @@ class SubscriptionPoolPage extends Page
             ->count();
 
         $recentDistributions = AuthorEarning::query()
-            ->where('source', 'subscription_pool')
+            ->where('source', 'subscription_read')
             ->with(['author:id,pen_name', 'book:id,title'])
             ->latest('id')
             ->limit(20)
@@ -105,6 +136,8 @@ class SubscriptionPoolPage extends Page
         return [
             'activeSubscribers' => $activeSubscribers,
             'monthlyGrossPoisha' => $monthlyGrossPoisha,
+            'monthlyNetPoisha' => $monthlyNetPoisha,
+            'sharePct' => $sharePct,
             'authorPoolPoisha' => $authorPoolPoisha,
             'qualifiedReads' => $qualifiedReads,
             'recentDistributions' => $recentDistributions,

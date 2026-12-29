@@ -154,15 +154,17 @@ class WatermarkService
         );
         $token = (string) ($grant->watermark_token ?: $this->generateUniqueToken());
 
+        $watermarkEnabled = (bool) (app(AdminOperationsService::class)->currentSettings()['drm_social_watermark_enabled'] ?? 1);
+
         $binary = $this->assembleEpubBinary(
             book: $book,
-            watermark: [
+            watermark: $watermarkEnabled ? [
                 'buyer_name' => $buyerName,
                 'buyer_email' => $buyerEmail,
                 'order_ref' => $orderRef,
                 'token' => $token,
                 'issued_at' => now()->toIso8601String(),
-            ],
+            ] : null,
         );
 
         $disk = $grant->storage_disk ?: 'r2';
@@ -180,6 +182,7 @@ class WatermarkService
             'storage_disk' => $disk,
             'storage_path' => $storagePath,
             'watermark_token' => $token,
+            'is_watermarked' => $watermarkEnabled,
             'file_size_bytes' => strlen($binary),
             'generated_at' => now(),
         ])->save();

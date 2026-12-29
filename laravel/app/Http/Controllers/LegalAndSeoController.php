@@ -420,6 +420,10 @@ class LegalAndSeoController extends Controller
 
     public function llmsTxt(): Response
     {
+        $settings = app(\App\Services\AdminOperationsService::class)->currentSettings();
+        abort_unless((bool) ($settings['ai_llms_txt_enabled'] ?? 1), 404);
+        $authorOptOutEnabled = (bool) ($settings['ai_author_optout_enabled'] ?? 0);
+
         $categories = Category::query()->where('is_active', true)->orderBy('sort_order')->get(['name', 'name_en', 'slug']);
         $featuredBooks = Book::query()->published()->orderByDesc('reads_count')->limit(15)->get(['title', 'title_en', 'slug']);
 
@@ -460,6 +464,9 @@ class LegalAndSeoController extends Controller
         $lines[] = '';
         $lines[] = '## Crawler Policy';
         $lines[] = '- Answer crawlers (OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended): ALLOWED on public catalog, sample excerpts, author pages, categories, series, clubs, and FAQ.';
+        if ($authorOptOutEnabled) {
+            $lines[] = '- Author AI Opt-Out Controls: ENABLED (authors may request exclusion from AI answer citations).';
+        }
         $lines[] = '- Training-only crawlers (GPTBot, CCBot, Bytespider): DISALLOWED.';
         $lines[] = '- Private routes (/reader/, /audiobook/, /checkout/, /wallet/, /account/, /admin/, /print-partner/, /api/): DISALLOWED & noindex.';
 

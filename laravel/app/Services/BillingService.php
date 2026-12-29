@@ -80,7 +80,13 @@ class BillingService
             return 0;
         }
 
-        $feeBps = $feeBpsOverride ?? (int) config("learnvow.payments.fee_bps.{$method}", 0);
+        if ($feeBpsOverride !== null) {
+            $feeBps = $feeBpsOverride;
+        } elseif ($method === 'manual') {
+            $feeBps = (int) ($this->admin->currentSettings()['manual_fee_bps'] ?? config('learnvow.payments.fee_bps.manual', 0));
+        } else {
+            $feeBps = (int) config("learnvow.payments.fee_bps.{$method}", 0);
+        }
         $feeBps = max(0, min(5000, $feeBps));
 
         return intdiv($grossPoisha * $feeBps, 10000);
@@ -155,7 +161,8 @@ class BillingService
             [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha, $book, lockForUpdate: true);
             $grossPoisha = max(0, $subtotalPoisha - $discountPoisha);
             $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
-            $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
+            $defaultSharePct = (int) ($this->admin->currentSettings()['default_author_share_pct'] ?? config('learnvow.money.author_share_pct', 80));
+            $sharePct = (int) ($book->author?->revenue_share_pct ?? $defaultSharePct);
             $split = OrderItem::splitPoisha($grossPoisha, $feePoisha, $sharePct);
 
             $order = Order::query()->create([
@@ -225,7 +232,8 @@ class BillingService
 
         $grossPoisha = $book->effectivePricePoisha();
         $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
-        $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
+        $defaultSharePct = (int) ($this->admin->currentSettings()['default_author_share_pct'] ?? config('learnvow.money.author_share_pct', 80));
+        $sharePct = (int) ($book->author?->revenue_share_pct ?? $defaultSharePct);
         $split = OrderItem::splitPoisha($grossPoisha, $feePoisha, $sharePct);
 
         return DB::transaction(function () use (
@@ -315,7 +323,7 @@ class BillingService
         $plan ??= $this->defaultPremiumPlan();
         $grossPoisha = (int) $plan->price_poisha;
         $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod);
-        $sharePct = (int) config('learnvow.money.author_share_pct', 80);
+        $sharePct = (int) ($this->admin->currentSettings()['default_author_share_pct'] ?? config('learnvow.money.author_share_pct', 80));
         $split = OrderItem::splitPoisha($grossPoisha, $feePoisha, $sharePct);
 
         return DB::transaction(function () use ($user, $plan, $grossPoisha, $feePoisha, $sharePct, $split): Order {
@@ -1748,10 +1756,11 @@ class BillingService
             'occurred_at' => $now,
         ]);
 
+        $premiumBdt = intdiv(max(0, (int) ($this->admin->currentSettings()['premium_monthly_poisha'] ?? 9900)), 100);
         $user->notify(new BillingNotification(
             event: $eventType,
             title: "LearnVow Premium expires in {$daysLeft} day(s)",
-            body: 'Renew via bKash/Nagad or keep ৳99 in your account balance with auto-renew enabled.',
+            body: "Renew via bKash/Nagad or keep ৳{$premiumBdt} in your account balance with auto-renew enabled.",
             data: ['subscription_id' => $subscription->id, 'days_left' => $daysLeft],
         ));
 
