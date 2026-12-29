@@ -611,25 +611,25 @@ it('supports HTTP Range streaming for audiobooks with 206 and 416 responses', fu
         ->assertOk()
         ->assertHeader('Accept-Ranges', 'bytes')
         ->assertHeader('Content-Type', 'audio/mpeg');
-    expect($full->getContent())->toBe($content);
+    expect($full->streamedContent())->toBe($content);
 
     $first = $this->withHeader('Range', 'bytes=0-3')->get($url);
     $first->assertStatus(206)
         ->assertHeader('Content-Range', 'bytes 0-3/10')
         ->assertHeader('Content-Length', '4');
-    expect($first->getContent())->toBe('ABCD');
+    expect($first->streamedContent())->toBe('ABCD');
 
     $open = $this->withHeader('Range', 'bytes=4-')->get($url);
     $open->assertStatus(206)
         ->assertHeader('Content-Range', 'bytes 4-9/10')
         ->assertHeader('Content-Length', '6');
-    expect($open->getContent())->toBe('EFGHIJ');
+    expect($open->streamedContent())->toBe('EFGHIJ');
 
     $suffix = $this->withHeader('Range', 'bytes=-3')->get($url);
     $suffix->assertStatus(206)
         ->assertHeader('Content-Range', 'bytes 7-9/10')
         ->assertHeader('Content-Length', '3');
-    expect($suffix->getContent())->toBe('HIJ');
+    expect($suffix->streamedContent())->toBe('HIJ');
 
     $this->withHeader('Range', 'bytes=50-')->get($url)
         ->assertStatus(416)

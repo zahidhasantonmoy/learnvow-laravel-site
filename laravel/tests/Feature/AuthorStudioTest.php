@@ -88,8 +88,10 @@ it('restricts Author Studio strictly to approved authors and hides unpublished o
     expect($book->status)->toBe('draft')
         ->and($author->fresh()->revenue_share_pct)->toBe(80);
 
-    // Submit for Admin review -> status = in_review
-    $this->postJson("/api/v1/author/books/{$book->id}/submit")
+    // Submit for Admin review -> status = in_review (explicit contract acceptance required)
+    $this->postJson("/api/v1/author/books/{$book->id}/submit", [
+        'accept_author_contract' => true,
+    ])
         ->assertOk()
         ->assertJsonPath('data.status', 'in_review');
 
@@ -144,7 +146,15 @@ it('issues presigned PUT URLs for direct-to-R2 uploads and supports audiobook ch
     expect($presignEpub->json('method'))->toBe('PUT')
         ->and($presignEpub->getContent())->not->toContain('books/private/');
 
-    $this->call('PUT', $presignEpub->json('upload_url'), [], [], [], ['CONTENT_TYPE' => 'application/epub+zip'], 'PK-FAKE-EPUB-BYTES')
+    $epubTmp = tempnam(sys_get_temp_dir(), 'lv_epub_');
+    $zip = new ZipArchive();
+    $zip->open($epubTmp, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFromString('mimetype', 'application/epub+zip');
+    $zip->close();
+    $epubBytes = (string) file_get_contents($epubTmp);
+    @unlink($epubTmp);
+
+    $this->call('PUT', $presignEpub->json('upload_url'), [], [], [], ['CONTENT_TYPE' => 'application/epub+zip'], $epubBytes)
         ->assertOk();
 
     $this->postJson("/api/v1/author/books/{$book->id}/confirm-upload", [
@@ -164,7 +174,7 @@ it('issues presigned PUT URLs for direct-to-R2 uploads and supports audiobook ch
         'duration_seconds' => 420,
     ])->assertOk();
 
-    $this->call('PUT', $presignAudio->json('upload_url'), [], [], [], ['CONTENT_TYPE' => 'audio/mpeg'], 'FAKE-MP3-AUDIO-STREAM')
+    $this->call('PUT', $presignAudio->json('upload_url'), [], [], [], ['CONTENT_TYPE' => 'audio/mpeg'], "ID3\x03\x00\x00\x00\x00\x00\x00FAKE-MP3-AUDIO-STREAM")
         ->assertOk();
 
     $confirmAudio = $this->postJson("/api/v1/author/books/{$book->id}/confirm-upload", [
@@ -184,10 +194,10 @@ it('issues presigned PUT URLs for direct-to-R2 uploads and supports audiobook ch
     $signedAudioUrl = $audioChapters->json('chapters.0.signed_audio_url');
     expect($signedAudioUrl)->toContain('signature=');
 
-    $this->get($signedAudioUrl)
+    $streamRes = $this->get($signedAudioUrl)
         ->assertOk()
-        ->assertHeader('Content-Type', 'audio/mpeg')
-        ->assertSee('FAKE-MP3-AUDIO-STREAM');
+        ->assertHeader('Content-Type', 'audio/mpeg');
+    expect($streamRes->streamedContent())->toContain('FAKE-MP3-AUDIO-STREAM');
 
     // Playback position sync (idempotent upsert across devices)
     $this->postJson('/api/v1/audiobook-progress', [
