@@ -25,7 +25,6 @@ it('renders all Support screens in Quiet Daylight across EN and BN with strict R
         '/admin/reports',
         '/admin/reviews',
         '/admin/faqs',
-        '/admin/sms-broadcast',
         '/admin/profile',
     ];
 

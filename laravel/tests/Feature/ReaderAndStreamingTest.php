@@ -271,6 +271,12 @@ it('syncs CFI reading progress idempotently across devices and persists bookmark
     $otherReader->assignRole('reader');
 
     $book = createBookWithChapters();
+    UserBook::query()->create([
+        'user_id' => $reader->id,
+        'book_id' => $book->id,
+        'source' => 'owned',
+        'granted_at' => now(),
+    ]);
 
     Sanctum::actingAs($reader);
 
@@ -303,7 +309,7 @@ it('syncs CFI reading progress idempotently across devices and persists bookmark
     $this->getJson("/api/v1/reading-progress/{$book->slug}")
         ->assertOk()
         ->assertJsonPath('data.cfi', 'epubcfi(/6/8!/4/2/14:0)')
-        ->assertJsonPath('data.reading_seconds', 980);
+        ->assertJsonPath('data.reading_seconds', 135); // 120s cap on first sync + 15s elapsed guard on immediate second sync
 
     // Bookmark CRUD
     $bm = $this->postJson('/api/v1/bookmarks', [

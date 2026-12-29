@@ -303,7 +303,15 @@ it('4. tracks reading goals, streaks, stats, rules-based For You v1 recommendati
         ->assertOk()
         ->assertJsonPath('data.daily_minutes_target', 30);
 
-    // Syncing reading progress records today's activity & bumps streak to 2
+    // Grant entitlement on paid $readBook (C2-SUPER-002 requires entitlement before syncing reading progress)
+    \App\Models\UserBook::query()->create([
+        'user_id' => $reader->id,
+        'book_id' => $readBook->id,
+        'source' => 'owned',
+        'granted_at' => now(),
+    ]);
+
+    // Syncing reading progress records today's activity & bumps streak to 2 (single-sync delta capped at 120s)
     $this->actingAs($reader, 'sanctum')
         ->postJson('/api/v1/reading-progress', [
             'book_slug' => $readBook->slug,
@@ -318,7 +326,7 @@ it('4. tracks reading goals, streaks, stats, rules-based For You v1 recommendati
 
     expect($statsRes->json('data.current_streak_days'))->toBe(2);
     expect($statsRes->json('data.books_completed'))->toBe(1);
-    expect($statsRes->json('data.total_reading_minutes'))->toBe(30);
+    expect($statsRes->json('data.total_reading_minutes'))->toBe(2); // 120s single-sync cap (C2-SUPER-002)
 
     // Rules-based For You v1 prioritizes same author/category and excludes already read book
     $forYouRes = $this->actingAs($reader, 'sanctum')

@@ -447,9 +447,14 @@ it('refunds orders with entitlement reversal & negative wallet ledger entry, gen
         ->where('amount_poisha', -10000)
         ->exists())->toBeTrue();
 
-    // 3. Signature-verified SSLCommerz webhook stub
+    // 3. Signature-verified SSLCommerz webhook stub (fails closed when secret is unset)
     $payload = json_encode(['tran_id' => 'LV-TEST-1', 'status' => 'VALID']);
-    $secret = (string) config('learnvow.payments.sslcommerz.webhook_secret');
+    config(['learnvow.payments.sslcommerz.webhook_secret' => '']);
+    $this->postJson('/api/v1/webhooks/payments/sslcommerz', ['tran_id' => 'LV-TEST-1'])
+        ->assertForbidden();
+
+    $secret = 'test-sslcommerz-webhook-secret';
+    config(['learnvow.payments.sslcommerz.webhook_secret' => $secret]);
     $validSig = hash_hmac('sha256', $payload, $secret);
 
     $this->postJson('/api/v1/webhooks/payments/sslcommerz', ['tran_id' => 'LV-TEST-1'])

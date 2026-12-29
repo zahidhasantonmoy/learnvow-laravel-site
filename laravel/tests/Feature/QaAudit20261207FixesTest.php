@@ -20,7 +20,7 @@ beforeEach(function (): void {
     $this->seed(RolesAndSuperAdminSeeder::class);
 });
 
-it('M-02: allows super-admin, admin, and support on /admin/sms-broadcast and blocks reader', function (): void {
+it('M-02: allows super-admin and admin on /admin/sms-broadcast and blocks support and reader (C2-SUP-005)', function (): void {
     $admin = User::factory()->create(['status' => 'active']);
     $admin->assignRole('admin');
 
@@ -31,7 +31,7 @@ it('M-02: allows super-admin, admin, and support on /admin/sms-broadcast and blo
     $reader->assignRole('reader');
 
     $this->actingAs($admin)->get('/admin/sms-broadcast')->assertOk();
-    $this->actingAs($support)->get('/admin/sms-broadcast')->assertOk();
+    $this->actingAs($support)->get('/admin/sms-broadcast')->assertForbidden();
     $this->actingAs($reader)->get('/admin/sms-broadcast')->assertForbidden();
 
     expect(SmsBroadcastPage::canAccess())->toBeFalse();

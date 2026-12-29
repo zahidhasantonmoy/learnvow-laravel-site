@@ -297,6 +297,18 @@ it('blocks author self-buy at checkout, matches 80% earnings math to order_items
         ->and($earningsApi->json('sale_ledger.0.net_poisha'))->toBe(19600);
 
     // 3. Subscription Author Pool (APPROVED 2026-11-17): 80% of net monthly subscription revenue split by qualifying reading time
+    $subPlan = \App\Models\SubscriptionPlan::query()->firstOrCreate(
+        ['slug' => 'learnvow-premium'],
+        ['name' => 'LearnVow Premium', 'price_poisha' => 9900, 'billing_interval' => 'month', 'billing_interval_count' => 1, 'trial_days' => 7, 'is_active' => true]
+    );
+    \App\Models\Subscription::query()->create([
+        'user_id' => $buyer->id,
+        'subscription_plan_id' => $subPlan->id,
+        'status' => 'active',
+        'starts_at' => now()->subDay(),
+        'ends_at' => now()->addMonth(),
+    ]);
+
     Order::factory()->paid()->create([
         'user_id' => $buyer->id,
         'type' => 'subscription',
