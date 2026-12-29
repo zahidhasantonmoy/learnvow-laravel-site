@@ -687,7 +687,7 @@ it('lists, shows, and replies to support tickets with ownership and privacy chec
     $ticket = SupportTicket::factory()->create([
         'user_id' => $owner->id,
         'subject' => 'Need invoice help',
-        'status' => 'closed',
+        'status' => 'replied',
     ]);
 
     SupportMessage::query()->create([
