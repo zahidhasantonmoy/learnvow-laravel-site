@@ -32,24 +32,26 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function (): void {
     Route::get('/health', [HealthController::class, 'show'])->name('api.v1.health');
 
-    // Public Catalog API (Guest-visible, API Resources, no raw storage paths)
-    Route::get('/books', [CatalogController::class, 'books'])->name('api.v1.books.index');
-    Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('api.v1.books.show');
-    Route::get('/search', [CatalogController::class, 'search'])->name('api.v1.search');
-    Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
-    Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('api.v1.authors.show');
-    Route::get('/series/{slug}', [EngagementController::class, 'showSeries'])
-        ->middleware('feature:wishlist_collections')
-        ->name('api.v1.series.show');
-    Route::get('/quote-cards/{token}', [EngagementController::class, 'showQuoteCard'])
-        ->middleware('feature:quote_cards')
-        ->name('api.v1.quote_cards.show');
-    Route::get('/clubs', [EngagementController::class, 'listClubs'])
-        ->middleware('feature:reading_circles')
-        ->name('api.v1.clubs.index');
-    Route::get('/clubs/{slug}', [EngagementController::class, 'showClub'])
-        ->middleware('feature:reading_circles')
-        ->name('api.v1.clubs.show');
+    // Public Catalog API (Guest-visible, rate-limited, API Resources, no raw storage paths)
+    Route::middleware('throttle:60,1')->group(function (): void {
+        Route::get('/books', [CatalogController::class, 'books'])->name('api.v1.books.index');
+        Route::get('/books/{slug}', [CatalogController::class, 'book'])->name('api.v1.books.show');
+        Route::get('/search', [CatalogController::class, 'search'])->name('api.v1.search');
+        Route::get('/categories', [CatalogController::class, 'categories'])->name('api.v1.categories.index');
+        Route::get('/authors/{slug}', [CatalogController::class, 'author'])->name('api.v1.authors.show');
+        Route::get('/series/{slug}', [EngagementController::class, 'showSeries'])
+            ->middleware('feature:wishlist_collections')
+            ->name('api.v1.series.show');
+        Route::get('/quote-cards/{token}', [EngagementController::class, 'showQuoteCard'])
+            ->middleware('feature:quote_cards')
+            ->name('api.v1.quote_cards.show');
+        Route::get('/clubs', [EngagementController::class, 'listClubs'])
+            ->middleware('feature:reading_circles')
+            ->name('api.v1.clubs.index');
+        Route::get('/clubs/{slug}', [EngagementController::class, 'showClub'])
+            ->middleware('feature:reading_circles')
+            ->name('api.v1.clubs.show');
+    });
 
     // Reader Chapter Streaming, In-Book Search & Dictionary (server-side entitlement checked)
     Route::get('/books/{slug}/chapters', [ReaderChapterController::class, 'toc'])
@@ -95,10 +97,11 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.r2_local.presigned_put');
 
     Route::get('/books/{slug}/search', [ReaderChapterController::class, 'search'])
-        ->middleware('reader.headers')
+        ->middleware(['throttle:20,1', 'reader.headers'])
         ->name('api.v1.books.inbook_search');
 
     Route::get('/dictionary', [DictionaryController::class, 'lookup'])
+        ->middleware('throttle:60,1')
         ->name('api.v1.dictionary.lookup');
 
     // Signature-verified Payment Gateway Webhook (SSLCommerz Phase 2 stub)

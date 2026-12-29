@@ -41,6 +41,40 @@
             <changefreq>monthly</changefreq>
             <priority>0.6</priority>
         </url>
+        <url>
+            <loc>{{ url('/' . $loc . '/royalty-policy') }}</loc>
+            <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/royalty-policy') }}" />
+            <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/royalty-policy') }}" />
+            <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/royalty-policy') }}" />
+            <changefreq>monthly</changefreq>
+            <priority>0.6</priority>
+        </url>
+        <url>
+            <loc>{{ url('/' . $loc . '/publishing-guide') }}</loc>
+            <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/publishing-guide') }}" />
+            <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/publishing-guide') }}" />
+            <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/publishing-guide') }}" />
+            <changefreq>monthly</changefreq>
+            <priority>0.6</priority>
+        </url>
+        <url>
+            <loc>{{ url('/' . $loc . '/blog') }}</loc>
+            <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/blog') }}" />
+            <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/blog') }}" />
+            <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/blog') }}" />
+            <changefreq>weekly</changefreq>
+            <priority>0.7</priority>
+        </url>
+        @foreach (['how-learnvow-80-percent-royalty-works', 'bengali-ebook-reader-offline-guide'] as $blogSlug)
+            <url>
+                <loc>{{ url('/' . $loc . '/blog/' . $blogSlug) }}</loc>
+                <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/blog/' . $blogSlug) }}" />
+                <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/blog/' . $blogSlug) }}" />
+                <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/blog/' . $blogSlug) }}" />
+                <changefreq>monthly</changefreq>
+                <priority>0.6</priority>
+            </url>
+        @endforeach
         @foreach (['privacy', 'terms', 'refund', 'copyright'] as $legalSlug)
             <url>
                 <loc>{{ url('/' . $loc . '/legal/' . $legalSlug) }}</loc>

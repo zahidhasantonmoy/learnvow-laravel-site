@@ -570,12 +570,12 @@ class BookService
     private function applySort(Builder $query, string $sort): void
     {
         match ($sort) {
-            'price_asc' => $query->orderBy('price_bdt')->orderByDesc('reads_count'),
-            'price_desc' => $query->orderByDesc('price_bdt')->orderByDesc('reads_count'),
-            'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
+            'price_asc' => $query->orderBy('price_bdt')->orderByDesc('reads_count')->orderByDesc('id'),
+            'price_desc' => $query->orderByDesc('price_bdt')->orderByDesc('reads_count')->orderByDesc('id'),
+            'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count')->orderByDesc('id'),
             'newest' => $query->orderByDesc('published_at')->orderByDesc('id'),
-            'title_az' => $query->orderByRaw('COALESCE(NULLIF(title_en, ""), title) ASC'),
-            default => $query->orderByDesc('reads_count')->orderByDesc('rating_avg'),
+            'title_az' => $query->orderByRaw('COALESCE(NULLIF(title_en, ""), title) ASC')->orderBy('id'),
+            default => $query->orderByDesc('reads_count')->orderByDesc('rating_avg')->orderByDesc('id'),
         };
     }
 

@@ -103,7 +103,7 @@ class BookDetailsMarkdownParser
             'verification_notes' => $verificationNotes,
             'verified_at' => $verifiedAt,
             'notes' => $this->cleanValue($fields['মন্তব্য'] ?? null),
-            'takedown_contact' => 'copyright@learnvow.com',
+            'takedown_contact' => 'copyright@vynixcore.top',
         ], fn (mixed $v): bool => $v !== null && $v !== '');
 
         return [

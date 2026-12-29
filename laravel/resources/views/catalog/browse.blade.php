@@ -183,7 +183,7 @@
         @endif
 
         <p class="text-sm text-navy/75">
-            {{ __('catalog.search.results_count', ['count' => \App\Support\BnNumeral::convert($books->total())]) }}
+            {{ trans_choice('catalog.search.results_count', $books->total(), ['count' => \App\Support\BnNumeral::convert((string) $books->total())]) }}
         </p>
 
         @if ($books->isEmpty())

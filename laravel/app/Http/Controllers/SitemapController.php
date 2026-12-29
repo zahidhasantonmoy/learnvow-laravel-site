@@ -17,6 +17,7 @@ class SitemapController extends Controller
 
         return response()
             ->view('sitemap', $entities)
-            ->header('Content-Type', 'application/xml; charset=UTF-8');
+            ->header('Content-Type', 'application/xml; charset=UTF-8')
+            ->header('Cache-Control', 'public, max-age=3600');
     }
 }

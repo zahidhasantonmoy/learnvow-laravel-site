@@ -42,7 +42,7 @@ return [
     'search' => [
         'placeholder' => 'Search Bangla or English titles, authors (e.g. Gitanjali, Dhaka, BCS)...',
         'button' => 'Search',
-        'results_count' => ':count books found',
+        'results_count' => '{0} No books found|{1} :count book found|[2,*] :count books found',
         'did_you_mean' => 'Did you mean',
         'empty_title' => 'No matching books found',
         'empty_body' => 'Try a shorter keyword, switch between Bangla and English spelling, or clear active filters.',

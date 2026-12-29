@@ -213,7 +213,7 @@ class Book extends Model implements HasMedia
             'verification_notes' => null,
             'verified_at' => null,
             'notes' => null,
-            'takedown_contact' => 'copyright@learnvow.com',
+            'takedown_contact' => 'copyright@vynixcore.top',
         ], array_filter($stored, fn (mixed $v): bool => $v !== null && $v !== ''));
     }
 

@@ -6,6 +6,7 @@
 
 # Dependencies
 vendor/
+!laravel/resources/views/vendor/
 node_modules/
 
 # Build & runtime caches

@@ -523,8 +523,8 @@ class LegalAndSeoController extends Controller
                     [
                         'heading' => $isBn ? 'অভিযোগ পাঠানোর তথ্য' : 'How to Submit a Takedown Notice',
                         'body' => $isBn
-                            ? 'বইয়ের লিংক, স্বত্বের প্রমাণ এবং আপনার যোগাযোগের তথ্যসহ copyright@learnvow.com-এ ইমেইল করুন অথবা লগইন করে বইয়ের পেজ থেকে রিপোর্ট করুন।'
-                            : 'Include the LearnVow book URL, proof of ownership or written assignment, and contact details via copyright@learnvow.com or submit a report directly from your LearnVow account.',
+                            ? 'বইয়ের লিংক, স্বত্বের প্রমাণ এবং আপনার যোগাযোগের তথ্যসহ copyright@vynixcore.top-এ ইমেইল করুন অথবা লগইন করে বইয়ের পেজ থেকে রিপোর্ট করুন।'
+                            : 'Include the LearnVow book URL, proof of ownership or written assignment, and contact details via copyright@vynixcore.top or submit a report directly from your LearnVow account.',
                     ],
                 ],
             ],

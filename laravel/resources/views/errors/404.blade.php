@@ -14,7 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0F5C73">
-    <title>{{ $locale === 'bn' ? '৪০৪ — পেজটি পাওয়া যায়নি | লার্নভাউ' : '404 — Page Not Found | LearnVow' }}</title>
+    <title>{{ $locale === 'bn' ? '৪০৪ — পেজটি পাওয়া যায়নি | LearnVow' : '404 — Page Not Found | LearnVow' }}</title>
     <style>
         @font-face {
             font-family: 'Noto Sans Bengali';
@@ -226,6 +226,6 @@
             </div>
         </div>
     </main>
-    <footer>&copy; {{ date('Y') }} LearnVow · শেখার অঙ্গীকার</footer>
+    <footer>&copy; {{ \App\Support\BnNumeral::convert((string) date('Y')) }} LearnVow · শেখার অঙ্গীকার</footer>
 </body>
 </html>

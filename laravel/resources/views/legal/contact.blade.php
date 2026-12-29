@@ -94,7 +94,7 @@
                     </p>
                     <p class="text-sm text-navy/80">
                         {{ $locale === 'bn' ? 'কপিরাইট ও টেকডাউন (৪৮ ঘণ্টা SLA):' : 'Copyright & Takedown (48h SLA):' }}
-                        <a href="mailto:copyright@learnvow.com" class="font-semibold text-brand hover:underline">copyright@learnvow.com</a>
+                        <a href="mailto:copyright@vynixcore.top" class="font-semibold text-brand hover:underline">copyright@vynixcore.top</a>
                     </p>
                 </div>
 

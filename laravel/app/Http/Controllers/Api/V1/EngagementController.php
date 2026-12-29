@@ -405,7 +405,7 @@ class EngagementController extends Controller
         return response()->json($circles);
     }
 
-    public function showClub(string $slug): JsonResponse
+    public function showClub(Request $request, string $slug): JsonResponse
     {
         $circle = ReadingCircle::query()
             ->where('slug', $slug)
@@ -413,6 +413,11 @@ class EngagementController extends Controller
             ->with(['owner:id,name', 'book:id,title,slug'])
             ->withCount('members')
             ->firstOrFail();
+
+        $user = $request->user('sanctum') ?? $request->user();
+        if (! $this->circles->canView($circle, $user)) {
+            abort(403, 'This reading circle is private.');
+        }
 
         $posts = $circle->posts()
             ->where('status', 'published')

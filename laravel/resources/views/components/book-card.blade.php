@@ -6,7 +6,10 @@
     $covers = $book->coverUrls();
     $bookUrl = url($localePrefix . '/books/' . $book->slug);
     $primaryTitle = $locale === 'bn' ? $book->title : ($book->title_en ?: $book->title);
-    $secondaryTitle = $locale === 'bn' ? $book->title_en : ($book->title !== $primaryTitle ? $book->title : null);
+    $rawSecondaryTitle = $locale === 'bn' ? $book->title_en : ($book->title !== $primaryTitle ? $book->title : null);
+    $secondaryTitle = ($rawSecondaryTitle !== null && mb_strtolower(trim($rawSecondaryTitle)) !== mb_strtolower(trim($primaryTitle)))
+        ? $rawSecondaryTitle
+        : null;
     $authorName = $locale === 'bn'
         ? ($book->author?->pen_name ?? '')
         : ($book->author?->pen_name_en ?: ($book->author?->pen_name ?? ''));
@@ -60,18 +63,23 @@
             </div>
         @endif
 
-        <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+        <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap gap-1 pointer-events-none">
             @if ($book->is_public_domain)
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-paper text-brand-deep border border-border-warm shadow-xs">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-paper/95 text-brand-deep border border-border-warm shadow-xs">
                     {{ __('catalog.book.public_domain') }}
                 </span>
             @elseif ($book->is_free)
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-soft text-brand-deep">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-soft/95 text-brand-deep shadow-xs">
                     {{ __('catalog.book.free') }}
                 </span>
             @elseif ($book->is_subscription_included)
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-deep text-paper">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-deep/95 text-paper shadow-xs">
                     {{ __('learnvow.sections.premium_badge') }}
+                </span>
+            @endif
+            @if ($hasDiscountPromo)
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cta text-white shadow-xs">
+                    {{ $locale === 'bn' ? 'প্রোমো' : 'Promo' }}
                 </span>
             @endif
         </div>
@@ -86,7 +94,7 @@
                 <p class="text-xs text-navy/65 truncate mt-0.5">{{ $secondaryTitle }}</p>
             @endif
             @if ($book->author)
-                <p class="text-xs text-navy/75 mt-1 truncate">
+                <p class="text-xs text-navy/75 mt-1 leading-snug line-clamp-2 break-words">
                     <a href="{{ url($localePrefix . '/authors/' . $book->author->slug) }}" class="lv-tap hover:text-brand hover:underline">
                         {{ $authorName }}
                     </a>

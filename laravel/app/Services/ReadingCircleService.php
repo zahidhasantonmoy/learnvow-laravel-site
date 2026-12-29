@@ -72,10 +72,36 @@ class ReadingCircleService
         });
     }
 
+    public function canView(ReadingCircle $circle, ?User $user): bool
+    {
+        if ($circle->is_public) {
+            return true;
+        }
+
+        if ($user === null || $user->isBlocked()) {
+            return false;
+        }
+
+        if ($this->canModerate($circle, $user)) {
+            return true;
+        }
+
+        return $circle->members()->where('user_id', $user->id)->exists();
+    }
+
     public function joinCircle(ReadingCircle $circle, User $user): ReadingCircleMember
     {
         if ($user->isBlocked() || $circle->status !== 'active') {
             throw new AuthorizationException('Unable to join this reading circle.');
+        }
+
+        $alreadyMember = ReadingCircleMember::query()
+            ->where('reading_circle_id', $circle->id)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        if (! $circle->is_public && ! $alreadyMember && ! $this->canModerate($circle, $user)) {
+            throw new AuthorizationException('This reading circle is private.');
         }
 
         return ReadingCircleMember::query()->firstOrCreate(

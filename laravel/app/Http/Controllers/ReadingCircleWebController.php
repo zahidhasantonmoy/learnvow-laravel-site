@@ -50,6 +50,10 @@ class ReadingCircleWebController extends Controller
             abort(404);
         }
 
+        if (! $this->circles->canView($circle, $user)) {
+            abort(403, 'This reading circle is private.');
+        }
+
         $isMember = $user !== null && $circle->members()->where('user_id', $user->id)->exists();
 
         $posts = $circle->posts()
