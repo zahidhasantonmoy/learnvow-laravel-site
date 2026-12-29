@@ -450,7 +450,7 @@ class AdminOperationsService
             ]);
         }
 
-        if (! in_array($status, ['open', 'replied', 'escalated', 'resolved', 'closed'], true)) {
+        if (! in_array($status, ['open', 'in_progress', 'replied', 'escalated', 'resolved', 'closed'], true)) {
             throw ValidationException::withMessages([
                 'status' => 'Invalid ticket status.',
             ]);
@@ -578,6 +578,12 @@ class AdminOperationsService
     ): PrintOrder {
         if (Gate::forUser($actor)->denies('assignPartner', $printOrder)) {
             throw new AuthorizationException('Only Admin or Super Admin may assign print orders.');
+        }
+
+        if ($printOrder->type !== 'bd_pod') {
+            throw ValidationException::withMessages([
+                'print_order' => __('admin.print_orders.assign_bd_pod_only'),
+            ]);
         }
 
         $partner = User::query()->find($partnerId);

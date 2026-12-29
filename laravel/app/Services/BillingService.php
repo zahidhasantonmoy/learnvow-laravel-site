@@ -11,6 +11,7 @@ use App\Models\OfflineDownload;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\PdfDownload;
 use App\Models\PlatformSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionEvent;
@@ -142,23 +143,21 @@ class BillingService
         }
 
         $subtotalPoisha = $book->effectivePricePoisha();
-        [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha, $book);
-        $grossPoisha = max(0, $subtotalPoisha - $discountPoisha);
-        $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
-        $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
-        $split = OrderItem::splitPoisha($grossPoisha, $feePoisha, $sharePct);
 
         return DB::transaction(function () use (
             $buyer,
             $book,
-            $coupon,
-            $subtotalPoisha,
-            $discountPoisha,
-            $grossPoisha,
-            $feePoisha,
-            $sharePct,
-            $split
+            $couponCode,
+            $paymentMethod,
+            $feeBpsOverride,
+            $subtotalPoisha
         ): Order {
+            [$coupon, $discountPoisha] = $this->resolveCouponDiscount($buyer, $couponCode, $subtotalPoisha, $book, lockForUpdate: true);
+            $grossPoisha = max(0, $subtotalPoisha - $discountPoisha);
+            $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
+            $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
+            $split = OrderItem::splitPoisha($grossPoisha, $feePoisha, $sharePct);
+
             $order = Order::query()->create([
                 'order_number' => $this->generateOrderNumber(),
                 'user_id' => $buyer->id,
@@ -571,6 +570,7 @@ class BillingService
         string $note,
         ?string $ip = null,
         ?string $userAgent = null,
+        bool $allowAmountMismatch = false,
     ): Payment {
         if (Gate::forUser($admin)->denies('verify', $payment)) {
             throw new AuthorizationException(__('billing.errors.unauthorized_verification'));
@@ -583,7 +583,7 @@ class BillingService
             ]);
         }
 
-        return DB::transaction(function () use ($payment, $admin, $cleanNote, $ip, $userAgent): Payment {
+        return DB::transaction(function () use ($payment, $admin, $cleanNote, $ip, $userAgent, $allowAmountMismatch): Payment {
             $locked = Payment::query()
                 ->whereKey($payment->id)
                 ->with(['order.items.book.author', 'order.user'])
@@ -593,6 +593,12 @@ class BillingService
             if (! $locked->isPendingVerification()) {
                 throw ValidationException::withMessages([
                     'payment' => __('billing.errors.payment_already_processed'),
+                ]);
+            }
+
+            if ($locked->amount_mismatch && ! $allowAmountMismatch) {
+                throw ValidationException::withMessages([
+                    'confirm_amount_mismatch' => __('admin.payments.mismatch_override_required'),
                 ]);
             }
 
@@ -624,6 +630,7 @@ class BillingService
                     'trx_id' => $locked->trx_id,
                     'amount_poisha' => $locked->amount_poisha,
                     'verification_note' => $cleanNote,
+                    'amount_mismatch_override' => (bool) ($locked->amount_mismatch && $allowAmountMismatch),
                 ],
                 'ip_address' => $ip,
                 'user_agent' => $userAgent,
@@ -807,6 +814,7 @@ class BillingService
         string $reason,
         ?string $ip = null,
         ?string $userAgent = null,
+        bool $allowNegativeBalance = false,
     ): Order {
         if (Gate::forUser($admin)->denies('refund', $order)) {
             throw new AuthorizationException(__('billing.errors.unauthorized_refund'));
@@ -819,7 +827,7 @@ class BillingService
             ]);
         }
 
-        return DB::transaction(function () use ($order, $admin, $cleanReason, $ip, $userAgent): Order {
+        return DB::transaction(function () use ($order, $admin, $cleanReason, $ip, $userAgent, $allowNegativeBalance): Order {
             $lockedOrder = Order::query()
                 ->whereKey($order->id)
                 ->with(['items', 'payments', 'user', 'giftCode'])
@@ -852,6 +860,24 @@ class BillingService
                 'total_poisha' => $lockedOrder->total_poisha,
             ];
 
+            // Check Account Balance BEFORE posting wallet_topup reversal so balance cannot go negative accidentally.
+            $negativeBalanceOverride = false;
+            if ($lockedOrder->type === 'wallet_topup') {
+                $currentBalance = (int) WalletTransaction::query()
+                    ->where('user_id', $lockedOrder->user_id)
+                    ->lockForUpdate()
+                    ->sum('amount_poisha');
+
+                if ($currentBalance < (int) $lockedOrder->total_poisha) {
+                    if (! ($allowNegativeBalance && $admin->isSuperAdmin())) {
+                        throw ValidationException::withMessages([
+                            'order' => __('admin.orders.topup_refund_insufficient_balance'),
+                        ]);
+                    }
+                    $negativeBalanceOverride = true;
+                }
+            }
+
             $verifiedPayment = $lockedOrder->payments->firstWhere('status', 'verified');
             if ($verifiedPayment !== null) {
                 if ($verifiedPayment->method === 'manual') {
@@ -878,6 +904,22 @@ class BillingService
                     'revoked_at' => now(),
                     'revoked_reason' => "Order refunded: {$cleanReason}",
                 ]);
+
+            PdfDownload::query()
+                ->where('order_id', $lockedOrder->id)
+                ->whereNull('revoked_at')
+                ->update([
+                    'revoked_at' => now(),
+                    'revoked_reason' => "Order refunded: {$cleanReason}",
+                ]);
+
+            // Release coupon usage slot when a coupon-discounted order is refunded.
+            if ($lockedOrder->coupon_id !== null) {
+                Coupon::query()
+                    ->whereKey($lockedOrder->coupon_id)
+                    ->where('used_count', '>', 0)
+                    ->decrement('used_count');
+            }
 
             // 2. Revoke any gift code generated from this order
             GiftCode::query()
@@ -967,6 +1009,7 @@ class BillingService
                     'status' => 'refunded',
                     'refund_reason' => $cleanReason,
                     'wallet_transaction_id' => $walletTxId,
+                    'negative_balance_override' => $negativeBalanceOverride,
                 ],
                 'ip_address' => $ip,
                 'user_agent' => $userAgent,
@@ -1775,16 +1818,21 @@ class BillingService
     /**
      * @return array{0: ?Coupon, 1: int}
      */
-    private function resolveCouponDiscount(User $buyer, ?string $couponCode, int $subtotalPoisha, ?Book $book = null): array
+    private function resolveCouponDiscount(User $buyer, ?string $couponCode, int $subtotalPoisha, ?Book $book = null, bool $lockForUpdate = false): array
     {
         if ($couponCode === null || trim($couponCode) === '') {
             return [null, 0];
         }
 
-        $coupon = Coupon::query()
+        $couponQuery = Coupon::query()
             ->where('code', strtoupper(trim($couponCode)))
-            ->where('is_active', true)
-            ->first();
+            ->where('is_active', true);
+
+        if ($lockForUpdate) {
+            $couponQuery->lockForUpdate();
+        }
+
+        $coupon = $couponQuery->first();
 
         if ($coupon === null) {
             throw ValidationException::withMessages([

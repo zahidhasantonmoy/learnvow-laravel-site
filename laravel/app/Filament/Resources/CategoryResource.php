@@ -8,11 +8,13 @@ use App\Filament\Resources\CategoryResource\Pages\ListCategories;
 use App\Models\Category;
 use App\Support\BnNumeral;
 use BackedEnum;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
@@ -124,6 +126,17 @@ class CategoryResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()
+                    ->authorize(fn (Category $record): bool => auth()->user()?->can('delete', $record) ?? false)
+                    ->before(function (DeleteAction $action, Category $record): void {
+                        if ($record->books()->exists()) {
+                            Notification::make()
+                                ->title(__('admin.categories.delete_blocked_in_use'))
+                                ->danger()
+                                ->send();
+                            $action->halt();
+                        }
+                    }),
             ]);
     }
 

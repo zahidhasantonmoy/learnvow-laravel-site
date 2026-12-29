@@ -63,6 +63,7 @@ class CatalogController extends Controller
         return view('catalog.browse', [
             ...$result,
             'categories' => $this->books->getActiveCategories(),
+            'catalogBanners' => $this->books->getActiveBanners('catalog_top'),
             'isSearchRoute' => $isSearchRoute,
             'shouldNoIndex' => $result['isFilteredSearch'] || $isSearchRoute,
         ]);
@@ -92,6 +93,7 @@ class CatalogController extends Controller
             ...$result,
             'category' => $category,
             'categories' => $this->books->getActiveCategories(),
+            'catalogBanners' => $this->books->getActiveBanners('catalog_top'),
             'isSearchRoute' => false,
             'shouldNoIndex' => $shouldNoIndex,
         ]);

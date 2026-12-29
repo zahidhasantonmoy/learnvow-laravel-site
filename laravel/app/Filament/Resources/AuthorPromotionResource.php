@@ -112,6 +112,7 @@ class AuthorPromotionResource extends Resource
                         ->label(__('admin.promotions.cancel'))
                         ->color('danger')
                         ->visible(fn (AuthorPromotion $record): bool => in_array($record->status, ['scheduled', 'active'], true))
+                        ->authorize(fn (AuthorPromotion $record): bool => ($user = auth()->user()) !== null && ! $user->isBlocked() && $user->hasAnyRole(['admin', 'super-admin']))
                         ->requiresConfirmation()
                         ->action(function (AuthorPromotion $record): void {
                             app(AuthorStudioService::class)->cancelPromotion(

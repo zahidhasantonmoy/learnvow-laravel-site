@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Faq;
+use App\Models\Page;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,6 +27,23 @@ class LegalAndSeoController extends Controller
         return view('legal.show', [
             'slug' => $resolved,
             'document' => $this->resolveLegalDocument($resolved, app()->getLocale()),
+        ]);
+    }
+
+    public function cmsPage(?string $locale = null, ?string $slug = null): View
+    {
+        $resolved = $slug ?? $locale ?? '';
+        $page = Page::query()
+            ->where('slug', $resolved)
+            ->where('is_published', true)
+            ->where(function ($query): void {
+                $query->whereNull('published_at')
+                    ->orWhere('published_at', '<=', now());
+            })
+            ->firstOrFail();
+
+        return view('legal.page', [
+            'page' => $page,
         ]);
     }
 

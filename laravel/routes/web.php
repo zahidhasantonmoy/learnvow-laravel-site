@@ -504,6 +504,7 @@ Route::middleware('public.cache:60')->group(function (): void {
     Route::get('/contact', [LegalAndSeoController::class, 'contact'])->name('contact');
     Route::redirect('/faq', '/help', 301)->name('faq.redirect');
     Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show');
+    Route::get('/p/{slug}', [LegalAndSeoController::class, 'cmsPage'])->name('pages.show');
     Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy');
     Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide');
     Route::get('/blog', [LegalAndSeoController::class, 'blogIndex'])->name('blog.index');
@@ -532,6 +533,7 @@ Route::middleware('public.cache:60')->group(function (): void {
             Route::get('/about', [LegalAndSeoController::class, 'about'])->name('about.localized');
             Route::get('/contact', [LegalAndSeoController::class, 'contact'])->name('contact.localized');
             Route::get('/legal/{slug}', [LegalAndSeoController::class, 'legal'])->name('legal.show.localized');
+            Route::get('/p/{slug}', [LegalAndSeoController::class, 'cmsPage'])->name('pages.show.localized');
             Route::get('/royalty-policy', [LegalAndSeoController::class, 'royaltyPolicy'])->name('royalty.policy.localized');
             Route::get('/publishing-guide', [LegalAndSeoController::class, 'publishingGuide'])->name('publishing.guide.localized');
             Route::get('/blog', [LegalAndSeoController::class, 'blogIndex'])->name('blog.index.localized');

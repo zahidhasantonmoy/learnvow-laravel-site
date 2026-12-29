@@ -25,6 +25,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Carbon;
 use UnitEnum;
 
 class CouponResource extends Resource
@@ -86,12 +87,16 @@ class CouponResource extends Resource
                 ->numeric()
                 ->required()
                 ->minValue(1)
-                ->maxValue(fn (Get $get): ?int => $get('type') === 'percent' ? 100 : null)
+                ->maxValue(fn (Get $get): int => $get('type') === 'percent' ? 100 : 10000000)
                 ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
                     if ($get('type') === 'percent' && is_numeric($value) && (int) $value > 100) {
                         $fail(app()->getLocale() === 'bn'
                             ? 'শতকরা ডিসকাউন্ট ১০০%-এর বেশি হতে পারবে না।'
                             : 'Percentage discount cannot exceed 100%.');
+                    }
+
+                    if ($get('type') === 'fixed_poisha' && is_numeric($value) && (int) $value > 10000000) {
+                        $fail(__('admin.coupons.fixed_value_cap_error'));
                     }
                 }),
             Select::make('book_id')
@@ -135,7 +140,13 @@ class CouponResource extends Resource
                 ->displayFormat('Y-m-d H:i')
                 ->placeholder('YYYY-MM-DD HH:MM')
                 ->closeOnDateSelection()
-                ->nullable(),
+                ->nullable()
+                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                    $startsAt = $get('starts_at');
+                    if (filled($startsAt) && filled($value) && Carbon::parse((string) $value)->lessThanOrEqualTo(Carbon::parse((string) $startsAt))) {
+                        $fail(__('admin.coupons.expires_after_starts_error'));
+                    }
+                }),
             Toggle::make('is_active')
                 ->label(__('admin.coupons.active'))
                 ->default(true),

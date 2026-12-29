@@ -10,6 +10,7 @@ use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -197,6 +198,12 @@ class PaymentResource extends Resource
                                 ->helperText(__('admin.payments.verify_help'))
                                 ->required()
                                 ->maxLength(1000),
+                            Checkbox::make('confirm_amount_mismatch')
+                                ->label(__('admin.payments.confirm_amount_mismatch'))
+                                ->helperText(__('admin.payments.confirm_amount_mismatch_help'))
+                                ->visible(fn (Payment $record): bool => (bool) $record->amount_mismatch)
+                                ->required(fn (Payment $record): bool => (bool) $record->amount_mismatch)
+                                ->accepted(fn (Payment $record): bool => (bool) $record->amount_mismatch),
                         ])
                         ->action(function (Payment $record, array $data): void {
                             app(BillingService::class)->approvePayment(
@@ -205,6 +212,7 @@ class PaymentResource extends Resource
                                 note: (string) $data['note'],
                                 ip: request()->ip(),
                                 userAgent: request()->userAgent(),
+                                allowAmountMismatch: (bool) ($data['confirm_amount_mismatch'] ?? false),
                             );
                         })
                         ->successRedirectUrl(fn (): string => static::getUrl('index')),

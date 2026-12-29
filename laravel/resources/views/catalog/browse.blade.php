@@ -97,6 +97,11 @@
             @endif
         </div>
 
+        {{-- Active Catalog Top Banners (Admin-scheduled catalog_top slot) --}}
+        @if (isset($catalogBanners) && $catalogBanners->isNotEmpty())
+            <x-banner-strip :banners="$catalogBanners" placement="catalog_top" />
+        @endif
+
         {{-- Search, Filters & Sort Controls --}}
         <form method="GET" action="{{ $baseAction }}" class="bg-surface border border-border-warm rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-col sm:flex-row gap-3">

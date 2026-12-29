@@ -43,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(DeterministicInitialsAvatarProvider::class)
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
-            ], isRequired: false)
+            ], isRequired: (bool) config('learnvow.security.require_admin_2fa', false))
             ->colors([
                 'primary' => Color::hex('#0F5C73'),
                 'info' => Color::hex('#5B6AD0'),

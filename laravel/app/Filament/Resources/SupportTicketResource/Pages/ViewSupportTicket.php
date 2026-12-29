@@ -59,9 +59,9 @@ class ViewSupportTicket extends ViewRecord
                 ])
                 ->action(function (array $data): void {
                     $ticket = $this->record;
-                    app(AdminOperationsService::class)->replySupportTicket(
+                    app(AdminOperationsService::class)->replyToSupportTicket(
                         ticket: $ticket,
-                        responder: auth()->user(),
+                        actor: auth()->user(),
                         body: (string) $data['body'],
                         status: (string) $data['status'],
                         ip: request()->ip(),

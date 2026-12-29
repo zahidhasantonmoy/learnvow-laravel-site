@@ -72,6 +72,11 @@ return [
         'coupons_v2' => (bool) env('FEATURE_COUPONS_V2', true),
     ],
 
+    'security' => [
+        // Toggle ON after owner and all active Admins enroll TOTP recovery codes.
+        'require_admin_2fa' => (bool) env('LEARNVOW_REQUIRE_ADMIN_2FA', false),
+    ],
+
     'referrals' => [
         'reward_days' => (int) env('LEARNVOW_REFERRAL_REWARD_DAYS', 7),
         'monthly_cap' => (int) env('LEARNVOW_REFERRAL_MONTHLY_CAP', 5),

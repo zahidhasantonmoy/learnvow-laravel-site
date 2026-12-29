@@ -160,7 +160,7 @@ class BookResource extends Resource
                     Action::make('approve')
                         ->label(__('admin.books.approve'))
                         ->color('success')
-                        ->visible(fn (Book $record): bool => in_array($record->status, ['in_review', 'draft', 'rejected'], true))
+                        ->visible(fn (Book $record): bool => $record->status === 'in_review')
                         ->authorize(fn (Book $record): bool => auth()->user()?->can('approve', $record) ?? false)
                         ->requiresConfirmation()
                         ->action(function (Book $record): void {

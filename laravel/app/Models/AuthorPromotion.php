@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CatalogCache;
 use Database\Factories\AuthorPromotionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,16 @@ class AuthorPromotion extends Model
         'status',
         'notes',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            CatalogCache::flush();
+        });
+        static::deleted(static function (): void {
+            CatalogCache::flush();
+        });
+    }
 
     /**
      * @return array<string, string>

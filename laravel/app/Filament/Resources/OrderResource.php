@@ -10,6 +10,7 @@ use App\Support\BnNumeral;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -149,6 +150,11 @@ class OrderResource extends Resource
                                 ->helperText(__('admin.orders.refund_help'))
                                 ->required()
                                 ->maxLength(1000),
+                            Checkbox::make('allow_negative_balance')
+                                ->label(__('admin.orders.allow_negative_balance'))
+                                ->helperText(__('admin.orders.allow_negative_balance_help'))
+                                ->visible(fn (Order $record): bool => $record->type === 'wallet_topup' && (auth()->user()?->isSuperAdmin() ?? false))
+                                ->default(false),
                         ])
                         ->action(function (Order $record, array $data): void {
                             app(BillingService::class)->refundOrder(
@@ -157,6 +163,7 @@ class OrderResource extends Resource
                                 reason: (string) $data['reason'],
                                 ip: request()->ip(),
                                 userAgent: request()->userAgent(),
+                                allowNegativeBalance: (bool) ($data['allow_negative_balance'] ?? false),
                             );
                         }),
                 ])->tooltip(__('admin.common.actions')),

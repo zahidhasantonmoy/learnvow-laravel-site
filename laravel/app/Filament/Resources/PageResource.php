@@ -8,6 +8,7 @@ use App\Filament\Resources\PageResource\Pages\ListPages;
 use App\Models\Page;
 use App\Support\BnNumeral;
 use BackedEnum;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -130,6 +131,8 @@ class PageResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()
+                    ->authorize(fn (Page $record): bool => auth()->user()?->can('delete', $record) ?? false),
             ]);
     }
 

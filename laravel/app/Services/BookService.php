@@ -74,11 +74,8 @@ class BookService
                 }
 
                 return [
-                    'banners' => Banner::query()
-                        ->where('placement', 'home_hero')
-                        ->where('is_active', true)
-                        ->orderBy('sort_order')
-                        ->get(),
+                    'banners' => $this->queryActiveBanners('home_hero'),
+                    'midBanners' => $this->queryActiveBanners('home_mid'),
                     'trending' => $trending,
                     'newThisWeek' => $newThisWeek,
                     'bestsellers' => $base()
@@ -92,6 +89,43 @@ class BookService
                 ];
             }
         );
+    }
+
+    /**
+     * Fetch active, schedule-eligible banners for a placement slot.
+     *
+     * @return Collection<int, Banner>
+     */
+    public function getActiveBanners(string $placement): Collection
+    {
+        return CatalogCache::remember(
+            [CatalogCache::TAG_CATALOG],
+            'learnvow:banners:'.$placement,
+            300,
+            fn (): Collection => $this->queryActiveBanners($placement),
+        );
+    }
+
+    /**
+     * @return Collection<int, Banner>
+     */
+    private function queryActiveBanners(string $placement): Collection
+    {
+        $now = now();
+
+        return Banner::query()
+            ->where('placement', $placement)
+            ->where('is_active', true)
+            ->where(function (Builder $query) use ($now): void {
+                $query->whereNull('starts_at')
+                    ->orWhere('starts_at', '<=', $now);
+            })
+            ->where(function (Builder $query) use ($now): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>=', $now);
+            })
+            ->orderBy('sort_order')
+            ->get();
     }
 
     /**

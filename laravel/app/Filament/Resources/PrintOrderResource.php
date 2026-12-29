@@ -122,6 +122,13 @@ class PrintOrderResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('type')
+                    ->label(__('admin.print_orders.type'))
+                    ->options(fn (): array => [
+                        'bd_pod' => __('admin.print_orders.types.bd_pod'),
+                        'print_pdf' => __('admin.print_orders.types.print_pdf'),
+                        'intl_pod' => __('admin.print_orders.types.intl_pod'),
+                    ]),
                 SelectFilter::make('status')
                     ->label(__('admin.print_orders.status'))
                     ->options(fn (): array => [
@@ -140,6 +147,7 @@ class PrintOrderResource extends Resource
                         ->label(__('admin.print_orders.assign_partner'))
                         ->icon('heroicon-o-user-plus')
                         ->color('primary')
+                        ->visible(fn (PrintOrder $record): bool => $record->type === 'bd_pod')
                         ->authorize(fn (PrintOrder $record): bool => auth()->user()?->can('assignPartner', $record) ?? false)
                         ->form([
                             Select::make('assigned_partner_id')

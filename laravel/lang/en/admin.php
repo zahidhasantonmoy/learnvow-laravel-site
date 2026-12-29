@@ -472,6 +472,9 @@ return [
         'reject' => 'Reject',
         'verify_note' => 'Verification Note (Mandatory)',
         'verify_help' => 'Confirm bKash/Nagad SMS receipt & exact amount match before approving.',
+        'confirm_amount_mismatch' => 'I confirm the amount mismatch and intentionally approve this payment',
+        'confirm_amount_mismatch_help' => 'Required because the submitted amount does not match the expected order total.',
+        'mismatch_override_required' => 'This payment has an amount mismatch. You must explicitly confirm the override before approving.',
         'reject_note' => 'Rejection Reason (Mandatory)',
         'statuses' => [
             'submitted' => 'Submitted',
@@ -584,6 +587,9 @@ return [
         'refund' => 'Refund',
         'refund_reason' => 'Refund Reason (Mandatory)',
         'refund_help' => '7-day refund policy enforced for Admins (Super Admin may override). Reverses entitlements / gift code and records an audit log entry.',
+        'topup_refund_insufficient_balance' => 'Cannot refund this Account Balance top-up because the balance has already been spent. A Super Admin override is required to allow a negative balance.',
+        'allow_negative_balance' => 'Allow negative Account Balance (Super Admin override)',
+        'allow_negative_balance_help' => 'Only check if you intentionally want to reverse a spent top-up and leave the user with a negative Account Balance.',
         'types' => [
             'book' => 'Book',
             'gift' => 'Gift',
@@ -620,6 +626,7 @@ return [
 
     'print_orders' => [
         'order_number' => 'Order #',
+        'type' => 'Order Type',
         'book' => 'Book',
         'edition' => 'Edition',
         'qty' => 'Qty',
@@ -632,6 +639,7 @@ return [
         'notes' => 'Tracking Notes',
         'created_at' => 'Created At',
         'assign_partner' => 'Assign Print Partner',
+        'assign_bd_pod_only' => 'Only BD Print-on-Demand (bd_pod) orders can be assigned to a Print Partner.',
         'active_partner' => 'Active Print Partner',
         'update_status' => 'Update Status',
         'types' => [
@@ -673,6 +681,8 @@ return [
         'form_max_discount' => 'Max Discount Cap (Paisa)',
         'form_usage_limit' => 'Global Usage Limit',
         'form_per_user' => 'Per-User Limit',
+        'fixed_value_cap_error' => 'Fixed discount cannot exceed ৳100,000 (10,000,000 paisa).',
+        'expires_after_starts_error' => 'Valid Until must be later than Valid From.',
         'types' => [
             'percent' => 'Percent',
             'fixed_poisha' => 'Fixed',
@@ -777,6 +787,7 @@ return [
         'books' => 'Books',
         'sort_order' => 'Order',
         'is_active' => 'Active',
+        'delete_blocked_in_use' => 'Cannot delete this category because it still contains books. Move or remove its books first.',
     ],
 
     'banners' => [
@@ -787,6 +798,8 @@ return [
         'image_url' => 'Banner Image URL (or upload below)',
         'image_upload' => 'Upload Banner Image (JPG/PNG/WebP)',
         'link_url' => 'Link URL',
+        'invalid_url_scheme' => 'URL must start with https://, http://, or a single / path.',
+        'ends_after_starts_error' => 'End date must be later than Start date.',
         'placement' => 'Placement',
         'sort_order' => 'Order',
         'starts_at' => 'Starts',

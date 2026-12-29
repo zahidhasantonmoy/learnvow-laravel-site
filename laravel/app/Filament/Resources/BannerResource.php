@@ -8,6 +8,7 @@ use App\Filament\Resources\BannerResource\Pages\ListBanners;
 use App\Models\Banner;
 use App\Support\BnNumeral;
 use BackedEnum;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -15,6 +16,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -72,7 +74,19 @@ class BannerResource extends Resource
                 ->maxLength(255),
             TextInput::make('image_url')
                 ->label(__('admin.banners.image_url'))
-                ->maxLength(500),
+                ->maxLength(500)
+                ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! filled($value)) {
+                        return;
+                    }
+                    $trimmed = trim((string) $value);
+                    $isSafe = str_starts_with($trimmed, 'https://')
+                        || str_starts_with($trimmed, 'http://')
+                        || (str_starts_with($trimmed, '/') && ! str_starts_with($trimmed, '//'));
+                    if (! $isSafe) {
+                        $fail(__('admin.banners.invalid_url_scheme'));
+                    }
+                }),
             FileUpload::make('image_upload')
                 ->label(__('admin.banners.image_upload'))
                 ->image()
@@ -87,7 +101,19 @@ class BannerResource extends Resource
                 }),
             TextInput::make('link_url')
                 ->label(__('admin.banners.link_url'))
-                ->maxLength(500),
+                ->maxLength(500)
+                ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! filled($value)) {
+                        return;
+                    }
+                    $trimmed = trim((string) $value);
+                    $isSafe = str_starts_with($trimmed, 'https://')
+                        || str_starts_with($trimmed, 'http://')
+                        || (str_starts_with($trimmed, '/') && ! str_starts_with($trimmed, '//'));
+                    if (! $isSafe) {
+                        $fail(__('admin.banners.invalid_url_scheme'));
+                    }
+                }),
             Select::make('placement')
                 ->label(__('admin.banners.placement'))
                 ->required()
@@ -106,7 +132,13 @@ class BannerResource extends Resource
                 ->nullable(),
             DateTimePicker::make('ends_at')
                 ->label(__('admin.banners.ends_at'))
-                ->nullable(),
+                ->nullable()
+                ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                    $startsAt = $get('starts_at');
+                    if (filled($startsAt) && filled($value) && Carbon::parse((string) $value)->lessThanOrEqualTo(Carbon::parse((string) $startsAt))) {
+                        $fail(__('admin.banners.ends_after_starts_error'));
+                    }
+                }),
             Toggle::make('is_active')
                 ->label(__('admin.banners.is_active'))
                 ->default(true),
@@ -145,6 +177,8 @@ class BannerResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()
+                    ->authorize(fn (Banner $record): bool => auth()->user()?->can('delete', $record) ?? false),
             ]);
     }
 

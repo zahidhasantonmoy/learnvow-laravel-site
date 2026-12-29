@@ -91,6 +91,11 @@
     </section>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 py-10">
+        {{-- Active Hero Banners (Admin-scheduled home_hero slot) --}}
+        @if (isset($banners) && $banners->isNotEmpty())
+            <x-banner-strip :banners="$banners" placement="home_hero" />
+        @endif
+
         {{-- Continue Reading Rail (Authenticated Readers — READER-008) --}}
         @if (isset($continueReading) && $continueReading->isNotEmpty())
             <section aria-labelledby="rail-continue-reading">
@@ -220,6 +225,11 @@
                 @endforeach
             </div>
         </section>
+
+        {{-- Active Mid-Page Banners (Admin-scheduled home_mid slot) --}}
+        @if (isset($midBanners) && $midBanners->isNotEmpty())
+            <x-banner-strip :banners="$midBanners" placement="home_mid" />
+        @endif
 
         {{-- Categories Grid --}}
         <section aria-labelledby="rail-categories">

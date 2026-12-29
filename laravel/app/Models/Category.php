@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CatalogCache;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,16 @@ class Category extends Model
         'sort_order',
         'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            CatalogCache::flush();
+        });
+        static::deleted(static function (): void {
+            CatalogCache::flush();
+        });
+    }
 
     /**
      * @return array<string, string>

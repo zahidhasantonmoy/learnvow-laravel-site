@@ -121,4 +121,18 @@
             </url>
         @endforeach
     @endforeach
+
+    @foreach ($pages ?? [] as $page)
+        @foreach (['en', 'bn'] as $loc)
+            <url>
+                <loc>{{ url('/' . $loc . '/p/' . $page->slug) }}</loc>
+                <xhtml:link rel="alternate" hreflang="en" href="{{ url('/en/p/' . $page->slug) }}" />
+                <xhtml:link rel="alternate" hreflang="bn" href="{{ url('/bn/p/' . $page->slug) }}" />
+                <xhtml:link rel="alternate" hreflang="x-default" href="{{ url('/en/p/' . $page->slug) }}" />
+                <lastmod>{{ $page->updated_at?->toAtomString() }}</lastmod>
+                <changefreq>monthly</changefreq>
+                <priority>0.5</priority>
+            </url>
+        @endforeach
+    @endforeach
 </urlset>
