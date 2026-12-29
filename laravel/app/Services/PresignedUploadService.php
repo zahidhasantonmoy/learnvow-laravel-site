@@ -186,10 +186,26 @@ class PresignedUploadService
 
         $assetType = (string) $ticket['asset_type'];
         $key = (string) $ticket['storage_key'];
-        $sizeBytes = Storage::disk('r2')->exists($key)
-            ? (int) Storage::disk('r2')->size($key)
-            : (int) $ticket['size_bytes'];
+        $disk = Storage::disk('r2');
 
+        if (! $disk->exists($key)) {
+            throw ValidationException::withMessages([
+                'upload_token' => __('author.errors.file_not_uploaded'),
+            ]);
+        }
+
+        $sizeBytes = (int) $disk->size($key);
+        $realSha256 = $this->validateMagicBytesAndHash($disk, $key, $assetType);
+
+        if ($realSha256 === null) {
+            $disk->delete($key);
+            Cache::forget($this->cacheKey($uploadToken));
+            throw ValidationException::withMessages([
+                'file' => __('author.errors.invalid_file_content'),
+            ]);
+        }
+
+        $wasPublished = $book->status === 'published';
         $result = ['asset_type' => $assetType, 'confirmed' => true, 'size_bytes' => $sizeBytes];
 
         if (in_array($assetType, ['epub', 'pdf'], true)) {
@@ -206,13 +222,14 @@ class PresignedUploadService
                 'original_filename' => (string) $ticket['original_filename'],
                 'mime_type' => (string) $ticket['mime_type'],
                 'size_bytes' => $sizeBytes,
-                'checksum_sha256' => hash('sha256', $key.'|'.$sizeBytes),
+                'checksum_sha256' => $realSha256,
                 'chapter_count' => max(1, $book->chapters()->count()),
                 'is_fixed_layout' => $assetType === 'pdf',
                 'is_active' => true,
             ]);
 
             $result['book_file_id'] = $file->id;
+            $result['checksum_sha256'] = $realSha256;
         } elseif ($assetType === 'audio') {
             $chapterNum = max(1, (int) ($ticket['chapter_number'] ?: ($book->chapters()->count() + 1)));
             $chapterTitle = $ticket['chapter_title'] ?: "অধ্যায় {$chapterNum}";
@@ -258,21 +275,116 @@ class PresignedUploadService
 
         Cache::forget($this->cacheKey($uploadToken));
 
+        // C2-AUTH-003: replacing an asset on a published book queues it for re-review;
+        // existing buyers retain permanent access via user_books.
+        if ($wasPublished) {
+            $book->forceFill(['status' => 'in_review'])->save();
+            $result['status'] = 'in_review';
+        }
+
         AuditLog::query()->create([
             'actor_id' => $author->user_id,
-            'action' => 'author.asset_uploaded',
+            'action' => $wasPublished ? 'book.published_asset_replaced_queued_for_review' : 'author.asset_uploaded',
             'subject_type' => Book::class,
             'subject_id' => $book->id,
-            'before' => null,
+            'before' => $wasPublished ? ['status' => 'published'] : null,
             'after' => [
                 'asset_type' => $assetType,
                 'size_bytes' => $sizeBytes,
+                'checksum_sha256' => $realSha256,
+                'status' => $wasPublished ? 'in_review' : $book->status,
             ],
             'ip_address' => $ip,
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
 
         return $result;
+    }
+
+    /**
+     * Validate magic bytes against declared asset type and compute real SHA-256 hash over the stream.
+     * Returns null when magic bytes do not match the expected format.
+     */
+    private function validateMagicBytesAndHash(\Illuminate\Contracts\Filesystem\Filesystem $disk, string $key, string $assetType): ?string
+    {
+        $stream = $disk->readStream($key);
+        if (! is_resource($stream)) {
+            return null;
+        }
+
+        $header = '';
+        $hashCtx = hash_init('sha256');
+        $tmpZipPath = null;
+        $tmpZipHandle = null;
+
+        try {
+            if ($assetType === 'epub' && class_exists(\ZipArchive::class)) {
+                $candidate = tempnam(sys_get_temp_dir(), 'lv_epub_chk_');
+                if ($candidate !== false) {
+                    $tmpZipPath = $candidate;
+                    $tmpZipHandle = fopen($tmpZipPath, 'wb');
+                }
+            }
+
+            while (! feof($stream)) {
+                $chunk = fread($stream, 8192);
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+                if (strlen($header) < 32) {
+                    $header .= substr($chunk, 0, 32 - strlen($header));
+                }
+                hash_update($hashCtx, $chunk);
+                if (is_resource($tmpZipHandle)) {
+                    fwrite($tmpZipHandle, $chunk);
+                }
+            }
+        } finally {
+            fclose($stream);
+            if (is_resource($tmpZipHandle)) {
+                fclose($tmpZipHandle);
+            }
+        }
+
+        $matches = match ($assetType) {
+            'pdf' => str_starts_with($header, '%PDF-'),
+            'epub' => $this->isValidEpubHeaderAndArchive($header, $tmpZipPath),
+            'cover' => str_starts_with($header, "\xFF\xD8\xFF")
+                || str_starts_with($header, "\x89PNG\r\n\x1A\n")
+                || (strlen($header) >= 12 && substr($header, 0, 4) === 'RIFF' && substr($header, 8, 4) === 'WEBP'),
+            'audio' => str_starts_with($header, 'ID3')
+                || (strlen($header) >= 2 && ord($header[0]) === 0xFF && (ord($header[1]) & 0xE0) === 0xE0)
+                || (strlen($header) >= 8 && substr($header, 4, 4) === 'ftyp')
+                || str_starts_with($header, 'OggS')
+                || str_starts_with($header, 'ADIF'),
+            default => false,
+        };
+
+        if ($tmpZipPath !== null) {
+            @unlink($tmpZipPath);
+        }
+
+        return $matches ? hash_final($hashCtx) : null;
+    }
+
+    private function isValidEpubHeaderAndArchive(string $header, ?string $tmpZipPath): bool
+    {
+        if (! str_starts_with($header, "PK\x03\x04") && ! str_starts_with($header, "PK\x05\x06")) {
+            return false;
+        }
+
+        if ($tmpZipPath !== null && class_exists(\ZipArchive::class)) {
+            $zip = new \ZipArchive();
+            if ($zip->open($tmpZipPath) !== true) {
+                return false;
+            }
+            $mimetype = $zip->getFromName('mimetype');
+            $zip->close();
+
+            return is_string($mimetype) && str_contains(trim($mimetype), 'application/epub+zip');
+        }
+
+        return true;
     }
 
     private function cacheKey(string $token): string

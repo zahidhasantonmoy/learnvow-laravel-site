@@ -96,6 +96,8 @@ return [
     'errors' => [
         'cannot_buy_book' => 'You are not eligible to purchase this book.',
         'cannot_gift_book' => 'This book cannot be gifted right now.',
+        'cannot_gift_own_book' => 'You cannot purchase your own book as a gift.',
+        'cannot_redeem_own_gift' => 'You cannot redeem a gift code that you purchased yourself.',
         'already_owned' => 'You already own this book in your library.',
         'recipient_required' => 'Please enter the recipient phone number or email address.',
         'account_blocked' => 'Your account is currently suspended or banned.',

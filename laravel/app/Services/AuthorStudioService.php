@@ -112,27 +112,41 @@ class AuthorStudioService
             throw new AuthorizationException(__('author.errors.not_book_owner'));
         }
 
-        $isFree = (bool) ($data['is_free'] ?? false);
-        $isPublicDomain = (bool) ($data['is_public_domain'] ?? false);
+        $isFree = ($book !== null && ! array_key_exists('is_free', $data))
+            ? (bool) $book->is_free
+            : (bool) ($data['is_free'] ?? false);
+        $isPublicDomain = ($book !== null && ! array_key_exists('is_public_domain', $data))
+            ? (bool) $book->is_public_domain
+            : (bool) ($data['is_public_domain'] ?? false);
         if ($isPublicDomain) {
             $isFree = true;
         }
 
-        $pricePoisha = $isFree ? 0 : max(0, (int) ($data['price_bdt'] ?? 0));
+        $rawPrice = ($book !== null && ! array_key_exists('price_bdt', $data))
+            ? (int) $book->price_bdt
+            : (int) ($data['price_bdt'] ?? 0);
+        $pricePoisha = $isFree ? 0 : max(0, $rawPrice);
         if (! $isFree && $pricePoisha <= 0) {
             throw ValidationException::withMessages([
                 'price_bdt' => __('author.errors.paid_book_price_required'),
                 'price_bdt_decimal' => __('author.errors.paid_book_price_required'),
             ]);
         }
-        $bookType = in_array($data['book_type'] ?? 'ebook', ['ebook', 'audiobook', 'both'], true)
-            ? (string) $data['book_type']
+        $rawBookType = ($book !== null && ! array_key_exists('book_type', $data))
+            ? (string) $book->book_type
+            : (string) ($data['book_type'] ?? 'ebook');
+        $bookType = in_array($rawBookType, ['ebook', 'audiobook', 'both'], true)
+            ? $rawBookType
             : 'ebook';
         $hasAudiobook = in_array($bookType, ['audiobook', 'both'], true);
 
-        $isPreorder = (bool) ($data['is_preorder'] ?? false);
-        $releaseAt = $isPreorder && ! empty($data['release_at'])
-            ? Carbon::parse((string) $data['release_at'])
+        $isPreorder = ($book !== null && ! array_key_exists('is_preorder', $data))
+            ? (bool) $book->is_preorder
+            : (bool) ($data['is_preorder'] ?? false);
+        $releaseAt = $isPreorder
+            ? (array_key_exists('release_at', $data)
+                ? (! empty($data['release_at']) ? Carbon::parse((string) $data['release_at']) : null)
+                : $book?->release_at)
             : null;
 
         if ($isPreorder && ($releaseAt === null || $releaseAt->isPast())) {
@@ -165,28 +179,39 @@ class AuthorStudioService
         ): Book {
             $attributes = [
                 'author_id' => $author->id,
-                'category_id' => $data['category_id'] ?? null,
+                'category_id' => array_key_exists('category_id', $data) ? $data['category_id'] : $book?->category_id,
                 'title' => $title,
-                'title_en' => $titleEn,
-                'description' => $data['description'] ?? null,
-                'description_en' => $data['description_en'] ?? null,
-                'sample_excerpt' => $data['sample_excerpt'] ?? null,
-                'language' => $data['language'] ?? 'bn',
+                'title_en' => array_key_exists('title_en', $data) ? $titleEn : $book?->title_en,
+                'description' => array_key_exists('description', $data) ? $data['description'] : $book?->description,
+                'description_en' => array_key_exists('description_en', $data) ? $data['description_en'] : $book?->description_en,
+                'sample_excerpt' => array_key_exists('sample_excerpt', $data) ? $data['sample_excerpt'] : $book?->sample_excerpt,
+                'language' => array_key_exists('language', $data) ? ($data['language'] ?? 'bn') : ($book?->language ?? 'bn'),
                 'price_bdt' => $pricePoisha,
                 'is_free' => $isFree,
                 'is_public_domain' => $isPublicDomain,
-                'is_subscription_included' => $isFree ? false : (bool) ($data['is_subscription_included'] ?? true),
+                'is_subscription_included' => $isFree
+                    ? false
+                    : (array_key_exists('is_subscription_included', $data) ? (bool) $data['is_subscription_included'] : (bool) ($book?->is_subscription_included ?? true)),
                 'book_type' => $bookType,
                 'has_audiobook' => $hasAudiobook,
-                'sample_percent' => $isFree ? 100 : max(5, min($maxSample, (int) ($data['sample_percent'] ?? 10))),
-                'page_count' => isset($data['page_count']) ? max(1, (int) $data['page_count']) : null,
-                'published_year' => isset($data['published_year']) ? (int) $data['published_year'] : (int) now()->year,
-                'bd_pod' => (bool) ($data['bd_pod'] ?? false),
-                'intl_pod' => (bool) ($data['intl_pod'] ?? false),
-                'print_pdf' => (bool) ($data['print_pdf'] ?? false),
+                'sample_percent' => $isFree
+                    ? 100
+                    : max(5, min($maxSample, (int) (array_key_exists('sample_percent', $data) ? ($data['sample_percent'] ?? 10) : ($book?->sample_percent ?? 10)))),
+                'page_count' => array_key_exists('page_count', $data)
+                    ? (isset($data['page_count']) ? max(1, (int) $data['page_count']) : null)
+                    : $book?->page_count,
+                'published_year' => array_key_exists('published_year', $data)
+                    ? (isset($data['published_year']) ? (int) $data['published_year'] : (int) now()->year)
+                    : ($book?->published_year ?? (int) now()->year),
                 'is_preorder' => $isPreorder,
                 'release_at' => $releaseAt,
             ];
+
+            foreach (['bd_pod', 'intl_pod', 'print_pdf'] as $printFlag) {
+                if ($book === null || array_key_exists($printFlag, $data)) {
+                    $attributes[$printFlag] = (bool) ($data[$printFlag] ?? false);
+                }
+            }
 
             if (! empty($data['accept_author_contract'])) {
                 $attributes['author_contract_accepted_at'] = $book?->author_contract_accepted_at ?? now();
@@ -194,8 +219,7 @@ class AuthorStudioService
             }
 
             if (! empty($data['submit_for_review'])
-                && array_key_exists('accept_author_contract', $data)
-                && ! $data['accept_author_contract']
+                && empty($data['accept_author_contract'])
                 && $book?->author_contract_accepted_at === null) {
                 throw ValidationException::withMessages([
                     'accept_author_contract' => __('launch.legal.author_contract_required'),
@@ -225,12 +249,70 @@ class AuthorStudioService
                     ]);
                 }
             } else {
+                $wasPublished = $book->status === 'published';
+                $beforeSnapshot = [
+                    'status' => $book->status,
+                    'title' => (string) $book->title,
+                    'title_en' => $book->title_en,
+                    'description' => $book->description,
+                    'description_en' => $book->description_en,
+                    'sample_excerpt' => $book->sample_excerpt,
+                    'price_bdt' => (int) $book->price_bdt,
+                    'is_free' => (bool) $book->is_free,
+                    'is_public_domain' => (bool) $book->is_public_domain,
+                    'is_preorder' => (bool) $book->is_preorder,
+                    'release_at' => $book->release_at?->toIso8601String(),
+                    'book_type' => (string) $book->book_type,
+                    'sample_percent' => (int) $book->sample_percent,
+                ];
+                $afterSnapshot = [
+                    'title' => (string) $attributes['title'],
+                    'title_en' => $attributes['title_en'],
+                    'description' => $attributes['description'],
+                    'description_en' => $attributes['description_en'],
+                    'sample_excerpt' => $attributes['sample_excerpt'],
+                    'price_bdt' => (int) $attributes['price_bdt'],
+                    'is_free' => (bool) $attributes['is_free'],
+                    'is_public_domain' => (bool) $attributes['is_public_domain'],
+                    'is_preorder' => (bool) $attributes['is_preorder'],
+                    'release_at' => $attributes['release_at']?->toIso8601String(),
+                    'book_type' => (string) $attributes['book_type'],
+                    'sample_percent' => (int) $attributes['sample_percent'],
+                ];
+
+                $substantiveChanged = false;
+                $changedFields = [];
+                foreach ($afterSnapshot as $field => $newVal) {
+                    if ($beforeSnapshot[$field] !== $newVal) {
+                        $substantiveChanged = true;
+                        $changedFields[] = $field;
+                    }
+                }
+
                 // Never allow author to elevate status directly to 'published'
                 if (! empty($data['submit_for_review']) && in_array($book->status, ['draft', 'rejected'], true)) {
                     $attributes['status'] = 'in_review';
                     $attributes['rejection_reason'] = null;
+                } elseif ($wasPublished && $substantiveChanged) {
+                    // C2-AUTH-003: substantive live edits on a published book re-enter review;
+                    // existing buyers retain permanent access via user_books.
+                    $attributes['status'] = 'in_review';
                 }
+
                 $book->update($attributes);
+
+                if ($wasPublished && $substantiveChanged) {
+                    AuditLog::query()->create([
+                        'actor_id' => $author->user_id,
+                        'action' => 'book.published_edit_queued_for_review',
+                        'subject_type' => Book::class,
+                        'subject_id' => $book->id,
+                        'before' => $beforeSnapshot,
+                        'after' => array_merge($afterSnapshot, ['status' => 'in_review', 'changed_fields' => $changedFields]),
+                        'ip_address' => request()?->ip(),
+                        'user_agent' => request()?->userAgent() ? mb_substr((string) request()->userAgent(), 0, 500) : null,
+                    ]);
+                }
             }
 
             if (isset($data['tag_ids']) && is_array($data['tag_ids'])) {
@@ -258,7 +340,7 @@ class AuthorStudioService
             ]);
         }
 
-        if ($contractAccepted === false && $book->author_contract_accepted_at === null) {
+        if ($contractAccepted !== true && $book->author_contract_accepted_at === null) {
             throw ValidationException::withMessages([
                 'accept_author_contract' => __('launch.legal.author_contract_required'),
             ]);
@@ -328,9 +410,18 @@ class AuthorStudioService
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
 
-        // Notify all followers of this author when a book transitions to published.
+        // Notify author + followers when a book transitions to published.
         if (($before['status'] ?? null) !== 'published' && FeatureFlag::enabled('notifications')) {
-            $book->loadMissing('author');
+            $book->loadMissing('author.user');
+            $book->author?->user?->notify(new LearnVowNotification(
+                event: 'book_approved',
+                title: "Book Approved & Published: {$book->title}",
+                body: "Congratulations! Your book \"{$book->title}\" has been approved and is now live on LearnVow.",
+                actionUrl: route('books.show', ['slug' => $book->slug]),
+                actionLabel: 'View Live Book',
+                data: ['book_id' => $book->id, 'book_slug' => $book->slug, 'status' => 'published'],
+            ));
+
             $followers = Follow::query()
                 ->where('author_id', $book->author_id)
                 ->where('notify_new_books', true)
@@ -388,6 +479,18 @@ class AuthorStudioService
             'ip_address' => $ip,
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
+
+        if (FeatureFlag::enabled('notifications')) {
+            $book->loadMissing('author.user');
+            $book->author?->user?->notify(new LearnVowNotification(
+                event: 'book_rejected',
+                title: "Book Needs Revision: {$book->title}",
+                body: "Your submission \"{$book->title}\" was rejected. Reason: {$cleanReason}",
+                actionUrl: route('author.books.edit', ['book' => $book->id]),
+                actionLabel: 'Edit & Resubmit',
+                data: ['book_id' => $book->id, 'book_slug' => $book->slug, 'status' => 'rejected', 'rejection_reason' => $cleanReason],
+            ));
+        }
 
         return $book->fresh();
     }

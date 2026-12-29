@@ -194,7 +194,27 @@ class EngagementController extends Controller
             userAgent: $request->userAgent(),
         );
 
-        return response()->json(['data' => $updated]);
+        return response()->json([
+            'data' => [
+                'id' => $updated->id,
+                'book_id' => $updated->book_id,
+                'rating' => $updated->rating,
+                'title' => $updated->title,
+                'body' => $updated->body,
+                'is_verified_purchase' => $updated->is_verified_purchase,
+                'author_reply' => $updated->author_reply,
+                'author_replied_at' => $updated->author_replied_at?->toIso8601String(),
+                'reviewer_name' => $updated->user?->name,
+                'user' => $updated->user ? ['id' => $updated->user->id, 'name' => $updated->user->name] : null,
+                'book' => $updated->book ? [
+                    'id' => $updated->book->id,
+                    'title' => $updated->book->title,
+                    'title_en' => $updated->book->title_en,
+                    'slug' => $updated->book->slug,
+                ] : null,
+                'created_at' => $updated->created_at?->toIso8601String(),
+            ],
+        ]);
     }
 
     // 4. Reading Goals, Streaks, Stats, For You v1, Vocabulary & Flashcards

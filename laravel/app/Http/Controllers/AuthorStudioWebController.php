@@ -15,10 +15,12 @@ use App\Models\Tag;
 use App\Services\AdminOperationsService;
 use App\Services\AuthorEarningService;
 use App\Services\AuthorStudioService;
+use App\Support\PhoneNormalizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthorStudioWebController extends Controller
@@ -202,11 +204,32 @@ class AuthorStudioWebController extends Controller
 
     public function updateBkash(Request $request): RedirectResponse
     {
+        $rawBkash = (string) $request->input('bkash_number', '');
+        $rawConfirm = (string) $request->input('bkash_number_confirmation', '');
+
+        $normalizeToLocalBd = static function (string $value): string {
+            try {
+                $e164 = PhoneNormalizer::normalize($value);
+                if (str_starts_with($e164, '+8801')) {
+                    return '0'.substr($e164, 4);
+                }
+
+                return $e164;
+            } catch (ValidationException) {
+                return trim($value);
+            }
+        };
+
+        $request->merge([
+            'bkash_number' => $normalizeToLocalBd($rawBkash),
+            'bkash_number_confirmation' => $normalizeToLocalBd($rawConfirm),
+        ]);
+
         $validated = $request->validate([
             'bkash_number' => ['required', 'string', 'regex:/^01[3-9]\d{8}$/', 'confirmed'],
             'confirm_bkash_change' => ['accepted'],
         ], [
-            'bkash_number.regex' => 'Enter a valid 11-digit Bangladesh bKash number (e.g. 017XXXXXXXX).',
+            'bkash_number.regex' => __('author.errors.invalid_bkash_number'),
         ]);
 
         $author = $request->user()->author;
@@ -381,7 +404,7 @@ class AuthorStudioWebController extends Controller
             'type' => ['required', 'in:free_days,discount'],
             'discount_percent' => ['nullable', 'integer', 'min:5', 'max:90'],
             'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date'],
+            'ends_at' => ['required', 'date', 'after:starts_at'],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 

@@ -10,7 +10,11 @@
     $authorName = $locale === 'bn'
         ? ($book->author?->pen_name ?? '')
         : ($book->author?->pen_name_en ?: ($book->author?->pen_name ?? ''));
-    $priceLabel = \App\Support\BnNumeral::formatPrice((int) $book->price_bdt);
+    $activePromo = (! $book->is_free && ! $book->is_public_domain) ? $book->activePromotion() : null;
+    $effectivePricePoisha = $book->effectivePricePoisha();
+    $hasDiscountPromo = $activePromo !== null && $effectivePricePoisha < (int) $book->price_bdt;
+    $priceLabel = \App\Support\BnNumeral::formatPrice($effectivePricePoisha);
+    $originalPriceLabel = $hasDiscountPromo ? \App\Support\BnNumeral::formatPrice((int) $book->price_bdt) : null;
     $toneClasses = match ($book->id % 3) {
         0 => 'from-[#0B4759] to-[#0F5C73] text-white',
         1 => 'from-[#111827] to-[#1E466B] text-white',
@@ -91,9 +95,19 @@
         </div>
 
         <div class="pt-2 border-t border-border-warm/80 flex items-center justify-between gap-2">
-            <span class="text-base font-bold {{ $book->is_free ? 'text-brand' : 'text-brand-deep' }}">
-                {{ $priceLabel }}
-            </span>
+            <div class="flex flex-wrap items-baseline gap-1.5 min-w-0">
+                <span class="text-base font-bold {{ ($book->is_free || $effectivePricePoisha === 0) ? 'text-brand' : 'text-brand-deep' }}">
+                    {{ $priceLabel }}
+                </span>
+                @if ($hasDiscountPromo && $originalPriceLabel)
+                    <span class="text-xs text-navy/50 line-through">{{ $originalPriceLabel }}</span>
+                    @if ($activePromo->discount_percent)
+                        <span class="px-1.5 py-0.5 rounded bg-brand-soft text-brand-deep text-[10px] font-bold">
+                            -{{ \App\Support\BnNumeral::convert((string) $activePromo->discount_percent) }}%
+                        </span>
+                    @endif
+                @endif
+            </div>
 
             @if ($book->rating_count > 0)
                 <span class="text-xs font-semibold text-navy/80">

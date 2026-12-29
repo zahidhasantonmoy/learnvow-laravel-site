@@ -63,6 +63,13 @@ class BookService
                 $newThisWeek = $newThisWeekQuery->limit(6)->get();
                 $shownIds = array_values(array_unique(array_merge($trendingIds, $newThisWeek->pluck('id')->all())));
 
+                $bestsellers = $base()
+                    ->where('is_free', false)
+                    ->orderByDesc('reads_count')
+                    ->orderByDesc('rating_count')
+                    ->limit(6)
+                    ->get();
+
                 $freeBooksQuery = $base()
                     ->where('is_free', true)
                     ->orderByDesc('is_public_domain')
@@ -72,19 +79,38 @@ class BookService
                 if ($shownIds !== [] && (clone $freeBooksQuery)->whereNotIn('id', $shownIds)->count() >= 6) {
                     $freeBooksQuery->whereNotIn('id', $shownIds);
                 }
+                $freeBooks = $freeBooksQuery->limit(6)->get();
+
+                // Load active promotions ONCE across all unique paid home-rail books (1 query total, zero N+1).
+                $allHomeRails = [$trending, $newThisWeek, $bestsellers, $freeBooks];
+                $paidBookIds = [];
+                foreach ($allHomeRails as $rail) {
+                    foreach ($rail as $railBook) {
+                        if (! $railBook->is_free && ! $railBook->is_public_domain) {
+                            $paidBookIds[$railBook->id] = $railBook->id;
+                        }
+                    }
+                }
+                $promosByBook = $paidBookIds !== []
+                    ? \App\Models\AuthorPromotion::query()
+                        ->whereIn('book_id', array_values($paidBookIds))
+                        ->currentlyRunning()
+                        ->get()
+                        ->groupBy('book_id')
+                    : collect();
+                foreach ($allHomeRails as $rail) {
+                    foreach ($rail as $railBook) {
+                        $railBook->setRelation('promotions', $promosByBook->get($railBook->id, collect()));
+                    }
+                }
 
                 return [
                     'banners' => $this->queryActiveBanners('home_hero'),
                     'midBanners' => $this->queryActiveBanners('home_mid'),
                     'trending' => $trending,
                     'newThisWeek' => $newThisWeek,
-                    'bestsellers' => $base()
-                        ->where('is_free', false)
-                        ->orderByDesc('reads_count')
-                        ->orderByDesc('rating_count')
-                        ->limit(6)
-                        ->get(),
-                    'freeBooks' => $freeBooksQuery->limit(6)->get(),
+                    'bestsellers' => $bestsellers,
+                    'freeBooks' => $freeBooks,
                     'categories' => $this->getActiveCategories(),
                 ];
             }
@@ -186,7 +212,7 @@ class BookService
 
         $eloquent = Book::query()
             ->published()
-            ->with(['author:id,pen_name,pen_name_en,slug,type', 'category:id,name,name_en,slug', 'tags:id,name,name_en,slug', 'media']);
+            ->with(['author:id,pen_name,pen_name_en,slug,type', 'category:id,name,name_en,slug', 'tags:id,name,name_en,slug', 'promotions', 'media']);
 
         if ($matchedIds !== null) {
             if ($matchedIds === []) {
@@ -238,6 +264,7 @@ class BookService
                 'tags:id,name,name_en,slug',
                 'files' => fn ($q) => $q->where('is_active', true),
                 'reviews' => fn ($q) => $q->where('status', 'published')->with('user:id,name')->latest(),
+                'promotions' => fn ($q) => $q->currentlyRunning(),
                 'media',
             ])
             ->firstOrFail();
@@ -257,7 +284,12 @@ class BookService
                 }
                 $q->orWhere('author_id', $book->author_id);
             })
-            ->with(['author:id,pen_name,pen_name_en,slug', 'category:id,name,name_en,slug', 'media'])
+            ->with([
+                'author:id,pen_name,pen_name_en,slug',
+                'category:id,name,name_en,slug',
+                'promotions' => fn ($q) => $q->currentlyRunning(),
+                'media',
+            ])
             ->orderByDesc('reads_count')
             ->limit($limit)
             ->get();

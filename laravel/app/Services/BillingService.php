@@ -219,6 +219,10 @@ class BillingService
 
         $book->loadMissing('author');
 
+        if ($book->author?->user_id !== null && (int) $book->author->user_id === (int) $sender->id) {
+            throw new AuthorizationException(__('billing.errors.cannot_gift_own_book'));
+        }
+
         $grossPoisha = $book->effectivePricePoisha();
         $feePoisha = $this->calculateFeePoisha($grossPoisha, $paymentMethod, $feeBpsOverride);
         $sharePct = (int) ($book->author?->revenue_share_pct ?? config('learnvow.money.author_share_pct', 80));
@@ -762,6 +766,10 @@ class BillingService
                 throw ValidationException::withMessages([
                     'code' => __('billing.errors.invalid_gift_code'),
                 ]);
+            }
+
+            if ((int) $gift->sender_user_id === (int) $recipient->id) {
+                throw new AuthorizationException(__('billing.errors.cannot_redeem_own_gift'));
             }
 
             UserBook::query()->updateOrCreate(

@@ -99,7 +99,7 @@ class ReviewService
                 'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
             ]);
 
-            return $review->fresh(['user', 'book']);
+            return $review->fresh(['user:id,name', 'book:id,title,title_en,slug']);
         });
     }
 
@@ -139,7 +139,7 @@ class ReviewService
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
 
-        return $review->fresh(['user', 'book']);
+        return $review->fresh(['user:id,name', 'book:id,title,title_en,slug']);
     }
 
     public function recalculateBookRating(Book $book): void

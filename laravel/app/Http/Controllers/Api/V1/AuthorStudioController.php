@@ -66,6 +66,7 @@ class AuthorStudioController extends Controller
             'is_preorder' => ['nullable', 'boolean'],
             'release_at' => ['nullable', 'date'],
             'submit_for_review' => ['nullable', 'boolean'],
+            'accept_author_contract' => ['nullable', 'boolean'],
         ]);
 
         $book = $this->studio->saveBook($request->user()->author, $validated);
@@ -97,6 +98,7 @@ class AuthorStudioController extends Controller
             'is_preorder' => ['nullable', 'boolean'],
             'release_at' => ['nullable', 'date'],
             'submit_for_review' => ['nullable', 'boolean'],
+            'accept_author_contract' => ['nullable', 'boolean'],
         ]);
 
         $updated = $this->studio->saveBook($request->user()->author, $validated, $book);
@@ -111,6 +113,7 @@ class AuthorStudioController extends Controller
             book: $book,
             ip: $request->ip(),
             userAgent: $request->userAgent(),
+            contractAccepted: $request->has('accept_author_contract') ? $request->boolean('accept_author_contract') : null,
         );
 
         return response()->json(['data' => $updated]);

@@ -149,22 +149,29 @@ class AuthorEarningService
     }
 
     /**
-     * Exact available balance for payout in integer poisha (available earnings minus open requests).
+     * Exact available balance for payout in integer poisha.
+     * Uses total non-reversed earnings minus all committed (requested/approved/paid) payouts
+     * so partial payouts can NEVER double-dip even when an earning row exceeds a single payout.
      */
-    public function availableBalancePoisha(Author $author): int
+    public function availableBalancePoisha(Author $author, bool $lockForUpdate = false): int
     {
-        $availableEarnings = (int) AuthorEarning::query()
+        $earningsQuery = AuthorEarning::query()
             ->where('author_id', $author->id)
-            ->where('status', 'available')
-            ->whereNull('author_payout_id')
-            ->sum('net_poisha');
+            ->whereIn('status', ['available', 'paid']);
 
-        $openPayouts = (int) AuthorPayout::query()
+        $payoutsQuery = AuthorPayout::query()
             ->where('author_id', $author->id)
-            ->whereIn('status', ['requested', 'approved'])
-            ->sum('amount_poisha');
+            ->whereIn('status', ['requested', 'approved', 'paid']);
 
-        return max(0, $availableEarnings - $openPayouts);
+        if ($lockForUpdate) {
+            $earningsQuery->lockForUpdate();
+            $payoutsQuery->lockForUpdate();
+        }
+
+        $totalEarned = (int) $earningsQuery->sum('net_poisha');
+        $totalCommitted = (int) $payoutsQuery->sum('amount_poisha');
+
+        return max(0, $totalEarned - $totalCommitted);
     }
 
     /**
@@ -189,7 +196,8 @@ class AuthorEarningService
         }
 
         return DB::transaction(function () use ($author, $actor, $amountPoisha, $notes, $ip, $userAgent): AuthorPayout {
-            $available = $this->availableBalancePoisha($author);
+            $lockedAuthor = Author::query()->whereKey($author->id)->lockForUpdate()->firstOrFail();
+            $available = $this->availableBalancePoisha($lockedAuthor, lockForUpdate: true);
             $requested = $amountPoisha ?? $available;
 
             if ($requested < AuthorPayout::MIN_PAYOUT_POISHA) {
@@ -323,6 +331,14 @@ class AuthorEarningService
 
         return DB::transaction(function () use ($payout, $superAdmin, $cleanRef, $note, $ip, $userAgent): AuthorPayout {
             $locked = AuthorPayout::query()->whereKey($payout->id)->lockForUpdate()->firstOrFail();
+            Author::query()->whereKey($locked->author_id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, ['approved', 'requested'], true)) {
+                throw ValidationException::withMessages([
+                    'payout' => __('author.errors.payout_cannot_mark_paid'),
+                ]);
+            }
+
             $before = ['status' => $locked->status];
 
             $locked->forceFill([

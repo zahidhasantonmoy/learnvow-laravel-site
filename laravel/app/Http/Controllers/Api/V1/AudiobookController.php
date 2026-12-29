@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AudiobookController extends Controller
 {
@@ -78,7 +79,7 @@ class AudiobookController extends Controller
     /**
      * Stream an audiobook chapter via 15-minute signed URL with server-side entitlement + 3-device check.
      */
-    public function streamChapter(Request $request, string $slug, string $chapter): Response
+    public function streamChapter(Request $request, string $slug, string $chapter): StreamedResponse|Response
     {
         $user = $request->user('sanctum') ?? $request->user();
 
@@ -119,10 +120,11 @@ class AudiobookController extends Controller
             }
         }
 
-        $bytes = ($chapterModel->audio_path && Storage::disk($chapterModel->audio_disk ?: 'r2')->exists($chapterModel->audio_path))
-            ? (string) Storage::disk($chapterModel->audio_disk ?: 'r2')->get($chapterModel->audio_path)
-            : '';
-        $size = strlen($bytes);
+        $disk = $chapterModel->audio_disk ?: 'r2';
+        $audioPath = $chapterModel->audio_path;
+        $storage = Storage::disk($disk);
+        $hasFile = $audioPath !== null && $storage->exists($audioPath);
+        $size = $hasFile ? (int) $storage->size($audioPath) : 0;
 
         $headers = [
             'Content-Type' => 'audio/mpeg',
@@ -130,6 +132,10 @@ class AudiobookController extends Controller
             'Cache-Control' => $isPaid ? 'private, no-store' : 'private, max-age=900',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',
         ];
+
+        $start = 0;
+        $end = max(0, $size - 1);
+        $status = 200;
 
         $rangeHeader = $request->header('Range');
         if (is_string($rangeHeader) && trim($rangeHeader) !== '') {
@@ -170,16 +176,53 @@ class AudiobookController extends Controller
                 }
             }
 
-            $length = $end - $start + 1;
+            $status = 206;
             $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
-            $headers['Content-Length'] = (string) $length;
-
-            return response(substr($bytes, $start, $length), 206, $headers);
         }
 
-        $headers['Content-Length'] = (string) $size;
+        $length = $size > 0 ? ($end - $start + 1) : 0;
+        $headers['Content-Length'] = (string) $length;
 
-        return response($bytes, 200, $headers);
+        if (! $hasFile || $length <= 0) {
+            return response('', $status, $headers);
+        }
+
+        return response()->stream(function () use ($storage, $audioPath, $start, $length): void {
+            $stream = $storage->readStream($audioPath);
+            if (! is_resource($stream)) {
+                return;
+            }
+
+            try {
+                if ($start > 0) {
+                    $meta = stream_get_meta_data($stream);
+                    if (! empty($meta['seekable'])) {
+                        fseek($stream, $start);
+                    } else {
+                        $toSkip = $start;
+                        while ($toSkip > 0 && ! feof($stream)) {
+                            $chunk = fread($stream, min(8192, $toSkip));
+                            if ($chunk === false || $chunk === '') {
+                                break;
+                            }
+                            $toSkip -= strlen($chunk);
+                        }
+                    }
+                }
+
+                $remaining = $length;
+                while ($remaining > 0 && ! feof($stream)) {
+                    $chunk = fread($stream, min(8192, $remaining));
+                    if ($chunk === false || $chunk === '') {
+                        break;
+                    }
+                    echo $chunk;
+                    $remaining -= strlen($chunk);
+                }
+            } finally {
+                fclose($stream);
+            }
+        }, $status, $headers);
     }
 
     private function rangeNotSatisfiable(int $size): Response
