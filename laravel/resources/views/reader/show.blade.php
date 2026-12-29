@@ -116,12 +116,12 @@
                 @if ($isFixedLayout)
                     {{-- Unified Slim PDF Controls --}}
                     <div id="pdf-toolbar" class="flex flex-wrap items-center gap-1 text-xs">
-                        <button type="button" id="btn-pdf-zoom-out" class="min-h-8 min-w-7 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" aria-label="Zoom out">−</button>
+                        <button type="button" id="btn-pdf-zoom-out" class="min-h-11 min-w-11 sm:min-h-8 sm:min-w-7 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" aria-label="Zoom out">−</button>
                         <span id="pdf-zoom-label" class="px-1 text-[11px] font-semibold opacity-80 min-w-[38px] text-center">100%</span>
-                        <button type="button" id="btn-pdf-zoom-in" class="min-h-8 min-w-7 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" aria-label="Zoom in">+</button>
+                        <button type="button" id="btn-pdf-zoom-in" class="min-h-11 min-w-11 sm:min-h-8 sm:min-w-7 px-1.5 rounded-lg border border-border-warm bg-surface text-navy font-semibold cursor-pointer" aria-label="Zoom in">+</button>
 
-                        <button type="button" id="btn-pdf-mode-scroll" class="min-h-8 px-2 rounded-lg border border-brand bg-brand text-white font-semibold cursor-pointer" title="Continuous scroll">Scroll</button>
-                        <button type="button" id="btn-pdf-mode-single" class="min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Single page (Fit Page)">1P</button>
+                        <button type="button" id="btn-pdf-mode-scroll" class="min-h-11 sm:min-h-8 px-2.5 sm:px-2 rounded-lg border border-brand bg-brand text-white font-semibold cursor-pointer" title="Continuous scroll">Scroll</button>
+                        <button type="button" id="btn-pdf-mode-single" class="hidden sm:inline-flex items-center min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Single page (Fit Page)">1P</button>
                         <button type="button" id="btn-pdf-mode-spread" class="hidden md:inline-flex items-center min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Two-page book spread">2P</button>
 
                         <button type="button" id="btn-pdf-fit-page" class="hidden sm:inline-flex items-center min-h-8 px-2 rounded-lg border border-border-warm bg-surface text-navy font-medium cursor-pointer" title="Fit whole page">Fit</button>
@@ -134,10 +134,10 @@
                             <button type="button" id="btn-pdf-page-go" class="min-h-8 px-2 rounded-lg bg-brand text-white font-medium cursor-pointer">Go</button>
                         </div>
 
-                        <button type="button" id="btn-pdf-pin" class="min-h-8 min-w-8 px-1.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" title="Pin toolbar (disable auto-hide)" aria-label="Pin toolbar" aria-pressed="false">
+                        <button type="button" id="btn-pdf-pin" class="hidden sm:inline-flex min-h-8 min-w-8 px-1.5 items-center justify-center rounded-lg border border-border-warm bg-surface text-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" title="Pin toolbar (disable auto-hide)" aria-label="Pin toolbar" aria-pressed="false">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
                         </button>
-                        <button type="button" id="btn-pdf-focus" class="min-h-8 min-w-8 px-1.5 inline-flex items-center justify-center rounded-lg border border-border-warm bg-surface text-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" title="Fullscreen Focus (F)" aria-label="Toggle fullscreen focus">
+                        <button type="button" id="btn-pdf-focus" class="hidden sm:inline-flex min-h-8 min-w-8 px-1.5 items-center justify-center rounded-lg border border-border-warm bg-surface text-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" title="Fullscreen Focus (F)" aria-label="Toggle fullscreen focus">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
                         </button>
                     </div>

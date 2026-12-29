@@ -160,11 +160,11 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.auth.logout');
 
         Route::post('/email/verify-code', [EmailVerificationController::class, 'verifyCodeApi'])
-            ->middleware('throttle:otp-verify')
+            ->middleware('throttle:email-otp-verify')
             ->name('api.v1.email.verify_code');
 
         Route::post('/email/resend', [EmailVerificationController::class, 'resendApi'])
-            ->middleware('throttle:otp')
+            ->middleware('throttle:email-otp')
             ->name('api.v1.email.resend');
 
         Route::post('/phone/otp', [PhoneVerificationController::class, 'requestOtpApi'])

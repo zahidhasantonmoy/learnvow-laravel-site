@@ -109,7 +109,7 @@ class ReaderService
             $mode = 'free';
         } elseif (in_array($access, [EntitlementService::ACCESS_OWNED, EntitlementService::ACCESS_PREMIUM], true) && ! $requestedSampleMode) {
             $mode = 'full';
-        } elseif (($user === null || $requestedSampleMode) && $chapter->chapter_number <= $maxSampleChapter) {
+        } elseif ($chapter->chapter_number <= $maxSampleChapter) {
             $mode = 'sample';
         } else {
             throw new AuthorizationException(

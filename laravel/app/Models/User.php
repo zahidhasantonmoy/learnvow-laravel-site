@@ -47,6 +47,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'password',
         'locale',
         'country',
+        'notification_preferences',
         'plan',
         'status',
         'referral_code',
@@ -71,6 +72,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return [
             'email_verified_at' => 'datetime',
+            'notification_preferences' => 'array',
             'email_verification_expires_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',

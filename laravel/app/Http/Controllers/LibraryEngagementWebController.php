@@ -104,7 +104,7 @@ class LibraryEngagementWebController extends Controller
             'book_id' => ['required', 'integer', 'exists:books,id'],
         ]);
 
-        $book = Book::query()->findOrFail((int) $validated['book_id']);
+        $book = Book::query()->published()->findOrFail((int) $validated['book_id']);
         $this->library->addBookToCollection($collection, $request->user(), $book);
 
         return back()->with('status', __('engagement.collections.updated_flash'));

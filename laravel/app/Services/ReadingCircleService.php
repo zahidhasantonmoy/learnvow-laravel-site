@@ -236,7 +236,7 @@ class ReadingCircleService
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
 
-        return $post->fresh(['user', 'moderator']);
+        return $post->fresh(['user:id,name', 'moderator:id,name']);
     }
 
     public function moderateCircle(

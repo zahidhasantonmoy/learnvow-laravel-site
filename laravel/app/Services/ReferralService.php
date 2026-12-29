@@ -30,6 +30,7 @@ class ReferralService
         ?string $deviceId = null,
         ?string $ip = null,
         ?string $userAgent = null,
+        bool $awardImmediately = true,
     ): ?Referral {
         if (! FeatureFlag::enabled('referrals') || $rawCode === null || trim($rawCode) === '') {
             return null;
@@ -59,7 +60,8 @@ class ReferralService
             $deviceId,
             $rejectionReason,
             $ip,
-            $userAgent
+            $userAgent,
+            $awardImmediately
         ): Referral {
             if ($rejectionReason !== null) {
                 $rejected = Referral::query()->create([
@@ -92,6 +94,20 @@ class ReferralService
             }
 
             $referee->forceFill(['referred_by_user_id' => $referrer->id])->save();
+
+            if (! $awardImmediately) {
+                return Referral::query()->create([
+                    'referrer_id' => $referrer->id,
+                    'referee_id' => $referee->id,
+                    'referral_code' => $code,
+                    'reward_days' => $rewardDays,
+                    'referee_phone' => $referee->phone,
+                    'device_id' => $deviceId,
+                    'status' => 'pending',
+                    'rejection_reason' => null,
+                    'rewarded_at' => null,
+                ]);
+            }
 
             $referral = Referral::query()->create([
                 'referrer_id' => $referrer->id,
@@ -144,6 +160,70 @@ class ReferralService
             }
 
             return $referral;
+        });
+    }
+
+    /**
+     * Award a pending referral once the referee completes email or phone verification.
+     */
+    public function awardPendingReferralForUser(User $referee, ?string $ip = null, ?string $userAgent = null): ?Referral
+    {
+        if (! FeatureFlag::enabled('referrals')) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($referee, $ip, $userAgent): ?Referral {
+            $pending = Referral::query()
+                ->where('referee_id', $referee->id)
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->first();
+
+            if ($pending === null) {
+                return null;
+            }
+
+            $referrer = User::query()->find($pending->referrer_id);
+            if ($referrer === null || $referrer->isBlocked()) {
+                $pending->forceFill(['status' => 'rejected', 'rejection_reason' => 'referrer_unavailable', 'reward_days' => 0])->save();
+
+                return $pending;
+            }
+
+            $monthlyCap = max(1, (int) config('learnvow.referrals.monthly_cap', 5));
+            $rejectionReason = $this->detectAbuse($referrer, $referee, $pending->device_id, $monthlyCap);
+            if ($rejectionReason !== null) {
+                $pending->forceFill(['status' => 'rejected', 'rejection_reason' => $rejectionReason, 'reward_days' => 0])->save();
+
+                return $pending;
+            }
+
+            $rewardDays = max(1, (int) ($pending->reward_days ?: config('learnvow.referrals.reward_days', 7)));
+            $pending->forceFill([
+                'status' => 'rewarded',
+                'reward_days' => $rewardDays,
+                'rewarded_at' => now(),
+            ])->save();
+
+            $this->grantBonusPremiumDays($referrer, $rewardDays, "Referral bonus for inviting {$referee->name}");
+            $this->grantBonusPremiumDays($referee, $rewardDays, "Welcome referral bonus via code {$pending->referral_code}");
+
+            AuditLog::query()->create([
+                'actor_id' => $referee->id,
+                'action' => 'referral.rewarded',
+                'subject_type' => Referral::class,
+                'subject_id' => $pending->id,
+                'before' => ['status' => 'pending'],
+                'after' => [
+                    'referrer_id' => $referrer->id,
+                    'referee_id' => $referee->id,
+                    'reward_days' => $rewardDays,
+                ],
+                'ip_address' => $ip,
+                'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
+            ]);
+
+            return $pending;
         });
     }
 

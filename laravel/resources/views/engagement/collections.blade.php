@@ -71,7 +71,7 @@
                         <form method="POST" action="{{ route('collections.books.add', $collection) }}" class="flex flex-wrap gap-2">
                             @csrf
                             <select name="book_id" required class="flex-1 min-w-52 min-h-11 px-3 rounded-xl border border-border-warm bg-paper text-sm text-navy">
-                                <option value="">Select a book…</option>
+                                <option value="">{{ app()->getLocale() === 'bn' ? 'একটি বই বেছে নিন…' : 'Select a book…' }}</option>
                                 @foreach ($availableBooks as $bk)
                                     <option value="{{ $bk->id }}">{{ $bk->title }}</option>
                                 @endforeach
@@ -100,7 +100,7 @@
                                     @endphp
                                     <li class="py-3 flex flex-wrap items-center justify-between gap-3">
                                         <div>
-                                            <span class="text-xs font-mono text-navy/60 mr-2">#{{ $idx + 1 }}</span>
+                                            <span class="text-xs font-mono text-navy/60 mr-2">#{{ \App\Support\BnNumeral::convert((string) ($idx + 1)) }}</span>
                                             <a href="{{ url('/'.app()->getLocale().'/books/'.$book->slug) }}" class="font-serif font-bold text-navy hover:text-brand">{{ $book->title }}</a>
                                             @if ($book->author)
                                                 <span class="text-xs text-navy/70 ml-1">— {{ $book->author->pen_name }}</span>

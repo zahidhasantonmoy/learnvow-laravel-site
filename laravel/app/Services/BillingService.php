@@ -805,7 +805,7 @@ class BillingService
                 'user_agent' => $userAgent,
             ]);
 
-            return $gift->fresh(['book', 'sender']);
+            return $gift->fresh(['book', 'sender:id,name']);
         });
     }
 
@@ -1774,9 +1774,9 @@ class BillingService
             'occurred_at' => $now,
         ]);
 
-        // Downgrade user plan to Free; owned/gift UserBook rows are NEVER touched!
+        // Recompute plan from live entitlements so buyers with owned books downgrade to pay_per_book, not free.
         if ($subscription->user !== null) {
-            $subscription->user->forceFill(['plan' => 'free'])->save();
+            $this->syncUserPlan($subscription->user);
             $subscription->user->notify(new BillingNotification(
                 event: 'subscription_expired',
                 title: 'LearnVow Premium Ended — Switched to Free Plan',

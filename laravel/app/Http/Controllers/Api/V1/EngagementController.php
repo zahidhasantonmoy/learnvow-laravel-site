@@ -116,7 +116,7 @@ class EngagementController extends Controller
             'book_id' => ['required', 'integer', 'exists:books,id'],
         ]);
 
-        $book = Book::query()->findOrFail((int) $validated['book_id']);
+        $book = Book::query()->published()->findOrFail((int) $validated['book_id']);
         $item = $this->library->addBookToCollection($collection, $request->user(), $book);
 
         return response()->json(['data' => $item], 201);

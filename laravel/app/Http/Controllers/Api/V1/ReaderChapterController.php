@@ -190,6 +190,27 @@ HTML;
             ], 403);
         }
 
+        $isPaid = ! $book->is_free && ! $book->is_public_domain;
+        if ($isPaid && $user !== null) {
+            try {
+                $this->devices->enforceForContentAccess(
+                    user: $user,
+                    deviceId: $request->header('X-Device-Id') ?: $request->query('device_id'),
+                    deviceName: $request->header('X-Device-Name'),
+                    platform: (string) ($request->header('X-Device-Platform') ?: 'web'),
+                    userAgent: $request->userAgent(),
+                );
+            } catch (DeviceLimitExceededException $e) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'error' => 'device_limit_exceeded',
+                    'manage_devices_url' => route('account.devices.index'),
+                ], 403);
+            } catch (AuthorizationException $e) {
+                return response()->json(['message' => $e->getMessage()], 403);
+            }
+        }
+
         $pdfFile = \App\Models\BookFile::query()
             ->where('book_id', $book->id)
             ->where('type', 'pdf')
@@ -250,6 +271,27 @@ HTML;
                 'message' => __('drm.errors.pdf_entitlement_required'),
                 'error' => 'entitlement_required',
             ], 403);
+        }
+
+        $isPaid = ! $book->is_free && ! $book->is_public_domain;
+        if ($isPaid && $user !== null) {
+            try {
+                $this->devices->enforceForContentAccess(
+                    user: $user,
+                    deviceId: $request->header('X-Device-Id') ?: $request->query('device_id'),
+                    deviceName: $request->header('X-Device-Name'),
+                    platform: (string) ($request->header('X-Device-Platform') ?: 'web'),
+                    userAgent: $request->userAgent(),
+                );
+            } catch (DeviceLimitExceededException $e) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'error' => 'device_limit_exceeded',
+                    'manage_devices_url' => route('account.devices.index'),
+                ], 403);
+            } catch (AuthorizationException $e) {
+                return response()->json(['message' => $e->getMessage()], 403);
+            }
         }
 
         $pdfFile = \App\Models\BookFile::query()

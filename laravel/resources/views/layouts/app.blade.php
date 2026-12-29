@@ -254,6 +254,30 @@
                                 <a href="{{ route('orders.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
                                     {{ $locale === 'bn' ? 'আমার অর্ডার' : 'My Orders' }}
                                 </a>
+                                <a href="{{ route('print_orders.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ $locale === 'bn' ? 'প্রিন্ট অর্ডার' : 'Print Orders' }}
+                                </a>
+                                <a href="{{ route('offline.library') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                    {{ $locale === 'bn' ? 'অফলাইন লাইব্রেরি' : 'Offline Library' }}
+                                </a>
+                                @if (\App\Support\FeatureFlag::enabled('reading_insights'))
+                                    <a href="{{ route('reading-stats.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                        {{ __('engagement.insights.title') }}
+                                    </a>
+                                    <a href="{{ route('vocabulary.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                        {{ __('engagement.vocabulary.title') }}
+                                    </a>
+                                @endif
+                                @if (\App\Support\FeatureFlag::enabled('referrals'))
+                                    <a href="{{ route('referrals.index') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                        {{ __('engagement.referrals.title') }}
+                                    </a>
+                                @endif
+                                @if (\App\Support\FeatureFlag::enabled('gifts'))
+                                    <a href="{{ route('gifts.redeem') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
+                                        {{ __('billing.gift.redeem_title') }}
+                                    </a>
+                                @endif
                                 <a href="{{ route('account.profile') }}" class="block px-4 py-2.5 text-navy hover:bg-surface-muted">
                                     {{ $locale === 'bn' ? 'প্রোফাইল ও প্রাইভেসি' : 'Profile & Privacy' }}
                                 </a>
@@ -342,6 +366,7 @@
                     <a href="{{ route('orders.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'আমার অর্ডার' : 'My Orders' }}</a>
                     <a href="{{ route('account.profile') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings' }}</a>
                     <a href="{{ route('support.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ $locale === 'bn' ? 'সাপোর্ট টিকেট' : 'Support Tickets' }}</a>
+                    <a href="{{ route('reports.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.report.index_title') }}</a>
                     @if (\App\Support\FeatureFlag::enabled('wishlist_collections'))
                         <a href="{{ route('wishlist.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.wishlist.title') }}</a>
                         <a href="{{ route('collections.index') }}" class="block min-h-12 px-3 py-3 rounded-xl hover:bg-surface-muted font-medium">{{ __('engagement.collections.title') }}</a>

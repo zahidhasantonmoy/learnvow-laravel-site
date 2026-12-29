@@ -114,6 +114,7 @@ class AuthService
 
         $otp = OtpCode::query()
             ->where('phone', $phone)
+            ->where('purpose', 'phone_verify')
             ->whereNull('consumed_at')
             ->latest('id')
             ->first();
@@ -157,6 +158,8 @@ class AuthService
                 'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
             ]);
 
+            app(ReferralService::class)->awardPendingReferralForUser($user, $ip, $userAgent);
+
             return $user->fresh();
         });
     }
@@ -178,6 +181,7 @@ class AuthService
 
         $otp = OtpCode::query()
             ->where('phone', $phone)
+            ->where('purpose', 'auth')
             ->whereNull('consumed_at')
             ->latest('id')
             ->first();
@@ -343,6 +347,7 @@ class AuthService
                     rawCode: $referralCode,
                     deviceId: $deviceId,
                     userAgent: $userAgent,
+                    awardImmediately: false,
                 );
                 $user->refresh();
             }

@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+
 // Remap deprecated `unload` listeners (used internally by epubjs) to `pagehide` to prevent Permissions-Policy console errors.
 if (typeof window !== 'undefined' && typeof EventTarget !== 'undefined') {
     const origAddEventListener = EventTarget.prototype.addEventListener;
@@ -17,6 +19,10 @@ const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮'
 
 function toBnDigits(value) {
     return String(value ?? '').replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+function formatReaderNumber(value, language) {
+    return language === 'bn' ? toBnDigits(String(value)) : String(value);
 }
 
 let epubEnginePromise = null;
@@ -349,7 +355,7 @@ class LearnVowReader {
             this.pdfTotalPages = Math.max(1, Number(this.pdfDoc.numPages || meta.page_count || 1));
 
             if (this.pdfPageTotalEl) {
-                this.pdfPageTotalEl.textContent = `/ ${this.pdfTotalPages}`;
+                this.pdfPageTotalEl.textContent = `/ ${formatReaderNumber(this.pdfTotalPages, this.config.language)}`;
             }
             if (this.pdfPageInputEl) {
                 this.pdfPageInputEl.max = String(this.pdfTotalPages);
@@ -499,7 +505,10 @@ class LearnVowReader {
         }
         if (this.pdfFloatingPillEl) {
             const pct = Math.round((targetPage / this.pdfTotalPages) * 100);
-            this.pdfFloatingPillEl.textContent = `${targetPage} / ${this.pdfTotalPages} · ${pct}%`;
+            const pStr = formatReaderNumber(targetPage, this.config.language);
+            const tStr = formatReaderNumber(this.pdfTotalPages, this.config.language);
+            const pctStr = formatReaderNumber(pct, this.config.language);
+            this.pdfFloatingPillEl.textContent = `${pStr} / ${tStr} · ${pctStr}%`;
         }
         this.updatePdfToolbarActiveButtons();
     }
@@ -524,10 +533,12 @@ class LearnVowReader {
             const remainingPages = Math.max(0, this.pdfTotalPages - targetPage);
             const minsLeft = Math.max(1, Math.ceil(remainingPages * 1.5));
             const tpl = this.config.i18n.timeLeft || ':minutes min left in chapter';
-            this.timeLeftEl.textContent = tpl.replace(':minutes', String(minsLeft));
+            this.timeLeftEl.textContent = tpl.replace(':minutes', formatReaderNumber(minsLeft, this.config.language));
         }
         if (this.chapterTitleEl) {
-            this.chapterTitleEl.textContent = `${this.config.bookTitle || 'PDF'} · ${targetPage}/${this.pdfTotalPages}`;
+            const pStr = formatReaderNumber(targetPage, this.config.language);
+            const tStr = formatReaderNumber(this.pdfTotalPages, this.config.language);
+            this.chapterTitleEl.textContent = `${this.config.bookTitle || 'PDF'} · ${pStr}/${tStr}`;
         }
 
         this.syncProgress(false);
@@ -951,7 +962,12 @@ class LearnVowReader {
         // same chapter HTML the rendition will, so the reader can start reading while the
         // EPUB engine is still loading instead of staring at a skeleton.
         if (this.fallbackEl) {
-            this.fallbackEl.innerHTML = chapter.content_html || '';
+            const safeHtml = DOMPurify.sanitize(chapter.content_html || '', {
+                USE_PROFILES: { html: true },
+                FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
+                FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'style'],
+            });
+            this.fallbackEl.innerHTML = safeHtml;
             this.attachWordLongPress(this.fallbackEl);
             this.fallbackEl.classList.remove('hidden');
         }
@@ -1041,11 +1057,14 @@ class LearnVowReader {
         }
         if (this.progressTextEl) {
             const template = this.config.i18n.pageProgress || 'Page :page of :total';
-            this.progressTextEl.textContent = `${template.replace(':page', String(currentPage)).replace(':total', String(totalPages))} (${percent}%)`;
+            const pageStr = formatReaderNumber(currentPage, this.config.language);
+            const totalStr = formatReaderNumber(totalPages, this.config.language);
+            const pctStr = formatReaderNumber(percent, this.config.language);
+            this.progressTextEl.textContent = `${template.replace(':page', pageStr).replace(':total', totalStr)} (${pctStr}%)`;
         }
         if (this.timeLeftEl) {
             const tpl = this.config.i18n.timeLeft || ':minutes min left in chapter';
-            this.timeLeftEl.textContent = tpl.replace(':minutes', String(minsLeft));
+            this.timeLeftEl.textContent = tpl.replace(':minutes', formatReaderNumber(minsLeft, this.config.language));
         }
     }
 

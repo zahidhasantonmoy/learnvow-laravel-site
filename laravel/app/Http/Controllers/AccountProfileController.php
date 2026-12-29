@@ -186,4 +186,72 @@ class AccountProfileController extends Controller
             'message' => 'Password updated.',
         ]);
     }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->password === null || ! Hash::check((string) $validated['current_password'], $user->password)) {
+            return back()->withErrors([
+                'current_password' => app()->getLocale() === 'bn'
+                    ? 'বর্তমান পাসওয়ার্ডটি সঠিক নয়।'
+                    : 'The provided password does not match your current password.',
+            ]);
+        }
+
+        $user->forceFill([
+            'password' => Hash::make((string) $validated['password']),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        // Revoke all Sanctum API tokens on password change for security parity with reset.
+        $user->tokens()->delete();
+
+        AuditLog::query()->create([
+            'actor_id' => $user->id,
+            'action' => 'account.password_updated',
+            'subject_type' => User::class,
+            'subject_id' => $user->id,
+            'before' => ['password_changed' => false],
+            'after' => ['password_changed' => true],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back()->with('status', app()->getLocale() === 'bn' ? 'পাসওয়ার্ড হালনাগাদ হয়েছে।' : 'Password updated.');
+    }
+
+    public function updateNotifications(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $prefs = [
+            'email_orders' => $request->boolean('email_orders'),
+            'email_new_books' => $request->boolean('email_new_books'),
+            'in_app_alerts' => $request->boolean('in_app_alerts'),
+        ];
+
+        $user->forceFill([
+            'notification_preferences' => $prefs,
+        ])->save();
+
+        AuditLog::query()->create([
+            'actor_id' => $user->id,
+            'action' => 'account.notification_preferences_updated',
+            'subject_type' => User::class,
+            'subject_id' => $user->id,
+            'before' => null,
+            'after' => $prefs,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return back()->with('status', app()->getLocale() === 'bn' ? 'নোটিফিকেশন পছন্দ সংরক্ষিত হয়েছে।' : 'Notification preferences saved.');
+    }
 }

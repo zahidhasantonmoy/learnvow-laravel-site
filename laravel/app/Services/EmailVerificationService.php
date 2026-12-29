@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\WelcomeAndVerifyEmailNotification;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -12,6 +13,8 @@ use Throwable;
 class EmailVerificationService
 {
     public const CODE_TTL_MINUTES = 60;
+
+    public const MAX_FAILED_ATTEMPTS = 5;
 
     /**
      * Generate a 6-digit code, store its hash on the user, and send the welcome + verification email.
@@ -28,6 +31,8 @@ class EmailVerificationService
             'email_verification_code_hash' => Hash::make($code),
             'email_verification_expires_at' => now()->addMinutes(self::CODE_TTL_MINUTES),
         ])->save();
+
+        Cache::forget($this->attemptsKey($user));
 
         try {
             $user->notify(new WelcomeAndVerifyEmailNotification($code, self::CODE_TTL_MINUTES));
@@ -58,10 +63,25 @@ class EmailVerificationService
             return false;
         }
 
-        if (! Hash::check($code, (string) $user->email_verification_code_hash)) {
+        $attempts = (int) Cache::get($this->attemptsKey($user), 0);
+        if ($attempts >= self::MAX_FAILED_ATTEMPTS) {
             return false;
         }
 
+        if (! Hash::check($code, (string) $user->email_verification_code_hash)) {
+            $nextAttempts = $attempts + 1;
+            Cache::put($this->attemptsKey($user), $nextAttempts, now()->addMinutes(self::CODE_TTL_MINUTES));
+            if ($nextAttempts >= self::MAX_FAILED_ATTEMPTS) {
+                $user->forceFill([
+                    'email_verification_code_hash' => null,
+                    'email_verification_expires_at' => null,
+                ])->save();
+            }
+
+            return false;
+        }
+
+        Cache::forget($this->attemptsKey($user));
         $this->markVerified($user, 'code', $ip, $userAgent);
 
         return true;
@@ -102,5 +122,12 @@ class EmailVerificationService
             'ip_address' => $ip,
             'user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
         ]);
+
+        app(ReferralService::class)->awardPendingReferralForUser($user, $ip, $userAgent);
+    }
+
+    private function attemptsKey(User $user): string
+    {
+        return 'learnvow:email_verify_attempts:'.$user->id;
     }
 }

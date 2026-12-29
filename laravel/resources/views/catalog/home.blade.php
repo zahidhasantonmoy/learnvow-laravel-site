@@ -119,7 +119,11 @@
                                 <div class="min-w-0">
                                     <h3 class="font-serif font-bold text-navy truncate" title="{{ $prog->book->title }}">{{ $prog->book->title }}</h3>
                                     <p class="text-xs text-navy/70 mt-0.5">
-                                        {{ round((float) $prog->progress_percent) }}% · Ch. {{ $prog->chapter_number ?: 1 }}
+                                        @php
+                                            $pctVal = round((float) $prog->percent);
+                                            $chVal = (int) ($prog->chapter ?: 1);
+                                        @endphp
+                                        {{ \App\Support\BnNumeral::convert((string) $pctVal) }}% · {{ $locale === 'bn' ? 'অধ্যায় '.\App\Support\BnNumeral::convert((string) $chVal) : 'Ch. '.$chVal }}
                                     </p>
                                 </div>
                                 <a href="{{ route('reader.show', $prog->book->slug) }}" class="min-h-11 px-4 inline-flex items-center rounded-xl bg-brand hover:bg-brand-deep text-white text-xs font-semibold shrink-0">

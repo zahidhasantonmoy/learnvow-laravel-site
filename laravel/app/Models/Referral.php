@@ -23,6 +23,16 @@ class Referral extends Model
     ];
 
     /**
+     * Never expose referee phone numbers or device fingerprints in JSON responses.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'referee_phone',
+        'device_id',
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

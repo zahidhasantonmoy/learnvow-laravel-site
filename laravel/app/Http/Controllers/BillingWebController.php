@@ -88,7 +88,7 @@ class BillingWebController extends Controller
             'sender_number' => ['nullable', 'string', 'max:32'],
         ]);
 
-        $amountPoisha = (int) round(((float) $validated['amount_bdt']) * 100);
+        $amountPoisha = $this->bdtStringToPoisha((string) $validated['amount_bdt']);
 
         $this->billing->replaceManualPaymentTrx(
             order: $order,

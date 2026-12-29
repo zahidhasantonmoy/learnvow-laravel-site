@@ -101,11 +101,11 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         ->name('verification.notice');
 
     Route::post('/email/verify/code', [EmailVerificationController::class, 'verifyCode'])
-        ->middleware('throttle:otp-verify')
+        ->middleware('throttle:email-otp-verify')
         ->name('verification.code');
 
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
-        ->middleware('throttle:otp')
+        ->middleware('throttle:email-otp')
         ->name('verification.send');
 
     Route::get('/phone/verify', [PhoneVerificationController::class, 'show'])
@@ -167,6 +167,13 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
 
     Route::put('/account/profile', [AccountProfileController::class, 'update'])
         ->name('account.profile.update');
+
+    Route::put('/account/password', [AccountProfileController::class, 'updatePassword'])
+        ->middleware('throttle:auth')
+        ->name('account.profile.password');
+
+    Route::put('/account/notifications', [AccountProfileController::class, 'updateNotifications'])
+        ->name('account.profile.notifications');
 
     Route::delete('/account/profile', [AccountProfileController::class, 'destroy'])
         ->name('account.profile.destroy');
@@ -238,6 +245,9 @@ Route::middleware(['auth', 'account.active'])->group(function (): void {
         Route::get('/wishlist', [LibraryEngagementWebController::class, 'wishlist'])->name('wishlist.index');
         Route::post('/books/{slug}/wishlist', [LibraryEngagementWebController::class, 'toggleWishlist'])->name('wishlist.toggle');
         Route::get('/collections', [LibraryEngagementWebController::class, 'collections'])->name('collections.index');
+        Route::get('/{locale}/collections', [LibraryEngagementWebController::class, 'collections'])
+            ->whereIn('locale', ['en', 'bn'])
+            ->name('collections.index.localized');
         Route::post('/collections', [LibraryEngagementWebController::class, 'storeCollection'])->name('collections.store');
         Route::delete('/collections/{collection}', [LibraryEngagementWebController::class, 'destroyCollection'])->name('collections.destroy');
         Route::post('/collections/{collection}/books', [LibraryEngagementWebController::class, 'addBookToCollection'])->name('collections.books.add');

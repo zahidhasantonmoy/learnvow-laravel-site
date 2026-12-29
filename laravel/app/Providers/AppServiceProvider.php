@@ -201,6 +201,24 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('email-otp', function (Request $request): array {
+            $userKey = (string) ($request->user()?->id ?? 'anon');
+
+            return [
+                Limit::perMinute(3)->by('email-otp-user:'.$userKey),
+                Limit::perMinute(10)->by('email-otp-ip:'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('email-otp-verify', function (Request $request): array {
+            $userKey = (string) ($request->user()?->id ?? 'anon');
+
+            return [
+                Limit::perMinute(5)->by('email-otp-verify-user:'.$userKey),
+                Limit::perMinute(15)->by('email-otp-verify-ip:'.$request->ip()),
+            ];
+        });
+
         RateLimiter::for('payments', function (Request $request): Limit {
             return Limit::perMinute(15)->by((string) ($request->user()?->id ?? $request->ip()));
         });
