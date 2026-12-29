@@ -387,11 +387,11 @@ it('executes daily subscription lifecycle: wallet auto-renew with consent, 3d/1d
         ->and($sub->fresh()->status)->toBe('grace')
         ->and($reader->fresh()->canUsePremium())->toBeTrue();
 
-    // Past grace_ends_at -> downgraded to Free
+    // Past grace_ends_at -> downgraded to pay_per_book (reader still owns $ownedBook!)
     $rExpire = $billing->processDailySubscriptionLifecycle($sub->fresh()->grace_ends_at->copy()->addHour());
     expect($rExpire['downgraded_to_free'])->toBe(1)
         ->and($sub->fresh()->status)->toBe('expired')
-        ->and($reader->fresh()->plan)->toBe('free');
+        ->and($reader->fresh()->plan)->toBe('pay_per_book');
 
     // Verify entitlements & chapter streaming: OWNED book stays accessible, PREMIUM-ONLY book is blocked!
     Sanctum::actingAs($reader->fresh());

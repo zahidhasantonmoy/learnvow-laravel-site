@@ -117,10 +117,11 @@ it('returns 403 for non-entitled logged-in users on paid chapters and blocks non
 
     Sanctum::actingAs($reader);
 
-    // Non-entitled user requesting chapters without sample mode gets 403
+    // C2-READER-010: Non-entitled logged-in user can read sample chapter 1 without ?mode=sample,
+    // while chapter 2+ beyond sample_percent remains strictly 403.
     $this->getJson("/api/v1/books/{$paidBook->slug}/chapters/1")
-        ->assertForbidden()
-        ->assertJsonPath('error', 'entitlement_required');
+        ->assertOk()
+        ->assertJsonPath('chapter.mode', 'sample');
 
     $this->getJson("/api/v1/books/{$paidBook->slug}/chapters/2")
         ->assertForbidden();
