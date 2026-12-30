@@ -22,6 +22,15 @@
                 <span>{{ $msg->created_at?->format('Y-m-d H:i:s') }}</span>
             </div>
             <div class="whitespace-pre-wrap">{{ $msg->body }}</div>
+            @if(!empty($msg->attachments))
+                <div class="mt-2 flex flex-wrap gap-2">
+                    @foreach($msg->attachments as $att)
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200">
+                            Image attachment ({{ $att['type'] ?? 'image' }})
+                        </span>
+                    @endforeach
+                </div>
+            @endif
             @if(!empty($msg->tool_calls))
                 <div class="mt-2 pt-2 border-t text-xs text-gray-600 dark:text-gray-300">
                     <strong>Tools:</strong>

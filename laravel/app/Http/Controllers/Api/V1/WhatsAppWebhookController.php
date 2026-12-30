@@ -66,15 +66,28 @@ class WhatsAppWebhookController extends Controller
                     }
 
                     $type = (string) ($msg['type'] ?? 'text');
+                    $attachments = [];
                     $text = match ($type) {
                         'text' => trim((string) ($msg['text']['body'] ?? '')),
+                        'image' => (function () use ($msg, &$attachments): string {
+                            if (! empty($msg['image']['id'])) {
+                                $attachments[] = [
+                                    'type' => 'image',
+                                    'media_id' => (string) $msg['image']['id'],
+                                    'mime_type' => (string) ($msg['image']['mime_type'] ?? 'image/jpeg'),
+                                ];
+                            }
+                            $caption = trim((string) ($msg['image']['caption'] ?? ''));
+
+                            return $caption !== '' ? $caption : '[Customer sent an image]';
+                        })(),
                         'interactive' => trim((string) (
                             $msg['interactive']['button_reply']['title']
                             ?? $msg['interactive']['list_reply']['title']
                             ?? ''
                         )),
                         'button' => trim((string) ($msg['button']['text'] ?? '')),
-                        default => '[Customer sent a media message — politely ask them to type their question or TrxID, or offer human support.]',
+                        default => '[Customer sent a media message — politely ask them to type their question, send a photo, or offer human support.]',
                     };
 
                     if ($text === '') {
@@ -107,6 +120,7 @@ class WhatsAppWebhookController extends Controller
                         'direction' => BotMessage::DIRECTION_IN,
                         'sender_type' => BotMessage::SENDER_CUSTOMER,
                         'body' => mb_substr($text, 0, 4000),
+                        'attachments' => $attachments !== [] ? $attachments : null,
                         'created_at' => now(),
                     ]);
 

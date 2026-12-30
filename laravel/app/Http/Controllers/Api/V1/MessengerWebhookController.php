@@ -101,9 +101,10 @@ class MessengerWebhookController extends Controller
                     continue;
                 }
 
-                // 3. Extract incoming text message, quick reply, or postback
+                // 3. Extract incoming text message, image attachments, quick reply, or postback
                 $mid = null;
                 $text = null;
+                $attachments = [];
 
                 if (isset($event['message']) && is_array($event['message'])) {
                     $mid = isset($event['message']['mid']) ? (string) $event['message']['mid'] : null;
@@ -111,8 +112,22 @@ class MessengerWebhookController extends Controller
                     $msgText = trim((string) ($event['message']['text'] ?? ''));
                     $text = $msgText !== '' ? $msgText : ($quickPayload !== '' ? $quickPayload : null);
 
-                    if ($text === null && ! empty($event['message']['attachments'])) {
-                        $text = '[Customer sent an image/attachment — kindly explain politely that you read text messages and TrxID numbers, or offer human support if they need to share a screenshot.]';
+                    foreach ((array) ($event['message']['attachments'] ?? []) as $att) {
+                        if (is_array($att) && ($att['type'] ?? '') === 'image' && ! empty($att['payload']['url'])) {
+                            $attachments[] = [
+                                'type' => 'image',
+                                'url' => (string) $att['payload']['url'],
+                            ];
+                            if (count($attachments) >= 2) {
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($text === null && $attachments !== []) {
+                        $text = '[Customer sent an image]';
+                    } elseif ($text === null && ! empty($event['message']['attachments'])) {
+                        $text = '[Customer sent a non-image attachment — kindly explain politely that you read text messages and photos (book covers, payment/error screenshots), or offer human support.]';
                     }
                 } elseif (isset($event['postback']) && is_array($event['postback'])) {
                     $mid = isset($event['postback']['mid']) ? (string) $event['postback']['mid'] : null;
@@ -137,6 +152,7 @@ class MessengerWebhookController extends Controller
                     'direction' => BotMessage::DIRECTION_IN,
                     'sender_type' => BotMessage::SENDER_CUSTOMER,
                     'body' => mb_substr($text, 0, 4000),
+                    'attachments' => $attachments !== [] ? $attachments : null,
                     'created_at' => now(),
                 ]);
 

@@ -30,6 +30,7 @@ class BotMessage extends Model
         'direction',
         'sender_type',
         'body',
+        'attachments',
         'model_used',
         'tool_calls',
         'created_at',
@@ -41,6 +42,7 @@ class BotMessage extends Model
     protected function casts(): array
     {
         return [
+            'attachments' => 'array',
             'tool_calls' => 'array',
             'created_at' => 'datetime',
         ];

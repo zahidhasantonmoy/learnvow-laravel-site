@@ -16,6 +16,7 @@ class BotOrchestratorService
         private readonly BotToolRegistry $tools,
         private readonly MetaMessengerClient $messenger,
         private readonly MetaWhatsAppClient $whatsapp,
+        private readonly BotMediaFetcher $mediaFetcher,
     ) {}
 
     public function handleIncomingMessage(int $conversationId, int $incomingMessageId): void
@@ -145,21 +146,56 @@ class BotOrchestratorService
             ->values();
 
         $contents = [];
-        foreach ($messages as $msg) {
+        $totalMessages = $messages->count();
+        foreach ($messages as $idx => $msg) {
             $role = $msg->direction === BotMessage::DIRECTION_IN ? 'user' : 'model';
             $body = trim($msg->body);
-            if ($body === '') {
+            $inlineImages = [];
+
+            // Attach image bytes for the latest 3 messages so follow-up questions ("এটার দাম কত?") keep visual context.
+            if ($role === 'user' && ! empty($msg->attachments) && is_array($msg->attachments) && $idx >= max(0, $totalMessages - 3)) {
+                foreach (array_slice($msg->attachments, 0, 2) as $att) {
+                    if (is_array($att)) {
+                        $fetched = $this->mediaFetcher->fetchAsInlineData($conversation->channel, $att);
+                        if ($fetched !== null) {
+                            $inlineImages[] = [
+                                'inline_data' => [
+                                    'mime_type' => $fetched['mime_type'],
+                                    'data' => $fetched['data'],
+                                ],
+                            ];
+                        }
+                    }
+                }
+            }
+
+            if ($body === '' && $inlineImages === []) {
                 continue;
+            }
+
+            $parts = [];
+            if ($body !== '') {
+                $parts[] = ['text' => $body];
+            }
+            foreach ($inlineImages as $imgPart) {
+                $parts[] = $imgPart;
             }
 
             // Merge consecutive messages of the same role to satisfy Gemini alternating-turn constraints.
             $lastIdx = count($contents) - 1;
             if ($lastIdx >= 0 && $contents[$lastIdx]['role'] === $role) {
-                $contents[$lastIdx]['parts'][0]['text'] .= "\n".$body;
+                if ($body !== '' && isset($contents[$lastIdx]['parts'][0]['text'])) {
+                    $contents[$lastIdx]['parts'][0]['text'] .= "\n".$body;
+                } elseif ($body !== '') {
+                    $contents[$lastIdx]['parts'][] = ['text' => $body];
+                }
+                foreach ($inlineImages as $imgPart) {
+                    $contents[$lastIdx]['parts'][] = $imgPart;
+                }
             } else {
                 $contents[] = [
                     'role' => $role,
-                    'parts' => [['text' => $body]],
+                    'parts' => $parts,
                 ];
             }
         }
