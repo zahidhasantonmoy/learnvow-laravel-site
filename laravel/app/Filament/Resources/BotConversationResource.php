@@ -6,6 +6,7 @@ use App\Filament\Resources\BotConversationResource\Pages\ListBotConversations;
 use App\Models\BotConversation;
 use App\Models\BotUserLink;
 use App\Services\Bot\MetaMessengerClient;
+use App\Services\Bot\TelegramAlertService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -128,6 +129,12 @@ class BotConversationResource extends Resource
                     ]),
             ])
             ->recordActions([
+                Action::make('openInMeta')
+                    ->label('Open Chat')
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->color('info')
+                    ->visible(fn (BotConversation $record): bool => $record->channel === BotConversation::CHANNEL_MESSENGER)
+                    ->url(fn (BotConversation $record): string => app(TelegramAlertService::class)->directChatUrl($record), shouldOpenInNewTab: true),
                 Action::make('viewTranscript')
                     ->label('Transcript')
                     ->icon('heroicon-o-eye')

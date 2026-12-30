@@ -77,7 +77,9 @@ class TelegramWebhookController extends Controller
             $telegram->sendHtml(
                 "🤖 <b>LearnVow Agent Command Center Ready!</b>\n\n"
                 ."• <code>/status</code> — Live bot & gateway health\n"
+                ."• <code>/handoffs</code> — Active human handoffs queue\n"
                 ."• <code>/recent</code> — Last 5 conversations\n"
+                ."• <code>/search &lt;name/phone&gt;</code> — Find a customer\n"
                 ."• <code>/history &lt;id&gt;</code> — View last 8 messages\n"
                 ."• <code>/reply &lt;id&gt; &lt;text&gt;</code> — Reply straight to customer\n"
                 ."• <code>/resume &lt;id&gt;</code> — Resume AI bot\n"
@@ -87,6 +89,59 @@ class TelegramWebhookController extends Controller
                 [],
                 $ownerChatId
             );
+        } elseif ($text === '/handoffs') {
+            $handoffs = BotConversation::query()
+                ->with(['user:id,name', 'latestMessage'])
+                ->where('mode', BotConversation::MODE_HUMAN_HANDOFF)
+                ->orderByDesc('handoff_at')
+                ->limit(8)
+                ->get();
+
+            if ($handoffs->isEmpty()) {
+                $telegram->sendHtml('✅ কোনো pending human handoff নেই!', [], $ownerChatId);
+            } else {
+                $lines = ["🚨 <b>Pending Human Handoffs ({$handoffs->count()})</b>\n━━━━━━━━━━━━━━━━"];
+                $buttons = [];
+                foreach ($handoffs as $c) {
+                    $name = $c->user?->name ?: ($c->customer_name ?: 'Guest');
+                    $since = $c->handoff_at ? $c->handoff_at->diffForHumans(null, true) : '—';
+                    $reason = mb_substr((string) ($c->handoff_reason ?? 'Human support'), 0, 50);
+                    $lines[] = "<b>#{$c->id}</b> ".e($name)." ({$since} ago)\n   <i>".e($reason)."</i> · <code>/reply {$c->id} ...</code>";
+                    if (count($buttons) < 4) {
+                        $buttons[] = [
+                            ['text' => '💬 '.mb_substr($name, 0, 14)." (#{$c->id})", 'url' => $telegram->directChatUrl($c)],
+                            ['text' => '▶ Resume', 'callback_data' => "resume:{$c->id}"],
+                        ];
+                    }
+                }
+                $telegram->sendHtml(implode("\n", $lines), $buttons, $ownerChatId);
+            }
+        } elseif (preg_match('/^\/search\s+(.+)$/u', $text, $m)) {
+            $q = trim($m[1]);
+            $like = '%'.$q.'%';
+            $matches = BotConversation::query()
+                ->with('user:id,name,phone,email')
+                ->where(function ($query) use ($like): void {
+                    $query->where('customer_name', 'like', $like)
+                        ->orWhere('external_user_id', 'like', $like)
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('email', 'like', $like));
+                })
+                ->orderByDesc('updated_at')
+                ->limit(5)
+                ->get();
+
+            if ($matches->isEmpty()) {
+                $telegram->sendHtml('No matching conversations found for <code>'.e($q).'</code>.', [], $ownerChatId);
+            } else {
+                $lines = ['🔎 <b>Search Results for "'.e($q)."\"</b>\n━━━━━━━━━━━━━━━━"];
+                $buttons = [];
+                foreach ($matches as $c) {
+                    $name = $c->user?->name ?: ($c->customer_name ?: 'Guest');
+                    $lines[] = "<b>#{$c->id}</b> ".e($name).' ('.ucfirst($c->channel).", <code>{$c->mode}</code>) · <code>/history {$c->id}</code>";
+                    $buttons[] = [['text' => '💬 Open '.mb_substr($name, 0, 16)." (#{$c->id})", 'url' => $telegram->directChatUrl($c)]];
+                }
+                $telegram->sendHtml(implode("\n", $lines), $buttons, $ownerChatId);
+            }
         } elseif ($text === '/status') {
             $enabled = $guardrails->isGloballyEnabled() ? '🟢 ON' : '🔴 OFF';
             $todayAi = $guardrails->todayGlobalCount();
@@ -146,7 +201,11 @@ class TelegramWebhookController extends Controller
                     $lines[] = "{$who} ".e(mb_substr($msg->body, 0, 180));
                 }
                 $lines[] = "\n<i>Reply:</i> <code>/reply {$conv->id} আপনার মেসেজ</code>";
-                $telegram->sendHtml(implode("\n", $lines), [], $ownerChatId);
+                $buttons = [[
+                    ['text' => '💬 Open Chat', 'url' => $telegram->directChatUrl($conv)],
+                    ['text' => $conv->mode === BotConversation::MODE_BOT_ACTIVE ? '⏸ Pause Bot' : '▶ Resume Bot', 'callback_data' => ($conv->mode === BotConversation::MODE_BOT_ACTIVE ? 'pause:' : 'resume:').$conv->id],
+                ]];
+                $telegram->sendHtml(implode("\n", $lines), $buttons, $ownerChatId);
             }
         } elseif ($text === '/bot on') {
             $guardrails->setGloballyEnabled(true);
@@ -160,9 +219,14 @@ class TelegramWebhookController extends Controller
             if ($conv === null) {
                 $telegram->sendHtml("❌ Conversation #{$m[1]} not found.", [], $ownerChatId);
             } else {
-                $sent = $conv->channel === BotConversation::CHANNEL_MESSENGER
-                    ? $messenger->sendText($conv->external_user_id, $replyBody)
-                    : $whatsapp->sendText($conv->external_user_id, $replyBody);
+                // Temporarily reclaim thread control so Meta doesn't reject /reply with (#10) during handoff!
+                if ($conv->channel === BotConversation::CHANNEL_MESSENGER) {
+                    $messenger->takeThreadControl($conv->external_user_id, 'telegram_owner_reply');
+                    $sent = $messenger->sendText($conv->external_user_id, $replyBody);
+                    $messenger->passThreadControlToInbox($conv->external_user_id, 'telegram_owner_replied');
+                } else {
+                    $sent = $whatsapp->sendText($conv->external_user_id, $replyBody);
+                }
 
                 $conv->forceFill([
                     'mode' => BotConversation::MODE_HUMAN_HANDOFF,

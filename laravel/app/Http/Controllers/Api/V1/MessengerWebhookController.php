@@ -7,6 +7,7 @@ use App\Jobs\ProcessBotMessageJob;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
 use App\Services\Bot\BotGuardrailService;
+use App\Services\Bot\MetaMessengerClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -140,7 +141,23 @@ class MessengerWebhookController extends Controller
                     }
                 } elseif (isset($event['postback']) && is_array($event['postback'])) {
                     $mid = isset($event['postback']['mid']) ? (string) $event['postback']['mid'] : null;
-                    $text = trim((string) ($event['postback']['title'] ?? $event['postback']['payload'] ?? ''));
+                    $pbPayload = trim((string) ($event['postback']['payload'] ?? ''));
+
+                    if ($pbPayload === 'RESUME_BOT' && $senderPsid !== '') {
+                        $conv = $this->findOrCreateConversation($senderPsid, $pageId);
+                        $conv->forceFill([
+                            'mode' => BotConversation::MODE_BOT_ACTIVE,
+                            'handoff_reason' => null,
+                            'last_user_message_at' => now(),
+                        ])->save();
+                        $messenger = app(MetaMessengerClient::class);
+                        $messenger->takeThreadControl($senderPsid, 'customer_self_resumed');
+                        $messenger->sendText($senderPsid, 'জি, LearnVow অ্যাসিস্ট্যান্ট আবার চালু করা হয়েছে! এখন বই, প্ল্যান বা অর্ডার সম্পর্কে যেকোনো প্রশ্ন করতে পারেন।');
+
+                        continue;
+                    }
+
+                    $text = trim((string) ($event['postback']['title'] ?? $pbPayload));
                 }
 
                 if ($text === null || $text === '') {

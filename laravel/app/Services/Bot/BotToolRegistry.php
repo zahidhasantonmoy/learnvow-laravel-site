@@ -277,9 +277,9 @@ class BotToolRegistry
                 'diagnose_my_orders' => $this->diagnoseMyOrders($args, $conversation),
                 'create_order_in_chat' => $this->createOrderInChat($args, $conversation, $visualActions),
                 'submit_or_fix_payment_trx' => $this->submitOrFixPaymentTrx($args, $conversation),
-                'handoff_to_human' => $this->handoffToHuman($args, $conversation),
+                'handoff_to_human' => $this->handoffToHuman($args, $conversation, $visualActions),
                 'attach_action_buttons' => $this->attachActionButtons($args, $visualActions),
-                'flag_off_topic_or_end' => $this->flagOffTopicOrEnd($args, $conversation),
+                'flag_off_topic_or_end' => $this->flagOffTopicOrEnd($args, $conversation, $visualActions),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
         } catch (Throwable $e) {
@@ -1030,12 +1030,17 @@ class BotToolRegistry
 
     /**
      * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
      * @return array<string, mixed>
      */
-    private function handoffToHuman(array $args, BotConversation $conversation): array
+    private function handoffToHuman(array $args, BotConversation $conversation, array &$visualActions = []): array
     {
         $reason = mb_substr(trim((string) ($args['reason'] ?? 'Customer requested human support')), 0, 240);
         $summary = mb_substr(trim((string) ($args['summary'] ?? '')), 0, 2000);
+        if (($summary === '' || $summary === '[Customer sent a voice message]') && ! empty($visualActions['captured_voice_quote'])) {
+            $summary = mb_substr((string) $visualActions['captured_voice_quote'], 0, 2000);
+        }
+
         $linkedUser = $conversation->linkedUser();
         $onlineNow = $this->guardrails->isSupportOnlineNow();
 
@@ -1045,8 +1050,16 @@ class BotToolRegistry
             'handoff_at' => now(),
         ])->save();
 
+        // IMPORTANT: Defer pass_thread_control until AFTER BotOrchestratorService delivers the reply!
         if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
-            $this->messenger->passThreadControlToInbox($conversation->external_user_id, $reason);
+            $visualActions['pass_thread_control'] = $reason;
+        }
+        $visualActions['handoff_triggered'] = true;
+        $visualActions['forward_voice_to_telegram'] = true;
+        if (empty($visualActions['action_buttons'])) {
+            $visualActions['action_buttons'] = [
+                ['type' => 'postback', 'title' => 'বট আবার চালু করুন', 'payload' => 'RESUME_BOT'],
+            ];
         }
 
         $ticketNumber = null;
@@ -1126,9 +1139,10 @@ class BotToolRegistry
 
     /**
      * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
      * @return array<string, mixed>
      */
-    private function flagOffTopicOrEnd(array $args, BotConversation $conversation): array
+    private function flagOffTopicOrEnd(array $args, BotConversation $conversation, array &$visualActions = []): array
     {
         $eventType = strtolower(trim((string) ($args['event_type'] ?? '')));
         $severity = strtolower(trim((string) ($args['severity'] ?? 'off_topic')));
@@ -1146,6 +1160,18 @@ class BotToolRegistry
             $quote = mb_substr(trim((string) ($conversation->messages()->where('direction', 'in')->latest('id')->value('body') ?? $reason)), 0, 450);
         }
 
+        if ($quote !== '' && $quote !== '[Customer sent a voice message]') {
+            $visualActions['captured_voice_quote'] = $quote;
+        }
+
+        // Server-side guard: NEVER fire an off-topic strike when a voice/text customer asked for a human!
+        if ($this->guardrails->detectExplicitHumanHandoff($quote)) {
+            return $this->handoffToHuman([
+                'reason' => 'Customer requested human support',
+                'summary' => $quote,
+            ], $conversation, $visualActions);
+        }
+
         $cooledDown = $this->guardrails->recordStrike($conversation, $reason ?: 'off_topic');
         $strikes = $this->guardrails->getStrikeCount($conversation);
         $alertFirst = (bool) config('bot.limits.alert_on_first_strike', true);
@@ -1153,6 +1179,8 @@ class BotToolRegistry
 
         if ($alertFirst || $cooledDown || $strikes >= 2 || in_array($severity, ['suspicious_manipulation', 'abusive'], true)) {
             $this->telegram->notifySecurityAlert($conversation, $ruleLabel, $quote, $strikes, $cooledDown);
+            $visualActions['forward_voice_to_telegram'] = true;
+            $visualActions['voice_alert_caption'] = "🛡️ Voice clip from Conv #{$conversation->id} ({$ruleLabel})";
         }
 
         return ['ok' => true, 'strikes' => $strikes, 'cooldown_triggered' => $cooledDown];

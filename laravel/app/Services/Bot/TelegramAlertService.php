@@ -95,6 +95,53 @@ class TelegramAlertService
         return $this->sendHtml($html, $inlineKeyboard, $chatId);
     }
 
+    /**
+     * Forward customer's voice note audio clip directly to owner on Telegram.
+     */
+    public function sendAudioAttachment(string $base64Data, string $mimeType, string $caption, array $inlineKeyboard = [], ?string $chatId = null): bool
+    {
+        if (! $this->isConfigured()) {
+            return false;
+        }
+
+        $binary = base64_decode($base64Data, true);
+        if ($binary === false || $binary === '') {
+            return false;
+        }
+
+        $ext = match (true) {
+            str_contains($mimeType, 'ogg') => 'ogg',
+            str_contains($mimeType, 'mpeg'), str_contains($mimeType, 'mp3') => 'mp3',
+            str_contains($mimeType, 'wav') => 'wav',
+            str_contains($mimeType, 'aac') => 'aac',
+            default => 'm4a',
+        };
+
+        $token = (string) config('bot.telegram.bot_token');
+        $target = $chatId ?: (string) config('bot.telegram.owner_chat_id');
+
+        $payload = [
+            'chat_id' => $target,
+            'caption' => mb_substr($caption, 0, 950),
+            'parse_mode' => 'HTML',
+        ];
+        if ($inlineKeyboard !== []) {
+            $payload['reply_markup'] = json_encode(['inline_keyboard' => $inlineKeyboard]);
+        }
+
+        try {
+            $resp = Http::timeout(15)
+                ->attach('audio', $binary, "customer-voice.{$ext}")
+                ->post("https://api.telegram.org/bot{$token}/sendAudio", $payload);
+
+            return $resp->successful();
+        } catch (Throwable $e) {
+            Log::debug('Telegram sendAudioAttachment failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
     public function answerCallback(string $callbackId, string $text): void
     {
         $token = (string) config('bot.telegram.bot_token', '');
@@ -133,7 +180,7 @@ class TelegramAlertService
                 ['text' => '▶ Resume Bot', 'callback_data' => "resume:{$conv->id}"],
                 ['text' => '🚫 Block Spammer', 'callback_data' => "block:{$conv->id}"],
             ],
-            $this->quickLinksRow(),
+            $this->quickLinksRow($conv),
         ];
 
         $this->sendPhotoAlert($pic, $html, $buttons);
@@ -159,7 +206,7 @@ class TelegramAlertService
                 ['text' => '🚫 Block Spammer', 'callback_data' => "block:{$conv->id}"],
                 ['text' => '⏸ Pause Bot', 'callback_data' => "pause:{$conv->id}"],
             ],
-            $this->quickLinksRow(),
+            $this->quickLinksRow($conv),
         ];
 
         $this->sendPhotoAlert($pic, $html, $buttons);
@@ -180,7 +227,7 @@ class TelegramAlertService
 
         $buttons = [[
             ['text' => '💳 Payments Queue', 'url' => 'https://vynixcore.top/admin/payments'],
-            ['text' => '💬 Meta Inbox', 'url' => $this->metaInboxUrl()],
+            ['text' => $this->openChatLabel($conv), 'url' => $this->directChatUrl($conv)],
         ]];
 
         $this->sendPhotoAlert($pic, $html, $buttons);
@@ -207,7 +254,7 @@ class TelegramAlertService
             ."<b>Requested by:</b> {$who}\n"
             .'<b>Conv:</b> <code>#'.$conv->id.'</code>';
 
-        $this->sendPhotoAlert($pic, $html, [$this->quickLinksRow()]);
+        $this->sendPhotoAlert($pic, $html, [$this->quickLinksRow($conv)]);
     }
 
     public function notifySystemAlert(string $key, string $title, string $details, int $dedupMinutes = 30): void
@@ -223,6 +270,30 @@ class TelegramAlertService
             .e(mb_substr($details, 0, 800));
 
         $this->sendHtml($html);
+    }
+
+    public function directChatUrl(BotConversation $conv): string
+    {
+        $meta = is_array($conv->meta) ? $conv->meta : [];
+        foreach (['fb_inbox_url', 'direct_inbox_url'] as $key) {
+            $url = trim((string) ($meta[$key] ?? ''));
+            if ($url !== '' && str_starts_with($url, 'https://')) {
+                return $url;
+            }
+        }
+
+        return $this->metaInboxUrl();
+    }
+
+    private function openChatLabel(BotConversation $conv): string
+    {
+        $name = trim((string) ($conv->customer_name ?? ''));
+        if ($name === '') {
+            return '💬 Meta Inbox';
+        }
+        $first = explode(' ', $name)[0];
+
+        return '💬 Open Chat ('.mb_substr($first, 0, 14).')';
     }
 
     private function formatCustomerIdentity(BotConversation $conv): string
@@ -262,10 +333,13 @@ class TelegramAlertService
     /**
      * @return list<array{text: string, url: string}>
      */
-    private function quickLinksRow(): array
+    private function quickLinksRow(?BotConversation $conv = null): array
     {
+        $label = $conv ? $this->openChatLabel($conv) : '💬 Meta Inbox';
+        $url = $conv ? $this->directChatUrl($conv) : $this->metaInboxUrl();
+
         return [
-            ['text' => '💬 Meta Inbox', 'url' => $this->metaInboxUrl()],
+            ['text' => $label, 'url' => $url],
             ['text' => '📂 Admin Chats', 'url' => 'https://vynixcore.top/admin/bot-conversations'],
         ];
     }

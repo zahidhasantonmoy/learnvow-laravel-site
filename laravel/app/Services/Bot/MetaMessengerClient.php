@@ -94,6 +94,82 @@ class MetaMessengerClient
     }
 
     /**
+     * Fetch customer's real Facebook name and direct Meta Inbox thread link using
+     * Page Conversations API (works with just `pages_messaging` scope!).
+     *
+     * @return array{name: ?string, thread_id: ?string, inbox_item_id: ?string, direct_inbox_url: ?string, fb_inbox_url: ?string}|null
+     */
+    public function fetchConversationThread(string $psid): ?array
+    {
+        $pageId = trim((string) config('bot.meta.page_id', '734990249697122'));
+        if (! $this->isConfigured() || $psid === '' || $pageId === '') {
+            return null;
+        }
+
+        try {
+            $resp = Http::timeout(8)->get($this->baseUrl()."/{$pageId}/conversations", [
+                'user_id' => $psid,
+                'fields' => 'id,link,participants',
+                'access_token' => $this->pageAccessToken(),
+            ]);
+
+            if (! $resp->successful()) {
+                return null;
+            }
+
+            $thread = $resp->json('data.0');
+            if (! is_array($thread)) {
+                return null;
+            }
+
+            $threadId = trim((string) ($thread['id'] ?? '')) ?: null;
+            $rawLink = trim((string) ($thread['link'] ?? ''));
+            $inboxItemId = null;
+            if ($rawLink !== '' && preg_match('#/inbox/(\d+)#', $rawLink, $m)) {
+                $inboxItemId = $m[1];
+            }
+
+            $customerName = null;
+            foreach ((array) ($thread['participants']['data'] ?? []) as $participant) {
+                if (! is_array($participant)) {
+                    continue;
+                }
+                $pid = (string) ($participant['id'] ?? '');
+                if ($pid === $psid || ($pid !== '' && $pid !== $pageId)) {
+                    $candidate = trim((string) ($participant['name'] ?? ''));
+                    if ($candidate !== '') {
+                        $customerName = $candidate;
+                        break;
+                    }
+                }
+            }
+
+            $directInboxUrl = $inboxItemId !== null
+                ? "https://business.facebook.com/latest/inbox/all?asset_id={$pageId}&selected_item_id={$inboxItemId}"
+                : null;
+            $fbInboxUrl = $rawLink !== ''
+                ? (str_starts_with($rawLink, 'http') ? $rawLink : 'https://www.facebook.com'.$rawLink)
+                : null;
+
+            if ($customerName === null && $directInboxUrl === null && $fbInboxUrl === null) {
+                return null;
+            }
+
+            return [
+                'name' => $customerName,
+                'thread_id' => $threadId,
+                'inbox_item_id' => $inboxItemId,
+                'direct_inbox_url' => $directInboxUrl,
+                'fb_inbox_url' => $fbInboxUrl,
+            ];
+        } catch (Throwable $e) {
+            Log::debug('Messenger fetchConversationThread failed', ['psid' => $psid, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
      * Send plain text (auto-chunked to respect Messenger's 2,000 character cap).
      *
      * @param  list<array{title: string, payload: string}>  $quickReplies

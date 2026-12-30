@@ -323,3 +323,118 @@ it('runs post-LLM handoff safety net even when Gemini skips tool calling', funct
     expect($conv->fresh()->mode)->toBe(BotConversation::MODE_HUMAN_HANDOFF);
     Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'] ?? '', 'HUMAN HANDOFF NEEDED'));
 });
+
+it('always delivers Messenger handoff reply BEFORE calling pass_thread_control', function (): void {
+    $callOrder = [];
+    Http::fake(function ($req) use (&$callOrder) {
+        if (str_contains($req->url(), '/me/messages')) {
+            $callOrder[] = 'send_message';
+
+            return Http::response(['message_id' => 'm_ord'], 200);
+        }
+        if (str_contains($req->url(), '/me/pass_thread_control')) {
+            $callOrder[] = 'pass_thread_control';
+
+            return Http::response(['success' => true], 200);
+        }
+        if (str_contains($req->url(), 'api.telegram.org')) {
+            return Http::response(['ok' => true], 200);
+        }
+
+        return Http::response([], 200);
+    });
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_ORDER_1',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    $in = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'আমি সরাসরি একটা মানুষের সাথে কথা বলতে চাই',
+        'created_at' => now(),
+    ]);
+
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $in->id);
+
+    $sendIdx = array_search('send_message', $callOrder, true);
+    $passIdx = array_search('pass_thread_control', $callOrder, true);
+    expect($sendIdx)->not->toBeFalse()
+        ->and($passIdx)->not->toBeFalse()
+        ->and($sendIdx)->toBeLessThan($passIdx);
+});
+
+it('reroutes misclassified voice human-handoff out of flag_off_topic_or_end with zero strikes and real summary', function (): void {
+    Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_VOICE_HO',
+        'customer_name' => 'Zahid Hasan Tonmoy',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'meta' => ['fb_inbox_url' => 'https://www.facebook.com/734990249697122/inbox/1567654506430688/?section=messages'],
+        'last_user_message_at' => now(),
+    ]);
+
+    $visuals = [];
+    $res = app(\App\Services\Bot\BotToolRegistry::class)->execute('flag_off_topic_or_end', [
+        'event_type' => 'off_topic',
+        'severity' => 'off_topic',
+        'reason' => 'off_topic',
+        'customer_quote' => 'আমি সরাসরি একটা মানুষের সাথে কথা বলতে চাই',
+    ], $conv, $visuals);
+
+    expect($res['handed_off'] ?? false)->toBeTrue()
+        ->and($visuals['handoff_triggered'] ?? false)->toBeTrue()
+        ->and($visuals['pass_thread_control'] ?? null)->not->toBeNull()
+        ->and(app(BotGuardrailService::class)->getStrikeCount($conv))->toBe(0)
+        ->and($conv->fresh()->mode)->toBe(BotConversation::MODE_HUMAN_HANDOFF);
+
+    Http::assertNotSent(fn ($req) => str_contains($req->data()['text'] ?? '', 'OFF-TOPIC ALERT'));
+    Http::assertSent(fn ($req) => str_contains($req->data()['text'] ?? '', 'HUMAN HANDOFF NEEDED')
+        && str_contains($req->data()['text'] ?? '', 'Zahid Hasan Tonmoy')
+        && str_contains($req->data()['text'] ?? '', 'আমি সরাসরি একটা মানুষের সাথে কথা বলতে চাই'));
+});
+
+it('syncs real Facebook name and direct conversation thread URL from Page Conversations API', function (): void {
+    Http::fake([
+        '*/conversations*' => Http::response([
+            'data' => [[
+                'id' => 't_1188015160257076',
+                'link' => '/734990249697122/inbox/1567654506430688/?section=messages',
+                'participants' => [
+                    'data' => [
+                        ['id' => '41038253795822859', 'name' => 'Zahid Hasan Tonmoy'],
+                        ['id' => '734990249697122', 'name' => 'LearnVow'],
+                    ],
+                ],
+            ]],
+        ], 200),
+        '*/41038253795822859*' => Http::response(['error' => ['message' => 'missing scope']], 400),
+        '*/me/messages*' => Http::response(['message_id' => 'm_sync'], 200),
+    ]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => '41038253795822859',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    $in = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'হাই',
+        'created_at' => now(),
+    ]);
+
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $in->id);
+
+    $fresh = $conv->fresh();
+    expect($fresh->customer_name)->toBe('Zahid Hasan Tonmoy')
+        ->and($fresh->meta['direct_inbox_url'] ?? '')->toContain('selected_item_id=1567654506430688')
+        ->and($fresh->meta['fb_inbox_url'] ?? '')->toContain('/734990249697122/inbox/1567654506430688/');
+});

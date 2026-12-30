@@ -113,10 +113,11 @@ class BotOrchestratorService
 
         // 6b. Layer 1: Deterministic Explicit Human Handoff (0 LLM tokens, 100% guaranteed Telegram alert + pause!)
         if ($this->guardrails->detectExplicitHumanHandoff($burstText)) {
+            $handoffVisuals = [];
             $handoffRes = $this->tools->execute('handoff_to_human', [
                 'reason' => 'Customer requested human support',
                 'summary' => mb_substr($burstText, 0, 500),
-            ], $conversation);
+            ], $conversation, $handoffVisuals);
             $executedTools = [['name' => 'handoff_to_human', 'args' => ['deterministic' => true], 'ok' => (bool) ($handoffRes['ok'] ?? false)]];
             $online = (bool) ($handoffRes['online_now'] ?? $this->guardrails->isSupportOnlineNow());
             $ticketNo = $handoffRes['ticket_number'] ?? null;
@@ -125,11 +126,11 @@ class BotOrchestratorService
             $email = (string) config('bot.support.email', 'support@vynixcore.top');
 
             $reply = $online
-                ? "জি, আপনার অনুরোধটি আমাদের সাপোর্ট টিমের কাছে পৌঁছে দিয়েছি। একজন প্রতিনিধি শীঘ্রই আপনাকে এই চ্যাটে রিপ্লাই দেবেন।"
+                ? 'জি, আপনার অনুরোধটি আমাদের সাপোর্ট টিমের কাছে পৌঁছে দিয়েছি। একজন প্রতিনিধি শীঘ্রই আপনাকে এই চ্যাটে রিপ্লাই দেবেন।'
                 : "জি, আপনার অনুরোধটি আমাদের সাপোর্ট টিমের কাছে পৌঁছে দিয়েছি। আমাদের হিউম্যান সাপোর্ট এখন অফলাইনে আছে ({$hoursBn}), সকালে শুরু হলেই আপনাকে যোগাযোগ করা হবে।";
             $reply .= "\n".($ticketNo ? "• টিকিট নম্বর: {$ticketNo}\n" : '')."• ফোন: {$phone}\n• ইমেইল: {$email}";
 
-            $this->persistAndSend($conversation, $reply, 'guardrail:handoff', $executedTools);
+            $this->persistAndSend($conversation, $reply, 'guardrail:handoff', $executedTools, $handoffVisuals);
 
             return;
         }
@@ -264,20 +265,25 @@ class BotOrchestratorService
 
         // Layer B: Post-LLM Safety Nets (catches voice notes & unusual phrasing when Gemini forgets to invoke tools!)
         $calledNames = array_column($executedToolTrace, 'name');
-        if (! in_array('handoff_to_human', $calledNames, true) && $this->guardrails->replyIndicatesHandoff($cleanReply)) {
+        $alreadyHandedOff = ! empty($visualActions['handoff_triggered']) || in_array('handoff_to_human', $calledNames, true);
+        if (! $alreadyHandedOff && $this->guardrails->replyIndicatesHandoff($cleanReply)) {
             $this->tools->execute('handoff_to_human', [
                 'reason' => 'Auto-escalated from assistant reply',
                 'summary' => mb_substr($burstText, 0, 500),
-            ], $conversation);
+            ], $conversation, $visualActions);
             $executedToolTrace[] = ['name' => 'handoff_to_human', 'args' => ['safety_net' => true], 'ok' => true];
-        } elseif (! in_array('flag_off_topic_or_end', $calledNames, true) && $this->guardrails->replyIndicatesOffTopicRefusal($cleanReply)) {
+        } elseif (! $alreadyHandedOff && ! in_array('flag_off_topic_or_end', $calledNames, true) && $this->guardrails->replyIndicatesOffTopicRefusal($cleanReply)) {
             $this->tools->execute('flag_off_topic_or_end', [
                 'event_type' => 'off_topic',
                 'severity' => 'off_topic',
                 'reason' => 'auto_detected_refusal',
                 'customer_quote' => mb_substr($burstText, 0, 450),
-            ], $conversation);
+            ], $conversation, $visualActions);
             $executedToolTrace[] = ['name' => 'flag_off_topic_or_end', 'args' => ['safety_net' => true], 'ok' => true];
+        }
+
+        if (! empty($visualActions['forward_voice_to_telegram'])) {
+            $this->forwardLatestVoiceIfPresent($conversation, (string) ($visualActions['voice_alert_caption'] ?? ''));
         }
 
         $this->persistAndSend($conversation, $cleanReply, $modelUsed, $executedToolTrace, $visualActions);
@@ -362,6 +368,14 @@ class BotOrchestratorService
                 ];
             }
             $this->messenger->sendBookCards($conversation->external_user_id, $cardElements);
+        }
+
+        // 4. ALWAYS pass thread control AFTER the reply has been delivered to Messenger!
+        if (! empty($visualActions['pass_thread_control']) && $conversation->channel === BotConversation::CHANNEL_MESSENGER) {
+            $this->messenger->passThreadControlToInbox(
+                $conversation->external_user_id,
+                (string) $visualActions['pass_thread_control']
+            );
         }
     }
 
@@ -500,6 +514,40 @@ class BotOrchestratorService
         return $args;
     }
 
+    private function forwardLatestVoiceIfPresent(BotConversation $conversation, string $caption = ''): void
+    {
+        $lastOutId = (int) (BotMessage::query()
+            ->where('bot_conversation_id', $conversation->id)
+            ->where('direction', BotMessage::DIRECTION_OUT)
+            ->max('id') ?? 0);
+
+        $voiceMessages = BotMessage::query()
+            ->where('bot_conversation_id', $conversation->id)
+            ->where('direction', BotMessage::DIRECTION_IN)
+            ->where('id', '>', $lastOutId)
+            ->whereNotNull('attachments')
+            ->orderByDesc('id')
+            ->limit(2)
+            ->get();
+
+        foreach ($voiceMessages as $msg) {
+            foreach ((array) $msg->attachments as $att) {
+                if (! is_array($att) || strtolower((string) ($att['type'] ?? '')) !== 'audio') {
+                    continue;
+                }
+                $fetched = $this->mediaFetcher->fetchAsInlineData($conversation->channel, $att);
+                if ($fetched !== null) {
+                    $label = $caption !== ''
+                        ? $caption
+                        : '🎤 Customer voice note — '.e($conversation->customer_name ?: 'Guest')." (Conv #{$conversation->id})";
+                    $this->telegram->sendAudioAttachment($fetched['data'], $fetched['mime_type'], $label);
+
+                    return;
+                }
+            }
+        }
+    }
+
     private function syncCustomerProfileIfMissing(BotConversation $conversation): void
     {
         if ($conversation->channel !== BotConversation::CHANNEL_MESSENGER) {
@@ -507,7 +555,10 @@ class BotOrchestratorService
         }
 
         $meta = is_array($conversation->meta) ? $conversation->meta : [];
-        if (! empty($conversation->customer_name) && ! empty($meta['profile_pic'])) {
+        $hasAll = ! empty($conversation->customer_name)
+            && ! empty($meta['direct_inbox_url'])
+            && ! empty($meta['profile_pic']);
+        if ($hasAll) {
             return;
         }
 
@@ -515,21 +566,40 @@ class BotOrchestratorService
         if (Cache::has($retryKey)) {
             return;
         }
-        Cache::put($retryKey, true, now()->addHours(12));
-
-        $profile = $this->messenger->fetchUserProfile($conversation->external_user_id);
-        if ($profile === null) {
-            return;
-        }
+        Cache::put($retryKey, true, now()->addMinutes(30));
 
         $updates = [];
-        if (empty($conversation->customer_name) && ! empty($profile['name'])) {
-            $updates['customer_name'] = mb_substr($profile['name'], 0, 160);
+
+        // 1. Page Conversations API gives real Facebook name + direct thread link (works with pages_messaging!).
+        if (empty($conversation->customer_name) || empty($meta['direct_inbox_url'])) {
+            $thread = $this->messenger->fetchConversationThread($conversation->external_user_id);
+            if ($thread !== null) {
+                if (empty($conversation->customer_name) && ! empty($thread['name'])) {
+                    $updates['customer_name'] = mb_substr($thread['name'], 0, 160);
+                }
+                foreach (['thread_id', 'inbox_item_id', 'direct_inbox_url', 'fb_inbox_url'] as $k) {
+                    if (! empty($thread[$k])) {
+                        $meta[$k] = $thread[$k];
+                    }
+                }
+                $updates['meta'] = $meta;
+            }
         }
-        if (! empty($profile['profile_pic'])) {
-            $meta['profile_pic'] = $profile['profile_pic'];
-            $updates['meta'] = $meta;
+
+        // 2. Graph User Profile API gives profile_pic (when Business Asset User Profile Access is granted).
+        if (empty($meta['profile_pic']) || (empty($conversation->customer_name) && empty($updates['customer_name']))) {
+            $profile = $this->messenger->fetchUserProfile($conversation->external_user_id);
+            if ($profile !== null) {
+                if (empty($conversation->customer_name) && empty($updates['customer_name']) && ! empty($profile['name'])) {
+                    $updates['customer_name'] = mb_substr($profile['name'], 0, 160);
+                }
+                if (! empty($profile['profile_pic'])) {
+                    $meta['profile_pic'] = $profile['profile_pic'];
+                    $updates['meta'] = $meta;
+                }
+            }
         }
+
         if ($updates !== []) {
             $conversation->forceFill($updates)->save();
         }

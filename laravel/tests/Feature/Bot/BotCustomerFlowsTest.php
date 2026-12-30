@@ -220,17 +220,22 @@ it('hands off thread to human inbox, pauses bot, and creates escalated SupportTi
         'last_user_message_at' => now(),
     ]);
 
+    $visuals = [];
     $tools = app(BotToolRegistry::class);
     $res = $tools->execute('handoff_to_human', [
         'reason' => 'Payment dispute',
         'summary' => 'Customer wants to talk to a real human agent.',
-    ], $conv);
+    ], $conv, $visuals);
 
     $conv->refresh();
     expect($res['ok'])->toBeTrue()
         ->and($res['handed_off'])->toBeTrue()
         ->and($conv->mode)->toBe(BotConversation::MODE_HUMAN_HANDOFF)
-        ->and(SupportTicket::query()->where('status', 'escalated')->count())->toBe(1);
+        ->and(SupportTicket::query()->where('status', 'escalated')->count())->toBe(1)
+        ->and($visuals['pass_thread_control'] ?? null)->toBe('Payment dispute')
+        ->and($visuals['handoff_triggered'] ?? false)->toBeTrue()
+        ->and($visuals['action_buttons'][0]['payload'] ?? null)->toBe('RESUME_BOT');
 
-    Http::assertSent(fn ($req) => str_contains($req->url(), 'pass_thread_control'));
+    // pass_thread_control is intentionally deferred until BotOrchestratorService delivers the reply.
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'pass_thread_control'));
 });
