@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\BotConversation;
+use App\Models\BotMessage;
+use App\Services\Bot\BotGuardrailService;
+use App\Services\Bot\MetaMessengerClient;
+use App\Services\Bot\MetaWhatsAppClient;
+use App\Services\Bot\TelegramAlertService;
+use App\Services\SmsGatewayService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * 2-way owner control webhook for @Learnvowagentbot.
+ * Strictly protected by secret token header + owner_chat_id allowlist.
+ */
+class TelegramWebhookController extends Controller
+{
+    public function handle(
+        Request $request,
+        TelegramAlertService $telegram,
+        BotGuardrailService $guardrails,
+        MetaMessengerClient $messenger,
+        MetaWhatsAppClient $whatsapp,
+        SmsGatewayService $smsGateway,
+    ): JsonResponse {
+        $expectedSecret = (string) config('bot.telegram.webhook_secret', '');
+        if ($expectedSecret !== '') {
+            $provided = (string) $request->header('X-Telegram-Bot-Api-Secret-Token', '');
+            if ($provided === '' || ! hash_equals($expectedSecret, $provided)) {
+                return response()->json(['error' => 'Invalid Telegram secret'], 403);
+            }
+        }
+
+        $ownerChatId = (string) config('bot.telegram.owner_chat_id', '');
+        $payload = $request->all();
+
+        // 1. Inline keyboard button clicks
+        if (isset($payload['callback_query']) && is_array($payload['callback_query'])) {
+            $cb = $payload['callback_query'];
+            $fromChat = (string) ($cb['message']['chat']['id'] ?? $cb['from']['id'] ?? '');
+            $cbId = (string) ($cb['id'] ?? '');
+            if ($ownerChatId === '' || $fromChat !== $ownerChatId) {
+                return response()->json(['status' => 'ignored']);
+            }
+
+            $data = (string) ($cb['data'] ?? '');
+            if (preg_match('/^(resume|pause|block|unblock):(\d+)$/', $data, $m)) {
+                $action = $m[1];
+                $convId = (int) $m[2];
+                $msg = $this->applyConversationAction($action, $convId, $messenger);
+                $telegram->answerCallback($cbId, $msg);
+                $telegram->sendHtml("✅ {$msg}", [], $ownerChatId);
+            }
+
+            return response()->json(['status' => 'ok']);
+        }
+
+        // 2. Direct owner commands
+        $message = $payload['message'] ?? null;
+        if (! is_array($message)) {
+            return response()->json(['status' => 'ignored']);
+        }
+
+        $chatId = (string) ($message['chat']['id'] ?? '');
+        if ($ownerChatId === '' || $chatId !== $ownerChatId) {
+            return response()->json(['status' => 'ignored']);
+        }
+
+        $text = trim((string) ($message['text'] ?? ''));
+        if ($text === '') {
+            return response()->json(['status' => 'ok']);
+        }
+
+        if ($text === '/start' || $text === '/help') {
+            $telegram->sendHtml(
+                "🤖 <b>LearnVow Agent Command Center Ready!</b>\n\n"
+                ."• <code>/status</code> — Live bot & gateway health\n"
+                ."• <code>/reply &lt;id&gt; &lt;text&gt;</code> — Reply straight to customer\n"
+                ."• <code>/resume &lt;id&gt;</code> — Resume AI bot for conversation\n"
+                ."• <code>/pause &lt;id&gt;</code> — Pause AI bot (human takeover)\n"
+                ."• <code>/block &lt;id&gt;</code> — Silence spammer\n"
+                ."• <code>/unblock &lt;id&gt;</code> — Unblock conversation\n"
+                ."• <code>/bot on</code> / <code>/bot off</code> — Master kill switch",
+                [],
+                $ownerChatId
+            );
+        } elseif ($text === '/status') {
+            $enabled = $guardrails->isGloballyEnabled() ? '🟢 ON' : '🔴 OFF';
+            $todayAi = $guardrails->todayGlobalCount();
+            $globalCap = (int) config('bot.limits.global_per_day', 1200);
+            $handoffs = BotConversation::query()->where('mode', BotConversation::MODE_HUMAN_HANDOFF)->count();
+            $totalConvs = BotConversation::query()->count();
+            $gw = $smsGateway->heartbeatInfo();
+            $gwState = $gw['is_online'] ? '🟢 Online' : '⚪ Offline';
+            $supportState = $guardrails->isSupportOnlineNow() ? '🟢 Online' : '🌙 After-Hours';
+
+            $telegram->sendHtml(
+                "📊 <b>LearnVow Bot Status</b>\n"
+                ."━━━━━━━━━━━━━━━━\n"
+                ."<b>AI Bot:</b> {$enabled}\n"
+                ."<b>Today AI Replies:</b> {$todayAi} / {$globalCap}\n"
+                ."<b>Active Handoffs:</b> {$handoffs}\n"
+                ."<b>Total Conversations:</b> {$totalConvs}\n"
+                ."<b>SMS Gateway:</b> {$gwState}\n"
+                ."<b>Support Hours:</b> {$supportState}",
+                [],
+                $ownerChatId
+            );
+        } elseif ($text === '/bot on') {
+            $guardrails->setGloballyEnabled(true);
+            $telegram->sendHtml('🟢 <b>LearnVow AI Bot is now ON.</b>', [], $ownerChatId);
+        } elseif ($text === '/bot off') {
+            $guardrails->setGloballyEnabled(false);
+            $telegram->sendHtml('🔴 <b>LearnVow AI Bot is now PAUSED globally.</b>', [], $ownerChatId);
+        } elseif (preg_match('/^\/reply\s+(\d+)\s+(.+)$/s', $text, $m)) {
+            $conv = BotConversation::query()->find((int) $m[1]);
+            $replyBody = trim($m[2]);
+            if ($conv === null) {
+                $telegram->sendHtml("❌ Conversation #{$m[1]} not found.", [], $ownerChatId);
+            } else {
+                $sent = $conv->channel === BotConversation::CHANNEL_MESSENGER
+                    ? $messenger->sendText($conv->external_user_id, $replyBody)
+                    : $whatsapp->sendText($conv->external_user_id, $replyBody);
+
+                $conv->forceFill([
+                    'mode' => BotConversation::MODE_HUMAN_HANDOFF,
+                    'handoff_at' => $conv->handoff_at ?: now(),
+                    'handoff_reason' => 'Owner replied via Telegram',
+                ])->save();
+
+                BotMessage::query()->create([
+                    'bot_conversation_id' => $conv->id,
+                    'direction' => BotMessage::DIRECTION_OUT,
+                    'sender_type' => BotMessage::SENDER_HUMAN_AGENT,
+                    'body' => $replyBody,
+                    'created_at' => now(),
+                ]);
+
+                $telegram->sendHtml(
+                    $sent
+                        ? "✅ Sent to <b>#{$conv->id}</b> ({$conv->channel}). Bot remains paused until <code>/resume {$conv->id}</code>."
+                        : "⚠️ Saved reply for <b>#{$conv->id}</b>, but Meta API delivery returned false (check 24h window/token).",
+                    [],
+                    $ownerChatId
+                );
+            }
+        } elseif (preg_match('/^\/(resume|pause|block|unblock)\s+(\d+)$/', $text, $m)) {
+            $msg = $this->applyConversationAction($m[1], (int) $m[2], $messenger);
+            $telegram->sendHtml("✅ {$msg}", [], $ownerChatId);
+        } else {
+            $telegram->sendHtml('Send <code>/help</code> to see available LearnVow Bot commands.', [], $ownerChatId);
+        }
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    private function applyConversationAction(string $action, int $convId, MetaMessengerClient $messenger): string
+    {
+        $conv = BotConversation::query()->find($convId);
+        if ($conv === null) {
+            return "Conversation #{$convId} not found.";
+        }
+
+        return match ($action) {
+            'resume', 'unblock' => (function () use ($conv, $messenger): string {
+                $conv->forceFill([
+                    'mode' => BotConversation::MODE_BOT_ACTIVE,
+                    'handoff_reason' => null,
+                ])->save();
+                if ($conv->channel === BotConversation::CHANNEL_MESSENGER) {
+                    $messenger->takeThreadControl($conv->external_user_id, 'telegram_owner_resumed');
+                }
+
+                return "Conv #{$conv->id} resumed (Bot Active).";
+            })(),
+            'pause' => (function () use ($conv, $messenger): string {
+                $conv->forceFill([
+                    'mode' => BotConversation::MODE_HUMAN_HANDOFF,
+                    'handoff_at' => now(),
+                    'handoff_reason' => 'Paused by owner via Telegram',
+                ])->save();
+                if ($conv->channel === BotConversation::CHANNEL_MESSENGER) {
+                    $messenger->passThreadControlToInbox($conv->external_user_id, 'telegram_owner_paused');
+                }
+
+                return "Conv #{$conv->id} paused (Human Handoff).";
+            })(),
+            'block' => (function () use ($conv): string {
+                $conv->forceFill([
+                    'mode' => BotConversation::MODE_BLOCKED,
+                    'handoff_reason' => 'Blocked by owner via Telegram',
+                ])->save();
+
+                return "Conv #{$conv->id} BLOCKED (bot will stay completely silent).";
+            })(),
+            default => 'Unknown action.',
+        };
+    }
+}

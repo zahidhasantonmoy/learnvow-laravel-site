@@ -19,7 +19,6 @@ use App\Models\WalletTransaction;
 use App\Services\AdminOperationsService;
 use App\Services\AuthService;
 use App\Services\BillingService;
-use App\Services\EmailVerificationService;
 use App\Services\SmsGatewayService;
 use App\Support\PhoneNormalizer;
 use Illuminate\Support\Facades\Cache;
@@ -36,13 +35,14 @@ class BotToolRegistry
         private readonly AdminOperationsService $admin,
         private readonly AuthService $auth,
         private readonly BillingService $billing,
-        private readonly EmailVerificationService $emailVerify,
         private readonly SmsGatewayService $smsGateway,
         private readonly MetaMessengerClient $messenger,
+        private readonly BotGuardrailService $guardrails,
+        private readonly TelegramAlertService $telegram,
     ) {}
 
     /**
-     * Gemini function_declarations schema for all 13 LearnVow tools.
+     * Gemini function_declarations schema for all 18 LearnVow v2.0 tools.
      *
      * @return list<array<string, mixed>>
      */
@@ -51,7 +51,7 @@ class BotToolRegistry
         return [
             [
                 'name' => 'search_books',
-                'description' => 'Search live published books on LearnVow (vynixcore.top) by title, author, topic, or Bangla keyword.',
+                'description' => 'Search live published books on LearnVow (vynixcore.top) by title, author, topic, or Bangla keyword. Also triggers visual book cards.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
@@ -62,8 +62,30 @@ class BotToolRegistry
                 ],
             ],
             [
+                'name' => 'get_trending_or_recommended_books',
+                'description' => 'Get popular/trending published books (optionally by category or free/paid/subscription filter) to engage customers or offer alternatives when a book is unavailable.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'category' => ['type' => 'STRING', 'description' => 'Optional category name or slug (e.g. fiction, islamic, self-help, technology)'],
+                        'filter' => ['type' => 'STRING', 'description' => 'Optional filter: all, free, paid, or subscription'],
+                    ],
+                ],
+            ],
+            [
+                'name' => 'send_book_cover_preview',
+                'description' => 'Send the actual book cover image from vynixcore.top to the customer in chat so they can visually confirm the exact book ("স্যার, আপনি কি এই বইটার কথাই বলছেন?").',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'book_slug' => ['type' => 'STRING', 'description' => 'Exact book slug from search_books or get_book_details'],
+                    ],
+                    'required' => ['book_slug'],
+                ],
+            ],
+            [
                 'name' => 'get_book_details',
-                'description' => 'Get full details (price, free/paid/subscription status, author, pages, sample link, audiobook/print availability) for a specific LearnVow book.',
+                'description' => 'Get full details (price, free/paid/subscription status, author, pages, cover, sample link, audiobook/print availability) for a specific LearnVow book.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
@@ -73,13 +95,37 @@ class BotToolRegistry
                 ],
             ],
             [
+                'name' => 'log_book_request',
+                'description' => 'Log an unavailable book request when a customer asks for a book not yet published on LearnVow so the owner tracks buyer demand in Admin & Telegram.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'book_title' => ['type' => 'STRING', 'description' => 'Requested book title'],
+                        'author_name' => ['type' => 'STRING', 'description' => 'Optional author name'],
+                    ],
+                    'required' => ['book_title'],
+                ],
+            ],
+            [
+                'name' => 'preview_coupon_for_book',
+                'description' => 'OTP-LINKED ONLY: Check if a coupon code is valid for a specific book and calculate the exact discounted BDT price.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'book_slug' => ['type' => 'STRING', 'description' => 'Exact book slug'],
+                        'coupon_code' => ['type' => 'STRING', 'description' => 'Coupon code typed by customer'],
+                    ],
+                    'required' => ['book_slug', 'coupon_code'],
+                ],
+            ],
+            [
                 'name' => 'get_pricing_and_payment_info',
                 'description' => 'Get live LearnVow Premium price, trial days, bKash/Nagad Send Money numbers, and refund/author rules.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
             ],
             [
                 'name' => 'get_support_contact_info',
-                'description' => 'Get official LearnVow human support hours, phone number, email address, and web ticket URL.',
+                'description' => 'Get official LearnVow human support hours, live online/offline status, phone number, email, and ticket URL.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
             ],
             [
@@ -96,7 +142,7 @@ class BotToolRegistry
             ],
             [
                 'name' => 'verify_otp_and_link_account',
-                'description' => 'Verify the 6-digit OTP and link an EXISTING LearnVow account to this Messenger/WhatsApp chat.',
+                'description' => 'Verify the 6-digit OTP and link an EXISTING LearnVow account to this chat.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
@@ -121,12 +167,12 @@ class BotToolRegistry
             ],
             [
                 'name' => 'unlink_my_account',
-                'description' => 'Immediately disconnect the linked LearnVow account from this Messenger/WhatsApp chat.',
+                'description' => 'Immediately disconnect the linked LearnVow account from this chat.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
             ],
             [
                 'name' => 'get_my_account_summary',
-                'description' => 'OTP-LINKED ONLY: View active plan, subscription expiry, Account Balance (অ্যাকাউন্ট ব্যালেন্স), owned books count, and active devices (x/3).',
+                'description' => 'OTP-LINKED ONLY: View active plan, subscription expiry, Account Balance, owned books count, and active devices (x/3).',
                 'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
             ],
             [
@@ -168,7 +214,7 @@ class BotToolRegistry
             ],
             [
                 'name' => 'handoff_to_human',
-                'description' => 'Transfer this conversation to a real human support agent, pause AI auto-replies, create a SupportTicket in Admin panel, and return official human contact details.',
+                'description' => 'Transfer this conversation to a real human support agent, pause AI auto-replies, create a SupportTicket, alert owner on Telegram immediately, and return official support contact details.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
@@ -178,19 +224,36 @@ class BotToolRegistry
                     'required' => ['reason', 'summary'],
                 ],
             ],
+            [
+                'name' => 'flag_off_topic_or_end',
+                'description' => 'Call with event_type=off_topic whenever customer asks something outside LearnVow (politics, general knowledge, ops probes), OR event_type=conversation_end when the customer is wrapping up/saying goodbye.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'event_type' => ['type' => 'STRING', 'description' => 'off_topic or conversation_end'],
+                        'reason' => ['type' => 'STRING', 'description' => 'Brief reason'],
+                    ],
+                    'required' => ['event_type'],
+                ],
+            ],
         ];
     }
 
     /**
      * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions  Collected outbound images/cards/quick replies for Orchestrator
      * @return array<string, mixed>
      */
-    public function execute(string $name, array $args, BotConversation $conversation): array
+    public function execute(string $name, array $args, BotConversation $conversation, array &$visualActions = []): array
     {
         try {
             return match ($name) {
-                'search_books' => $this->searchBooks($args),
+                'search_books' => $this->searchBooks($args, $visualActions),
+                'get_trending_or_recommended_books' => $this->getTrendingBooks($args, $visualActions),
+                'send_book_cover_preview' => $this->sendBookCoverPreview($args, $visualActions),
                 'get_book_details' => $this->getBookDetails($args),
+                'log_book_request' => $this->logBookRequest($args, $conversation, $visualActions),
+                'preview_coupon_for_book' => $this->previewCoupon($args, $conversation),
                 'get_pricing_and_payment_info' => $this->getPricingAndPaymentInfo(),
                 'get_support_contact_info' => $this->getSupportContactInfo(),
                 'request_account_otp' => $this->requestAccountOtp($args, $conversation),
@@ -199,9 +262,10 @@ class BotToolRegistry
                 'unlink_my_account' => $this->unlinkMyAccount($conversation),
                 'get_my_account_summary' => $this->getMyAccountSummary($conversation),
                 'diagnose_my_orders' => $this->diagnoseMyOrders($args, $conversation),
-                'create_order_in_chat' => $this->createOrderInChat($args, $conversation),
+                'create_order_in_chat' => $this->createOrderInChat($args, $conversation, $visualActions),
                 'submit_or_fix_payment_trx' => $this->submitOrFixPaymentTrx($args, $conversation),
                 'handoff_to_human' => $this->handoffToHuman($args, $conversation),
+                'flag_off_topic_or_end' => $this->flagOffTopicOrEnd($args, $conversation),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
         } catch (Throwable $e) {
@@ -217,23 +281,16 @@ class BotToolRegistry
 
     /**
      * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
      * @return array<string, mixed>
      */
-    private function searchBooks(array $args): array
+    private function searchBooks(array $args, array &$visualActions): array
     {
         $queryText = trim((string) ($args['query'] ?? ''));
         $filter = strtolower(trim((string) ($args['filter'] ?? 'all')));
-        $baseUrl = $this->siteUrl();
 
         $query = Book::query()->published()->with(['author:id,pen_name', 'category:id,name,name_en']);
-
-        if ($filter === 'free') {
-            $query->where('is_free', true);
-        } elseif ($filter === 'paid') {
-            $query->where('is_free', false);
-        } elseif ($filter === 'subscription') {
-            $query->where('is_subscription_included', true);
-        }
+        $this->applyCatalogFilter($query, $filter);
 
         if ($queryText !== '') {
             $like = '%'.$queryText.'%';
@@ -247,22 +304,183 @@ class BotToolRegistry
         }
 
         $books = $query->orderByDesc('reads_count')->limit(5)->get();
+        $formatted = $this->formatBooks($books);
+
+        if ($formatted !== []) {
+            $visualActions['book_cards'] = $formatted;
+            $visualActions['quick_replies'] = [
+                ['title' => 'ফ্রি স্যাম্পল পড়ুন', 'payload' => 'ফ্রি স্যাম্পল কিভাবে পড়বো?'],
+                ['title' => 'Premium (৳৯৯)', 'payload' => 'LearnVow Premium এর দাম কত?'],
+                ['title' => 'অন্য বই খুঁজুন', 'payload' => 'জনপ্রিয় বই দেখান'],
+            ];
+        }
 
         return [
             'ok' => true,
-            'count' => $books->count(),
-            'books' => $books->map(fn (Book $b): array => [
-                'title' => $b->title,
-                'title_en' => $b->title_en,
-                'slug' => $b->slug,
-                'author' => $b->author?->pen_name,
-                'category' => $b->category?->name_en ?: $b->category?->name,
-                'is_free' => (bool) $b->is_free,
-                'price_bdt' => $b->is_free ? 'Free' : '৳'.number_format(((int) $b->price_bdt) / 100, 0),
-                'subscription_included' => (bool) $b->is_subscription_included,
-                'url' => "{$baseUrl}/bn/books/{$b->slug}",
-            ])->all(),
+            'count' => count($formatted),
+            'books' => $formatted,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
+     * @return array<string, mixed>
+     */
+    private function getTrendingBooks(array $args, array &$visualActions): array
+    {
+        $category = trim((string) ($args['category'] ?? ''));
+        $filter = strtolower(trim((string) ($args['filter'] ?? 'all')));
+
+        $query = Book::query()->published()->with(['author:id,pen_name', 'category:id,name,name_en']);
+        $this->applyCatalogFilter($query, $filter);
+
+        if ($category !== '') {
+            $like = '%'.$category.'%';
+            $query->whereHas('category', function ($cq) use ($like, $category): void {
+                $cq->where('slug', $category)
+                    ->orWhere('name', 'like', $like)
+                    ->orWhere('name_en', 'like', $like);
+            });
+        }
+
+        $books = $query->orderByDesc('reads_count')->limit(4)->get();
+        $formatted = $this->formatBooks($books);
+
+        if ($formatted !== []) {
+            $visualActions['book_cards'] = $formatted;
+            $visualActions['quick_replies'] = [
+                ['title' => 'ফ্রি বই দেখুন', 'payload' => 'ফ্রি বই দেখুন'],
+                ['title' => 'Premium (৳৯৯)', 'payload' => 'LearnVow Premium এর দাম কত?'],
+                ['title' => 'অর্ডার চেক', 'payload' => 'আমি আমার অর্ডার চেক করতে চাই'],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'count' => count($formatted),
+            'books' => $formatted,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
+     * @return array<string, mixed>
+     */
+    private function sendBookCoverPreview(array $args, array &$visualActions): array
+    {
+        $slug = trim((string) ($args['book_slug'] ?? ''));
+        $book = Book::query()
+            ->published()
+            ->with(['author:id,pen_name'])
+            ->where('slug', $slug)
+            ->first();
+
+        if ($book === null) {
+            return ['ok' => false, 'error' => 'Book not found for cover preview. Call search_books first.'];
+        }
+
+        $covers = $book->coverUrls();
+        $coverUrl = $covers['detail'] ?? $covers['card'] ?? $covers['thumb'] ?? null;
+        $baseUrl = $this->siteUrl();
+        $priceLabel = $book->is_free ? 'Free' : '৳'.number_format(((int) $book->price_bdt) / 100, 0);
+
+        if ($coverUrl && str_starts_with($coverUrl, 'https://')) {
+            $visualActions['images'][] = [
+                'url' => $coverUrl,
+                'caption' => "{$book->title} ({$priceLabel}) — {$baseUrl}/bn/books/{$book->slug}",
+            ];
+        }
+
+        $visualActions['quick_replies'] = [
+            ['title' => 'হ্যাঁ, এটাই!', 'payload' => "হ্যাঁ, আমি {$book->title} বইটাই চাই"],
+            ['title' => 'ফ্রি স্যাম্পল', 'payload' => "{$book->slug} বইয়ের ফ্রি স্যাম্পল লিংক দাও"],
+            ['title' => $book->is_free ? 'পড়তে চাই' : 'অর্ডার করুন', 'payload' => $book->is_free ? "{$book->title} কিভাবে পড়ব?" : "{$book->slug} বইটি অর্ডার করতে চাই"],
+            ['title' => 'অন্য বই খুঁজুন', 'payload' => 'জনপ্রিয় বই দেখান'],
+        ];
+
+        return [
+            'ok' => true,
+            'cover_queued' => ! empty($coverUrl),
+            'cover_url' => $coverUrl,
+            'title' => $book->title,
+            'author' => $book->author?->pen_name,
+            'price_bdt' => $priceLabel,
+            'url' => "{$baseUrl}/bn/books/{$book->slug}",
+            'sample_reader_url' => "{$baseUrl}/reader/{$book->slug}",
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
+     * @return array<string, mixed>
+     */
+    private function logBookRequest(array $args, BotConversation $conversation, array &$visualActions): array
+    {
+        $title = mb_substr(trim((string) ($args['book_title'] ?? '')), 0, 160);
+        $author = mb_substr(trim((string) ($args['author_name'] ?? '')), 0, 120);
+        if ($title === '') {
+            return ['ok' => false, 'error' => 'book_title is required.'];
+        }
+
+        $linkedUser = $conversation->linkedUser();
+        if (Schema::hasTable('support_tickets')) {
+            $ticket = SupportTicket::query()->create([
+                'user_id' => $linkedUser?->id,
+                'requester_name' => $linkedUser?->name ?: ($conversation->customer_name ?: 'Chat Reader'),
+                'requester_email' => $linkedUser?->email ?: ($linkedUser?->phone ?: "{$conversation->channel}:{$conversation->external_user_id}"),
+                'subject' => '[Book Request] '.$title.($author !== '' ? " — {$author}" : ''),
+                'status' => 'open',
+                'last_replied_by' => $linkedUser?->id,
+                'last_replied_at' => now(),
+            ]);
+
+            SupportMessage::query()->create([
+                'support_ticket_id' => $ticket->id,
+                'sender_id' => $linkedUser?->id,
+                'sender_role' => $linkedUser ? 'reader' : 'guest',
+                'body' => "Requested unavailable book via {$conversation->channel} (Conv #{$conversation->id}).\nTitle: {$title}\nAuthor: ".($author !== '' ? $author : 'Unknown'),
+                'is_internal' => false,
+            ]);
+        }
+
+        $this->telegram->notifyBookRequest($conversation, $title, $author !== '' ? $author : null);
+
+        $visualActions['quick_replies'] = [
+            ['title' => 'জনপ্রিয় বই দেখুন', 'payload' => 'জনপ্রিয় বই দেখান'],
+            ['title' => 'ফ্রি বই দেখুন', 'payload' => 'ফ্রি বই দেখুন'],
+            ['title' => 'Premium (৳৯৯)', 'payload' => 'LearnVow Premium এর দাম কত?'],
+        ];
+
+        return [
+            'ok' => true,
+            'logged' => true,
+            'book_title' => $title,
+            'message' => 'Book request logged for the LearnVow team.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function previewCoupon(array $args, BotConversation $conversation): array
+    {
+        $user = $conversation->linkedUser();
+        if ($user === null) {
+            return ['ok' => false, 'error' => 'AUTH_REQUIRED: Please verify your LearnVow account with OTP first to validate coupons.'];
+        }
+
+        $book = Book::query()->published()->where('slug', trim((string) ($args['book_slug'] ?? '')))->first();
+        if ($book === null) {
+            return ['ok' => false, 'error' => 'Book not found.'];
+        }
+
+        $preview = $this->billing->previewCouponForBook($user, $book, trim((string) ($args['coupon_code'] ?? '')));
+
+        return ['ok' => true, 'coupon_preview' => $preview];
     }
 
     /**
@@ -288,6 +506,8 @@ class BotToolRegistry
             return ['ok' => false, 'error' => 'Book not found in published catalog.'];
         }
 
+        $covers = $book->coverUrls();
+
         return [
             'ok' => true,
             'book' => [
@@ -305,6 +525,7 @@ class BotToolRegistry
                 'has_audiobook' => (bool) $book->has_audiobook,
                 'bd_pod_available' => (bool) $book->bd_pod,
                 'print_pdf_available' => (bool) $book->print_pdf,
+                'cover_url' => $covers['card'] ?? $covers['detail'] ?? $covers['thumb'] ?? null,
                 'url' => "{$baseUrl}/bn/books/{$book->slug}",
                 'sample_reader_url' => "{$baseUrl}/reader/{$book->slug}",
             ],
@@ -346,6 +567,7 @@ class BotToolRegistry
 
         return [
             'ok' => true,
+            'online_now' => $this->guardrails->isSupportOnlineNow(),
             'hours_bn' => $this->settingOrConfig('bot_support_hours_bn', 'bot.support.hours_bn'),
             'hours_en' => $this->settingOrConfig('bot_support_hours_en', 'bot.support.hours_en'),
             'phone' => $this->settingOrConfig('bot_support_phone', 'bot.support.phone'),
@@ -396,17 +618,10 @@ class BotToolRegistry
         $existing = User::query()->where('phone', $phone)->first();
 
         if ($purpose === 'link_existing' && $existing === null) {
-            return [
-                'ok' => false,
-                'error' => 'No LearnVow account found for this phone number. Ask if they would like to create a new account (Name + Phone + OTP).',
-            ];
+            return ['ok' => false, 'error' => 'No LearnVow account found for this phone number. Ask if they would like to create a new account (Name + Phone + OTP).'];
         }
-
         if ($purpose === 'register_new' && $existing !== null) {
-            return [
-                'ok' => false,
-                'error' => 'An account already exists with this phone number. Switch to link_existing OTP flow.',
-            ];
+            return ['ok' => false, 'error' => 'An account already exists with this phone number. Switch to link_existing OTP flow.'];
         }
 
         $this->auth->requestOtp($phone, null, 'auth');
@@ -438,21 +653,14 @@ class BotToolRegistry
             if (! is_string($hash) || ! Hash::check($code, $hash)) {
                 return ['ok' => false, 'error' => 'Invalid or expired email OTP code.'];
             }
-
             $user = User::query()->where('email', $email)->first();
             if ($user === null) {
                 return ['ok' => false, 'error' => 'Account not found.'];
             }
-
             Cache::forget($this->emailOtpKey($conversation, $email));
             $this->bindUserLink($conversation, $user, 'email_otp');
 
-            return [
-                'ok' => true,
-                'user_name' => $user->name,
-                'plan' => $user->plan,
-                'message' => 'Account linked successfully via Email OTP!',
-            ];
+            return ['ok' => true, 'user_name' => $user->name, 'plan' => $user->plan, 'message' => 'Account linked successfully via Email OTP!'];
         }
 
         $phone = PhoneNormalizer::normalize($rawContact);
@@ -467,12 +675,7 @@ class BotToolRegistry
         }
         $this->bindUserLink($conversation, $user, 'phone_otp');
 
-        return [
-            'ok' => true,
-            'user_name' => $user->name,
-            'plan' => $user->plan,
-            'message' => 'Account linked successfully via Phone OTP!',
-        ];
+        return ['ok' => true, 'user_name' => $user->name, 'plan' => $user->plan, 'message' => 'Account linked successfully via Phone OTP!'];
     }
 
     /**
@@ -524,14 +727,13 @@ class BotToolRegistry
         });
 
         $this->bindUserLink($conversation, $user, 'chat_register');
+        $this->telegram->notifySaleOrSignup(
+            '🎉',
+            'NEW READER SIGNUP VIA BOT',
+            "Name: {$user->name}\nPhone: {$phone}\nChannel: ".ucfirst($conversation->channel)."\nConv: #{$conversation->id}"
+        );
 
-        return [
-            'ok' => true,
-            'user_name' => $user->name,
-            'phone' => $phone,
-            'plan' => $user->plan,
-            'message' => 'New LearnVow Reader account created and linked!',
-        ];
+        return ['ok' => true, 'user_name' => $user->name, 'phone' => $phone, 'plan' => $user->plan, 'message' => 'New LearnVow Reader account created and linked!'];
     }
 
     /**
@@ -575,10 +777,7 @@ class BotToolRegistry
             'wallet_balance_bdt' => '৳'.number_format($balancePoisha / 100, 2),
             'owned_books_count' => $ownedCount,
             'active_devices' => "{$activeDevices}/{$maxDevices}",
-            'subscription' => $activeSub ? [
-                'status' => $activeSub->status,
-                'ends_at' => $activeSub->ends_at?->toDateTimeString(),
-            ] : null,
+            'subscription' => $activeSub ? ['status' => $activeSub->status, 'ends_at' => $activeSub->ends_at?->toDateTimeString()] : null,
             'device_management_url' => $this->siteUrl().'/account/devices',
             'library_url' => $this->siteUrl().'/library',
         ];
@@ -630,6 +829,18 @@ class BotToolRegistry
                 default => strtoupper((string) $order->status),
             };
 
+            if (in_array($diagnosis, ['DUPLICATE_TRX_FLAGGED', 'SMS_AMOUNT_OR_PROVIDER_MISMATCH', 'AMOUNT_MISMATCH'], true) && $latestPayment) {
+                $this->telegram->notifyPaymentAlert(
+                    $conversation,
+                    'PAYMENT ISSUE / MISMATCH',
+                    $order->order_number,
+                    (string) $latestPayment->provider,
+                    (string) $latestPayment->trx_id,
+                    '৳'.number_format(((int) $latestPayment->amount_poisha) / 100, 0),
+                    $diagnosis
+                );
+            }
+
             $diagnostics[] = [
                 'order_number' => $order->order_number,
                 'type' => $order->type,
@@ -660,9 +871,10 @@ class BotToolRegistry
 
     /**
      * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
      * @return array<string, mixed>
      */
-    private function createOrderInChat(array $args, BotConversation $conversation): array
+    private function createOrderInChat(array $args, BotConversation $conversation, array &$visualActions): array
     {
         $user = $conversation->linkedUser();
         if ($user === null) {
@@ -696,6 +908,12 @@ class BotToolRegistry
         } else {
             return ['ok' => false, 'error' => 'Invalid order_type. Use book, subscription, or free_trial.'];
         }
+
+        $visualActions['quick_replies'] = [
+            ['title' => 'bKash এ পে করেছি', 'payload' => "Order {$order->order_number} এর জন্য bKash এ পে করেছি, TrxID পাঠাচ্ছি"],
+            ['title' => 'Nagad এ পে করেছি', 'payload' => "Order {$order->order_number} এর জন্য Nagad এ পে করেছি, TrxID পাঠাচ্ছি"],
+            ['title' => 'সাপোর্টে কথা বলব', 'payload' => 'আমি মানুষের সাথে কথা বলতে চাই'],
+        ];
 
         return [
             'ok' => true,
@@ -746,26 +964,31 @@ class BotToolRegistry
 
         $hasPriorPayment = $order->payments()->where('method', 'manual')->exists();
         if ($hasPriorPayment && $order->status === 'payment_submitted') {
-            $payment = $this->billing->replaceManualPaymentTrx(
-                order: $order,
-                user: $user,
-                provider: $provider,
-                trxId: $trxId,
-                amountPoisha: (int) $order->total_poisha,
-                senderNumber: $senderNumber ?: null,
-            );
+            $payment = $this->billing->replaceManualPaymentTrx($order, $user, $provider, $trxId, (int) $order->total_poisha, $senderNumber ?: null);
         } else {
-            $payment = $this->billing->submitManualPayment(
-                order: $order,
-                user: $user,
-                provider: $provider,
-                trxId: $trxId,
-                amountPoisha: (int) $order->total_poisha,
-                senderNumber: $senderNumber ?: null,
-            );
+            $payment = $this->billing->submitManualPayment($order, $user, $provider, $trxId, (int) $order->total_poisha, $senderNumber ?: null);
         }
 
         $order->refresh();
+        $amountBdt = '৳'.number_format(((int) $order->total_poisha) / 100, 0);
+
+        if ($payment->status === 'verified') {
+            $this->telegram->notifySaleOrSignup(
+                '🎉',
+                'AUTO-VERIFIED SALE VIA BOT',
+                "Customer: {$user->name}\nOrder: {$order->order_number}\nAmount: {$amountBdt} (".strtoupper($provider).")\nTrxID: {$trxId}"
+            );
+        } else {
+            $this->telegram->notifyPaymentAlert(
+                $conversation,
+                'NEW MANUAL TRXID SUBMITTED',
+                $order->order_number,
+                $provider,
+                $trxId,
+                $amountBdt,
+                'Awaiting Admin / SMS verification'
+            );
+        }
 
         return [
             'ok' => true,
@@ -790,6 +1013,7 @@ class BotToolRegistry
         $reason = mb_substr(trim((string) ($args['reason'] ?? 'Customer requested human support')), 0, 240);
         $summary = mb_substr(trim((string) ($args['summary'] ?? '')), 0, 2000);
         $linkedUser = $conversation->linkedUser();
+        $onlineNow = $this->guardrails->isSupportOnlineNow();
 
         $conversation->forceFill([
             'mode' => BotConversation::MODE_HUMAN_HANDOFF,
@@ -817,33 +1041,92 @@ class BotToolRegistry
                 'support_ticket_id' => $ticket->id,
                 'sender_id' => $linkedUser?->id,
                 'sender_role' => $linkedUser ? 'reader' : 'guest',
-                'body' => "Channel: {$conversation->channel}\nConversation ID: #{$conversation->id}\nExternal ID: {$conversation->external_user_id}\nReason: {$reason}\n\nSummary:\n{$summary}",
+                'body' => "Channel: {$conversation->channel}\nConversation ID: #{$conversation->id}\nExternal ID: {$conversation->external_user_id}\nOnline Now: ".($onlineNow ? 'Yes' : 'No (After-Hours)')."\nReason: {$reason}\n\nSummary:\n{$summary}",
                 'is_internal' => false,
             ]);
 
             $ticketNumber = $ticket->ticket_number;
         }
 
+        $this->telegram->notifyHumanHandoff($conversation, $reason, $summary, $ticketNumber, $onlineNow);
+
         return [
             'ok' => true,
             'handed_off' => true,
+            'online_now' => $onlineNow,
             'ticket_number' => $ticketNumber,
             'support_contact' => $this->getSupportContactInfo(),
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function flagOffTopicOrEnd(array $args, BotConversation $conversation): array
+    {
+        $eventType = strtolower(trim((string) ($args['event_type'] ?? '')));
+        $reason = mb_substr(trim((string) ($args['reason'] ?? '')), 0, 160);
+
+        if ($eventType === 'conversation_end') {
+            $this->guardrails->markSessionClosed($conversation);
+
+            return ['ok' => true, 'session_closed' => true];
+        }
+
+        $cooledDown = $this->guardrails->recordStrike($conversation, $reason ?: 'off_topic');
+        $strikes = $this->guardrails->getStrikeCount($conversation);
+
+        if ($cooledDown || $strikes >= 2) {
+            $this->telegram->notifySecurityAlert($conversation, 'off_topic', $reason ?: 'Repeated off-topic query', $strikes, $cooledDown);
+        }
+
+        return ['ok' => true, 'strikes' => $strikes, 'cooldown_triggered' => $cooledDown];
+    }
+
+    private function applyCatalogFilter($query, string $filter): void
+    {
+        if ($filter === 'free') {
+            $query->where('is_free', true);
+        } elseif ($filter === 'paid') {
+            $query->where('is_free', false);
+        } elseif ($filter === 'subscription') {
+            $query->where('is_subscription_included', true);
+        }
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Book>  $books
+     * @return list<array<string, mixed>>
+     */
+    private function formatBooks($books): array
+    {
+        $baseUrl = $this->siteUrl();
+
+        return $books->map(function (Book $b) use ($baseUrl): array {
+            $covers = $b->coverUrls();
+
+            return [
+                'title' => $b->title,
+                'title_en' => $b->title_en,
+                'slug' => $b->slug,
+                'author' => $b->author?->pen_name,
+                'category' => $b->category?->name_en ?: $b->category?->name,
+                'is_free' => (bool) $b->is_free,
+                'price_bdt' => $b->is_free ? 'Free' : '৳'.number_format(((int) $b->price_bdt) / 100, 0),
+                'subscription_included' => (bool) $b->is_subscription_included,
+                'cover_url' => $covers['card'] ?? $covers['detail'] ?? $covers['thumb'] ?? null,
+                'url' => "{$baseUrl}/bn/books/{$b->slug}",
+                'sample_reader_url' => "{$baseUrl}/reader/{$b->slug}",
+            ];
+        })->values()->all();
+    }
+
     private function bindUserLink(BotConversation $conversation, User $user, string $verifiedVia): void
     {
         BotUserLink::query()->updateOrCreate(
-            [
-                'channel' => $conversation->channel,
-                'external_user_id' => $conversation->external_user_id,
-            ],
-            [
-                'user_id' => $user->id,
-                'verified_via' => $verifiedVia,
-                'verified_at' => now(),
-            ]
+            ['channel' => $conversation->channel, 'external_user_id' => $conversation->external_user_id],
+            ['user_id' => $user->id, 'verified_via' => $verifiedVia, 'verified_at' => now()]
         );
 
         $conversation->forceFill([

@@ -13,6 +13,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
     config()->set('bot.enabled', true);
+    config()->set('bot.limits.debounce_seconds', 0);
     config()->set('bot.gemini.api_key', 'fake-gemini-key');
     config()->set('bot.gemini.models', ['gemini-3.5-flash-lite']);
     config()->set('bot.meta.app_id', '1159185553667258');
@@ -127,4 +128,46 @@ it('sends inline_data image part to Gemini during multimodal conversation turn',
             && isset($parts[1]['inline_data']['mime_type'])
             && $parts[1]['inline_data']['mime_type'] === 'image/png';
     });
+});
+
+it('extracts Messenger audio attachment and normalizes video/mp4 voice clips to audio/mp4', function (): void {
+    Bus::fake();
+    config()->set('bot.limits.debounce_seconds', 0);
+
+    $payload = json_encode([
+        'object' => 'page',
+        'entry' => [[
+            'id' => '734990249697122',
+            'messaging' => [[
+                'sender' => ['id' => 'PSID_AUD_1'],
+                'recipient' => ['id' => '734990249697122'],
+                'message' => [
+                    'mid' => 'm_audio_001',
+                    'attachments' => [[
+                        'type' => 'audio',
+                        'payload' => ['url' => 'https://cdn.fbsbx.com/v/t59.3654-21/audioclip-123.mp4'],
+                    ]],
+                ],
+            ]],
+        ]],
+    ]);
+
+    $sig = 'sha256='.hash_hmac('sha256', $payload, 'vision-secret');
+    $this->call('POST', '/api/v1/webhooks/messenger', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_HUB_SIGNATURE_256' => $sig,
+    ], $payload)->assertOk();
+
+    $msg = BotMessage::query()->where('external_message_id', 'm_audio_001')->first();
+    expect($msg)->not->toBeNull()
+        ->and($msg->body)->toBe('[Customer sent a voice message]')
+        ->and($msg->attachments[0]['type'])->toBe('audio');
+
+    Http::fake([
+        'https://cdn.fbsbx.com/v/t59.3654-21/audioclip-123.mp4' => Http::response('FAKE_MP4_AUDIO_BYTES', 200, ['Content-Type' => 'video/mp4']),
+    ]);
+
+    $audio = app(BotMediaFetcher::class)->fetchAsInlineData('messenger', $msg->attachments[0]);
+    expect($audio)->not->toBeNull()
+        ->and($audio['mime_type'])->toBe('audio/mp4');
 });

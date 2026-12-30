@@ -25,8 +25,9 @@
             @if(!empty($msg->attachments))
                 <div class="mt-2 flex flex-wrap gap-2">
                     @foreach($msg->attachments as $att)
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200">
-                            Image attachment ({{ $att['type'] ?? 'image' }})
+                        @php($attType = $att['type'] ?? 'image')
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border {{ $attType === 'audio' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200' }}">
+                            {{ $attType === 'audio' ? 'Voice message (audio)' : 'Image attachment ('.$attType.')' }}
                         </span>
                     @endforeach
                 </div>

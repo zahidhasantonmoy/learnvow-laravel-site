@@ -102,6 +102,46 @@ class MetaMessengerClient
     }
 
     /**
+     * Send an HTTPS image attachment (e.g., live book cover confirmation from vynixcore.top).
+     */
+    public function sendImage(string $psid, string $imageUrl): bool
+    {
+        if (! $this->isConfigured() || ! str_starts_with($imageUrl, 'https://')) {
+            return false;
+        }
+
+        try {
+            $resp = Http::timeout(12)->post($this->baseUrl().'/me/messages?access_token='.urlencode($this->pageAccessToken()), [
+                'recipient' => ['id' => $psid],
+                'messaging_type' => 'RESPONSE',
+                'message' => [
+                    'attachment' => [
+                        'type' => 'image',
+                        'payload' => [
+                            'url' => $imageUrl,
+                            'is_reusable' => true,
+                        ],
+                    ],
+                ],
+            ]);
+
+            if (! $resp->successful()) {
+                Log::warning('Messenger sendImage API error', [
+                    'psid' => $psid,
+                    'status' => $resp->status(),
+                    'body' => mb_substr($resp->body(), 0, 400),
+                ]);
+            }
+
+            return $resp->successful();
+        } catch (Throwable $e) {
+            Log::warning('Messenger sendImage exception', ['psid' => $psid, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
      * Send a Messenger Generic Template carousel for up to 5 books.
      *
      * @param  list<array{title: string, subtitle: string, url: string, image_url?: ?string}>  $books

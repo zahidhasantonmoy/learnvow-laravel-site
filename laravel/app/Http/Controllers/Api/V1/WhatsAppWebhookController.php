@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ProcessBotMessageJob;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Services\Bot\BotGuardrailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 
 class WhatsAppWebhookController extends Controller
 {
@@ -81,6 +83,17 @@ class WhatsAppWebhookController extends Controller
 
                             return $caption !== '' ? $caption : '[Customer sent an image]';
                         })(),
+                        'audio' => (function () use ($msg, &$attachments): string {
+                            if (! empty($msg['audio']['id'])) {
+                                $attachments[] = [
+                                    'type' => 'audio',
+                                    'media_id' => (string) $msg['audio']['id'],
+                                    'mime_type' => (string) ($msg['audio']['mime_type'] ?? 'audio/ogg'),
+                                ];
+                            }
+
+                            return '[Customer sent a voice message]';
+                        })(),
                         'interactive' => trim((string) (
                             $msg['interactive']['button_reply']['title']
                             ?? $msg['interactive']['list_reply']['title']
@@ -124,7 +137,9 @@ class WhatsAppWebhookController extends Controller
                         'created_at' => now(),
                     ]);
 
-                    if ($conv->isBotActive() && (bool) config('bot.enabled', true) && (bool) config('bot.whatsapp.enabled', false)) {
+                    Cache::put("bot:latest_in:{$conv->id}", $inMsg->id, now()->addSeconds(120));
+
+                    if ($conv->isBotActive() && app(BotGuardrailService::class)->isGloballyEnabled() && (bool) config('bot.whatsapp.enabled', false)) {
                         ProcessBotMessageJob::dispatchAfterResponse($conv->id, $inMsg->id);
                     }
                 }

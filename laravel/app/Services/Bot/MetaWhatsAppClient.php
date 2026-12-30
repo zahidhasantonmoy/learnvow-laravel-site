@@ -48,6 +48,42 @@ class MetaWhatsAppClient
         }
     }
 
+    /**
+     * Send an HTTPS image (e.g., live book cover confirmation) with optional caption.
+     */
+    public function sendImage(string $toPhone, string $imageUrl, ?string $caption = null): bool
+    {
+        if (! $this->isConfigured() || ! str_starts_with($imageUrl, 'https://')) {
+            return false;
+        }
+
+        $phoneNumberId = (string) config('bot.whatsapp.phone_number_id');
+        $token = (string) config('bot.whatsapp.access_token');
+
+        $imagePayload = ['link' => $imageUrl];
+        if ($caption !== null && trim($caption) !== '') {
+            $imagePayload['caption'] = mb_substr(trim($caption), 0, 1024);
+        }
+
+        try {
+            $resp = Http::timeout(12)
+                ->withToken($token)
+                ->post($this->baseUrl()."/{$phoneNumberId}/messages", [
+                    'messaging_product' => 'whatsapp',
+                    'recipient_type' => 'individual',
+                    'to' => $toPhone,
+                    'type' => 'image',
+                    'image' => $imagePayload,
+                ]);
+
+            return $resp->successful();
+        } catch (Throwable $e) {
+            Log::warning('WhatsApp sendImage exception', ['to' => $toPhone, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
     public function sendText(string $toPhone, string $text): bool
     {
         if (! $this->isConfigured()) {

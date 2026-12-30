@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ProcessBotMessageJob;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Services\Bot\BotGuardrailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class MessengerWebhookController extends Controller
@@ -113,9 +115,13 @@ class MessengerWebhookController extends Controller
                     $text = $msgText !== '' ? $msgText : ($quickPayload !== '' ? $quickPayload : null);
 
                     foreach ((array) ($event['message']['attachments'] ?? []) as $att) {
-                        if (is_array($att) && ($att['type'] ?? '') === 'image' && ! empty($att['payload']['url'])) {
+                        if (! is_array($att) || empty($att['payload']['url'])) {
+                            continue;
+                        }
+                        $attType = (string) ($att['type'] ?? '');
+                        if (in_array($attType, ['image', 'audio'], true)) {
                             $attachments[] = [
-                                'type' => 'image',
+                                'type' => $attType,
                                 'url' => (string) $att['payload']['url'],
                             ];
                             if (count($attachments) >= 2) {
@@ -124,10 +130,13 @@ class MessengerWebhookController extends Controller
                         }
                     }
 
-                    if ($text === null && $attachments !== []) {
+                    $hasAudio = collect($attachments)->contains(fn (array $a): bool => $a['type'] === 'audio');
+                    if ($text === null && $hasAudio) {
+                        $text = '[Customer sent a voice message]';
+                    } elseif ($text === null && $attachments !== []) {
                         $text = '[Customer sent an image]';
                     } elseif ($text === null && ! empty($event['message']['attachments'])) {
-                        $text = '[Customer sent a non-image attachment — kindly explain politely that you read text messages and photos (book covers, payment/error screenshots), or offer human support.]';
+                        $text = '[Customer sent a non-media attachment — kindly explain politely that you read text, photos, and voice messages, or offer human support.]';
                     }
                 } elseif (isset($event['postback']) && is_array($event['postback'])) {
                     $mid = isset($event['postback']['mid']) ? (string) $event['postback']['mid'] : null;
@@ -156,7 +165,9 @@ class MessengerWebhookController extends Controller
                     'created_at' => now(),
                 ]);
 
-                if ($conv->isBotActive() && (bool) config('bot.enabled', true)) {
+                Cache::put("bot:latest_in:{$conv->id}", $inMsg->id, now()->addSeconds(120));
+
+                if ($conv->isBotActive() && app(BotGuardrailService::class)->isGloballyEnabled()) {
                     ProcessBotMessageJob::dispatchAfterResponse($conv->id, $inMsg->id);
                 } else {
                     Log::debug('Messenger message logged silently (bot paused/disabled)', ['conversation_id' => $conv->id]);

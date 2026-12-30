@@ -6,7 +6,7 @@ return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
-        // Ordered 6-model free-tier failover chain (verified live against Gemini API; sub-2s Bangla + tool calling).
+        // Ordered 6-model free-tier failover chain (verified live against Gemini API; sub-2s Bangla + audio + vision + tool calling).
         'models' => array_values(array_filter(array_map(
             'trim',
             explode(',', (string) env(
@@ -17,8 +17,8 @@ return [
         'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 15),
         'cooldown_seconds' => (int) env('GEMINI_COOLDOWN_SECONDS', 60),
         'max_tool_hops' => (int) env('GEMINI_MAX_TOOL_HOPS', 5),
-        'temperature' => (float) env('GEMINI_TEMPERATURE', 0.35),
-        'max_output_tokens' => (int) env('GEMINI_MAX_OUTPUT_TOKENS', 900),
+        'temperature' => (float) env('GEMINI_TEMPERATURE', 0.30),
+        'max_output_tokens' => (int) env('GEMINI_MAX_OUTPUT_TOKENS', 450),
     ],
 
     'meta' => [
@@ -40,16 +40,31 @@ return [
         'verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN', env('META_WEBHOOK_VERIFY_TOKEN')),
     ],
 
+    'telegram' => [
+        'enabled' => (bool) env('TELEGRAM_ALERTS_ENABLED', true),
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'owner_chat_id' => env('TELEGRAM_OWNER_CHAT_ID', '848942559'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
+
     'support' => [
         'hours_en' => env('BOT_SUPPORT_HOURS_EN', '10:00 AM – 10:00 PM (BST, Bangladesh Time)'),
         'hours_bn' => env('BOT_SUPPORT_HOURS_BN', 'সকাল ১০টা – রাত ১০টা (বাংলাদেশ সময়)'),
+        'open_hour_bst' => (int) env('BOT_SUPPORT_OPEN_HOUR_BST', 10),
+        'close_hour_bst' => (int) env('BOT_SUPPORT_CLOSE_HOUR_BST', 22),
         'email' => env('BOT_SUPPORT_EMAIL', 'support@vynixcore.top'),
         'phone' => env('BOT_SUPPORT_PHONE', '+880 1700-000000'),
     ],
 
     'limits' => [
-        'max_history_messages' => (int) env('BOT_MAX_HISTORY_MESSAGES', 14),
-        'per_user_per_minute' => (int) env('BOT_RATE_LIMIT_PER_MINUTE', 20),
+        'debounce_seconds' => (int) env('BOT_DEBOUNCE_SECONDS', 3),
+        'max_history_messages' => (int) env('BOT_MAX_HISTORY_MESSAGES', 10),
+        'max_input_chars' => (int) env('BOT_MAX_INPUT_CHARS', 1000),
+        'per_user_per_minute' => (int) env('BOT_RATE_LIMIT_PER_MINUTE', 8),
+        'per_user_per_day' => (int) env('BOT_RATE_LIMIT_PER_DAY', 35),
+        'global_per_day' => (int) env('BOT_GLOBAL_DAILY_CAP', 1200),
+        'off_topic_max_strikes' => (int) env('BOT_OFF_TOPIC_MAX_STRIKES', 3),
+        'off_topic_cooldown_minutes' => (int) env('BOT_OFF_TOPIC_COOLDOWN_MINUTES', 30),
         'messaging_window_hours' => 24,
     ],
 ];

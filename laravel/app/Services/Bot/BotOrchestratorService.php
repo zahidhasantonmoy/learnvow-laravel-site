@@ -4,6 +4,7 @@ namespace App\Services\Bot;
 
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
@@ -17,40 +18,135 @@ class BotOrchestratorService
         private readonly MetaMessengerClient $messenger,
         private readonly MetaWhatsAppClient $whatsapp,
         private readonly BotMediaFetcher $mediaFetcher,
+        private readonly BotGuardrailService $guardrails,
+        private readonly TelegramAlertService $telegram,
     ) {}
 
     public function handleIncomingMessage(int $conversationId, int $incomingMessageId): void
+    {
+        // 1. Smart Debounce: merge rapid split bursts (e.g. Photo + Text) into 1 single AI turn.
+        $debounce = max(0, (int) config('bot.limits.debounce_seconds', 3));
+        if ($debounce > 0) {
+            sleep($debounce);
+        }
+
+        $latestId = Cache::get("bot:latest_in:{$conversationId}");
+        if ($latestId !== null && (int) $latestId !== $incomingMessageId) {
+            return; // Newer message arrived in burst; let the latest job handle everything together!
+        }
+
+        // 2. Atomic per-conversation lock prevents concurrent duplicate replies.
+        $lock = Cache::lock("bot:conv:lock:{$conversationId}", 45);
+        if (! $lock->get()) {
+            return;
+        }
+
+        try {
+            $this->processLocked($conversationId, $incomingMessageId);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function processLocked(int $conversationId, int $incomingMessageId): void
     {
         $conversation = BotConversation::query()->find($conversationId);
         if ($conversation === null || ! $conversation->isBotActive()) {
             return;
         }
 
-        if (! (bool) config('bot.enabled', true)) {
+        if (! $this->guardrails->isGloballyEnabled()) {
             return;
         }
 
         if (! $conversation->isWithinMessagingWindow()) {
-            Log::info('Bot reply skipped: outside 24h messaging window', ['conversation_id' => $conversation->id]);
+            return;
+        }
+
+        $incoming = BotMessage::query()->find($incomingMessageId);
+        if ($incoming === null) {
+            return;
+        }
+
+        // Aggregate any consecutive customer messages since the last outbound reply for accurate pre-filtering.
+        $burstText = $this->latestCustomerBurstText($conversation);
+        $hasAttachments = $this->latestCustomerBurstHasAttachments($conversation);
+
+        // 3. Layer 1: Zero-Token Farewell Auto-Stop (stops "ok" / "👍" ping-pong loops completely!).
+        $farewell = $this->guardrails->checkFarewellOrClosing($conversation, $burstText, $hasAttachments);
+        if ($farewell !== null) {
+            if ($farewell['action'] === 'silent') {
+                return;
+            }
+            $this->persistAndSend($conversation, $farewell['text'], 'guardrail:farewell');
 
             return;
         }
 
-        $rateLimit = max(3, (int) config('bot.limits.per_user_per_minute', 20));
+        // 4. Layer 1: Zero-Token Instant Greeting + 4 Quick Reply chips.
+        $greeting = $this->guardrails->matchPureGreeting($burstText, $hasAttachments);
+        if ($greeting !== null) {
+            $this->persistAndSend($conversation, $greeting['text'], 'guardrail:greeting', [], ['quick_replies' => $greeting['quick_replies']]);
+
+            return;
+        }
+
+        // 5. Layer 1: Strike Cooldown Check (30m silence after 3 off-topic/manipulation strikes).
+        if ($this->guardrails->isInStrikeCooldown($conversation)) {
+            return;
+        }
+
+        // 6. Layer 1: Zero-Token Prompt-Injection & Operational-Leak Pre-Filter.
+        $probeRule = $this->guardrails->detectInjectionOrOpsProbe($burstText);
+        if ($probeRule !== null) {
+            $cooledDown = $this->guardrails->recordStrike($conversation, $probeRule);
+            $strikes = $this->guardrails->getStrikeCount($conversation);
+            $this->telegram->notifySecurityAlert($conversation, $probeRule, $burstText, $strikes, $cooledDown);
+            $this->persistAndSend($conversation, $this->guardrails->securityRefusalText(), "guardrail:{$probeRule}");
+
+            return;
+        }
+
+        // 7. Layer 2: Per-minute & Per-user/Global Daily Quotas.
+        $rateLimit = max(3, (int) config('bot.limits.per_user_per_minute', 8));
         $rateKey = "bot:msg:{$conversation->channel}:{$conversation->external_user_id}";
         if (RateLimiter::tooManyAttempts($rateKey, $rateLimit)) {
             return;
         }
         RateLimiter::hit($rateKey, 60);
 
+        $quota = $this->guardrails->consumeDailyQuota($conversation);
+        if (! $quota['allowed']) {
+            if (($quota['scope'] ?? '') === 'global') {
+                $this->telegram->notifySystemAlert(
+                    'global_quota_cap',
+                    'GLOBAL DAILY AI CAP REACHED',
+                    "Today's AI replies reached {$quota['global_count']} / {$quota['global_cap']}. Bot paused until midnight BST."
+                );
+            }
+            $this->persistAndSend(
+                $conversation,
+                'আজকের জন্য আমাদের অটোমেটেড অ্যাসিস্ট্যান্টের সীমা শেষ হয়েছে। জরুরি সাহায্যের জন্য support@vynixcore.top-এ ইমেইল করুন অথবা https://vynixcore.top/support ভিজিট করুন।',
+                'guardrail:quota'
+            );
+
+            return;
+        }
+
+        if (isset($quota['global_count'], $quota['global_cap']) && $quota['global_count'] >= (int) ($quota['global_cap'] * 0.8)) {
+            $this->telegram->notifySystemAlert(
+                'global_quota_80pct',
+                'AI DAILY QUOTA AT 80%',
+                "Today's AI replies: {$quota['global_count']} / {$quota['global_cap']}.",
+                360
+            );
+        }
+
         if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
             $this->messenger->sendSenderAction($conversation->external_user_id, 'mark_seen');
             $this->messenger->sendSenderAction($conversation->external_user_id, 'typing_on');
-        } else {
-            $incoming = BotMessage::query()->find($incomingMessageId);
-            if ($incoming && ! empty($incoming->external_message_id)) {
-                $this->whatsapp->markAsRead($incoming->external_message_id);
-            }
+        } elseif (! empty($incoming->external_message_id)) {
+            $this->whatsapp->markAsRead($incoming->external_message_id);
         }
 
         $systemPrompt = $this->knowledge->buildSystemPrompt($conversation);
@@ -59,6 +155,7 @@ class BotOrchestratorService
         $maxHops = max(1, (int) config('bot.gemini.max_tool_hops', 5));
 
         $executedToolTrace = [];
+        $visualActions = ['images' => [], 'book_cards' => [], 'quick_replies' => []];
         $modelUsed = null;
         $replyText = null;
 
@@ -72,12 +169,11 @@ class BotOrchestratorService
                     break;
                 }
 
-                // Append model's tool-call turn verbatim so Gemini preserves thought_signatures / parts.
                 $contents[] = $result['candidate_content'];
 
                 $responseParts = [];
                 foreach ($result['function_calls'] as $call) {
-                    $toolResult = $this->tools->execute($call['name'], $call['args'], $conversation);
+                    $toolResult = $this->tools->execute($call['name'], $call['args'], $conversation, $visualActions);
                     $executedToolTrace[] = [
                         'name' => $call['name'],
                         'args' => $this->redactSensitiveArgs($call['args']),
@@ -102,32 +198,88 @@ class BotOrchestratorService
             }
 
             if ($replyText === null || trim($replyText) === '') {
-                $replyText = $this->fallbackMessage($conversation);
+                $replyText = $this->fallbackMessage();
             }
         } catch (Throwable $e) {
             Log::error('Bot orchestration failed', [
                 'conversation_id' => $conversation->id,
                 'error' => $e->getMessage(),
             ]);
-            $replyText = $this->fallbackMessage($conversation);
+            $this->telegram->notifySystemAlert(
+                'gemini_all_failed',
+                'GEMINI AI FAILOVER EXHAUSTED',
+                "Conv #{$conversation->id}: ".$e->getMessage(),
+                15
+            );
+            $replyText = $this->fallbackMessage();
+        }
+
+        $cleanReply = $this->guardrails->sanitizeOutgoingText($replyText);
+        $this->persistAndSend($conversation, $cleanReply, $modelUsed, $executedToolTrace, $visualActions);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $toolTrace
+     * @param  array<string, mixed>  $visualActions
+     */
+    private function persistAndSend(
+        BotConversation $conversation,
+        string $text,
+        ?string $modelUsed,
+        array $toolTrace = [],
+        array $visualActions = []
+    ): void {
+        $cleanText = $this->guardrails->sanitizeOutgoingText($text);
+        if ($cleanText === '') {
+            return;
         }
 
         BotMessage::query()->create([
             'bot_conversation_id' => $conversation->id,
             'direction' => BotMessage::DIRECTION_OUT,
             'sender_type' => BotMessage::SENDER_BOT,
-            'body' => $replyText,
+            'body' => $cleanText,
             'model_used' => $modelUsed,
-            'tool_calls' => $executedToolTrace !== [] ? $executedToolTrace : null,
+            'tool_calls' => $toolTrace !== [] ? $toolTrace : null,
             'created_at' => now(),
         ]);
 
         $conversation->forceFill(['last_bot_reply_at' => now()])->save();
 
+        // 1. Outbound Book Cover Preview Images (Visual Confirmation!)
+        foreach (array_slice((array) ($visualActions['images'] ?? []), 0, 2) as $img) {
+            $url = (string) ($img['url'] ?? '');
+            if ($url === '') {
+                continue;
+            }
+            if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
+                $this->messenger->sendImage($conversation->external_user_id, $url);
+            } else {
+                $this->whatsapp->sendImage($conversation->external_user_id, $url, (string) ($img['caption'] ?? ''));
+            }
+        }
+
+        // 2. Main Plain-Text Reply (+ Messenger 1-tap Quick Reply Chips!)
+        $quickReplies = (array) ($visualActions['quick_replies'] ?? []);
         if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
-            $this->messenger->sendText($conversation->external_user_id, $replyText);
+            $this->messenger->sendText($conversation->external_user_id, $cleanText, $quickReplies);
         } else {
-            $this->whatsapp->sendText($conversation->external_user_id, $replyText);
+            $this->whatsapp->sendText($conversation->external_user_id, $cleanText);
+        }
+
+        // 3. Visual Book Carousel Cards on Messenger (when books found & no single cover preview already sent)
+        $bookCards = (array) ($visualActions['book_cards'] ?? []);
+        if ($conversation->channel === BotConversation::CHANNEL_MESSENGER && $bookCards !== [] && empty($visualActions['images'])) {
+            $cardElements = [];
+            foreach (array_slice($bookCards, 0, 5) as $book) {
+                $cardElements[] = [
+                    'title' => (string) ($book['title'] ?? 'LearnVow Book'),
+                    'subtitle' => trim(($book['author'] ?? 'LearnVow').' · '.($book['price_bdt'] ?? 'Free')),
+                    'url' => (string) ($book['url'] ?? 'https://vynixcore.top/en/books'),
+                    'image_url' => $book['cover_url'] ?? null,
+                ];
+            }
+            $this->messenger->sendBookCards($conversation->external_user_id, $cardElements);
         }
     }
 
@@ -136,7 +288,9 @@ class BotOrchestratorService
      */
     private function buildHistoryContents(BotConversation $conversation): array
     {
-        $limit = max(4, (int) config('bot.limits.max_history_messages', 14));
+        $limit = max(4, (int) config('bot.limits.max_history_messages', 10));
+        $maxChars = max(200, (int) config('bot.limits.max_input_chars', 1000));
+
         $messages = BotMessage::query()
             ->where('bot_conversation_id', $conversation->id)
             ->orderByDesc('id')
@@ -145,20 +299,35 @@ class BotOrchestratorService
             ->reverse()
             ->values();
 
+        // Find index of the last outbound reply so heavy audio blobs are only sent for the current unread burst.
+        $lastOutIdx = -1;
+        foreach ($messages as $i => $m) {
+            if ($m->direction === BotMessage::DIRECTION_OUT) {
+                $lastOutIdx = $i;
+            }
+        }
+
         $contents = [];
         $totalMessages = $messages->count();
+
         foreach ($messages as $idx => $msg) {
             $role = $msg->direction === BotMessage::DIRECTION_IN ? 'user' : 'model';
-            $body = trim($msg->body);
-            $inlineImages = [];
+            $body = mb_substr(trim($msg->body), 0, $maxChars);
+            $inlineMedia = [];
 
-            // Attach image bytes for the latest 3 messages so follow-up questions ("এটার দাম কত?") keep visual context.
-            if ($role === 'user' && ! empty($msg->attachments) && is_array($msg->attachments) && $idx >= max(0, $totalMessages - 3)) {
+            if ($role === 'user' && ! empty($msg->attachments) && is_array($msg->attachments)) {
                 foreach (array_slice($msg->attachments, 0, 2) as $att) {
-                    if (is_array($att)) {
+                    if (! is_array($att)) {
+                        continue;
+                    }
+                    $kind = strtolower((string) ($att['type'] ?? ''));
+                    $shouldAttach = ($kind === 'image' && $idx >= max(0, $totalMessages - 3))
+                        || ($kind === 'audio' && $idx > $lastOutIdx);
+
+                    if ($shouldAttach) {
                         $fetched = $this->mediaFetcher->fetchAsInlineData($conversation->channel, $att);
                         if ($fetched !== null) {
-                            $inlineImages[] = [
+                            $inlineMedia[] = [
                                 'inline_data' => [
                                     'mime_type' => $fetched['mime_type'],
                                     'data' => $fetched['data'],
@@ -169,7 +338,7 @@ class BotOrchestratorService
                 }
             }
 
-            if ($body === '' && $inlineImages === []) {
+            if ($body === '' && $inlineMedia === []) {
                 continue;
             }
 
@@ -177,11 +346,10 @@ class BotOrchestratorService
             if ($body !== '') {
                 $parts[] = ['text' => $body];
             }
-            foreach ($inlineImages as $imgPart) {
-                $parts[] = $imgPart;
+            foreach ($inlineMedia as $part) {
+                $parts[] = $part;
             }
 
-            // Merge consecutive messages of the same role to satisfy Gemini alternating-turn constraints.
             $lastIdx = count($contents) - 1;
             if ($lastIdx >= 0 && $contents[$lastIdx]['role'] === $role) {
                 if ($body !== '' && isset($contents[$lastIdx]['parts'][0]['text'])) {
@@ -189,18 +357,14 @@ class BotOrchestratorService
                 } elseif ($body !== '') {
                     $contents[$lastIdx]['parts'][] = ['text' => $body];
                 }
-                foreach ($inlineImages as $imgPart) {
-                    $contents[$lastIdx]['parts'][] = $imgPart;
+                foreach ($inlineMedia as $part) {
+                    $contents[$lastIdx]['parts'][] = $part;
                 }
             } else {
-                $contents[] = [
-                    'role' => $role,
-                    'parts' => $parts,
-                ];
+                $contents[] = ['role' => $role, 'parts' => $parts];
             }
         }
 
-        // Ensure first turn is always 'user'
         while ($contents !== [] && $contents[0]['role'] !== 'user') {
             array_shift($contents);
         }
@@ -208,9 +372,38 @@ class BotOrchestratorService
         return $contents;
     }
 
+    private function latestCustomerBurstText(BotConversation $conversation): string
+    {
+        $lastOutId = (int) (BotMessage::query()
+            ->where('bot_conversation_id', $conversation->id)
+            ->where('direction', BotMessage::DIRECTION_OUT)
+            ->max('id') ?? 0);
+
+        return BotMessage::query()
+            ->where('bot_conversation_id', $conversation->id)
+            ->where('direction', BotMessage::DIRECTION_IN)
+            ->where('id', '>', $lastOutId)
+            ->orderBy('id')
+            ->pluck('body')
+            ->implode(' ');
+    }
+
+    private function latestCustomerBurstHasAttachments(BotConversation $conversation): bool
+    {
+        $lastOutId = (int) (BotMessage::query()
+            ->where('bot_conversation_id', $conversation->id)
+            ->where('direction', BotMessage::DIRECTION_OUT)
+            ->max('id') ?? 0);
+
+        return BotMessage::query()
+            ->where('bot_conversation_id', $conversation->id)
+            ->where('direction', BotMessage::DIRECTION_IN)
+            ->where('id', '>', $lastOutId)
+            ->whereNotNull('attachments')
+            ->exists();
+    }
+
     /**
-     * Never store raw OTP codes inside tool-call audit traces.
-     *
      * @param  array<string, mixed>  $args
      * @return array<string, mixed>
      */
@@ -225,11 +418,11 @@ class BotOrchestratorService
         return $args;
     }
 
-    private function fallbackMessage(BotConversation $conversation): string
+    private function fallbackMessage(): string
     {
         $email = (string) config('bot.support.email', 'support@vynixcore.top');
         $hoursBn = (string) config('bot.support.hours_bn', 'সকাল ১০টা – রাত ১০টা');
 
-        return "দুঃখিত, এই মুহূর্তে আমাদের AI অ্যাসিস্ট্যান্ট সাময়িকভাবে ব্যস্ত আছে। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন অথবা আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন:\n• ইমেইল: {$email}\n• সাপোর্ট সময়: {$hoursBn}\n• ওয়েবসাইট: https://vynixcore.top/support";
+        return "দুঃখিত, এই মুহূর্তে একটু টেকনিক্যাল সমস্যা হচ্ছে। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন অথবা যোগাযোগ করুন:\n• ইমেইল: {$email}\n• সাপোর্ট সময়: {$hoursBn}\n• ওয়েবসাইট: https://vynixcore.top/support";
     }
 }

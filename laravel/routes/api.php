@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\ReaderSessionController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SmsGatewayController;
+use App\Http\Controllers\Api\V1\TelegramWebhookController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PhoneVerificationController;
@@ -124,6 +125,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/whatsapp', [WhatsAppWebhookController::class, 'handle'])
             ->middleware('meta.webhook')
             ->name('api.v1.webhooks.whatsapp.handle');
+
+        Route::post('/telegram', [TelegramWebhookController::class, 'handle'])
+            ->middleware('throttle:60,1')
+            ->name('api.v1.webhooks.telegram.handle');
     });
 
     // Private Android SMS OTP & bKash/Nagad Payment Verification Gateway (HMAC-SHA256 authenticated)
