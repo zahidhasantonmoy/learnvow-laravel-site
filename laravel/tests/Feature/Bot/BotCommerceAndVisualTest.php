@@ -55,7 +55,44 @@ it('queues outbound book cover confirmation image and quick replies via send_boo
 
     expect($res['ok'])->toBeTrue()
         ->and($res['title'])->toBe('A Christmas Carol')
-        ->and(count($visualActions['quick_replies']))->toBeGreaterThanOrEqual(3);
+        ->and(count($visualActions['action_buttons'] ?? []))->toBe(2);
+});
+
+it('attaches contextual auth_prompt and premium_offer native action buttons', function (): void {
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_BTN_1',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+
+    $va = ['images' => [], 'book_cards' => [], 'quick_replies' => [], 'action_buttons' => []];
+    $res = app(BotToolRegistry::class)->execute('attach_action_buttons', ['preset' => 'auth_prompt'], $conv, $va);
+
+    expect($res['ok'])->toBeTrue()
+        ->and(count($va['action_buttons']))->toBe(3)
+        ->and($va['action_buttons'][0]['title'])->toBe('নতুন অ্যাকাউন্ট খুলুন');
+});
+
+it('fetches Facebook user profile name and pic and configures Messenger profile', function (): void {
+    config()->set('bot.meta.page_access_token', 'fake-page-token');
+    Http::fake([
+        'https://graph.facebook.com/v22.0/PSID_ZAHID*' => Http::response([
+            'first_name' => 'Zahid',
+            'last_name' => 'Hasan',
+            'profile_pic' => 'https://scontent.xx.fbcdn.net/zahid_pic.jpg',
+        ], 200),
+        'https://graph.facebook.com/v22.0/me/messenger_profile*' => Http::response(['result' => 'success'], 200),
+    ]);
+
+    $client = app(\App\Services\Bot\MetaMessengerClient::class);
+    $profile = $client->fetchUserProfile('PSID_ZAHID');
+    expect($profile)->not->toBeNull()
+        ->and($profile['name'])->toBe('Zahid Hasan')
+        ->and($profile['profile_pic'])->toContain('fbcdn.net');
+
+    $setup = $client->configureMessengerProfile();
+    expect($setup['ok'])->toBeTrue();
 });
 
 it('logs unavailable book requests to Filament SupportTicket and alerts owner on Telegram', function (): void {

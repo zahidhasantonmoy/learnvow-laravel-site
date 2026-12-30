@@ -121,7 +121,7 @@ it('blocks prompt injection and operational probes in PHP with Telegram security
         ->and(BotMessage::query()->where('direction', BotMessage::DIRECTION_OUT)->count())->toBe(3);
 
     Http::assertNotSent(fn ($req) => str_contains($req->url(), 'generateContent'));
-    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'], 'SECURITY ALERT'));
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'], 'OFF-TOPIC ALERT'));
 });
 
 it('skips older message in rapid burst when latest_in moved ahead (debounce)', function (): void {
@@ -165,4 +165,66 @@ it('strips raw markdown asterisks and redacts accidental admin urls in outgoing 
         ->and($clean)->not->toContain('###')
         ->and($clean)->not->toContain('/admin/bot-conversations')
         ->and($clean)->toContain('• অন্য বই দেখুন');
+});
+
+it('answers Salam properly in Bangla and blocks profanity with zero tokens and Telegram alert', function (): void {
+    $guardrails = app(BotGuardrailService::class);
+    $salam = $guardrails->matchPureGreeting('salam', false, 'Zahid');
+    expect($salam)->not->toBeNull()
+        ->and($salam['text'])->toContain('ওয়ালাইকুমুস সালাম Zahid');
+
+    $eng = $guardrails->matchPureGreeting('hello', false, 'Zahid');
+    expect($eng)->not->toBeNull()
+        ->and($eng['text'])->toContain('Hello Zahid');
+
+    Http::fake([
+        '*/me/messages*' => Http::response(['message_id' => 'm_prof'], 200),
+        'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_PROF_1',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    $in = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'fuck you bot',
+        'created_at' => now(),
+    ]);
+
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $in->id);
+
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'generateContent'));
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'] ?? '', 'profanity_abuse'));
+});
+
+it('alerts Telegram immediately on Strike 1 with exact spoken customer quote', function (): void {
+    Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_STRIKE1',
+        'customer_name' => 'Zahid Hasan',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'meta' => ['profile_pic' => 'https://scontent.xx.fbcdn.net/zahid.jpg'],
+        'last_user_message_at' => now(),
+    ]);
+
+    $res = app(\App\Services\Bot\BotToolRegistry::class)->execute('flag_off_topic_or_end', [
+        'event_type' => 'off_topic',
+        'severity' => 'off_topic',
+        'reason' => 'political_voice_note',
+        'customer_quote' => 'বাংলাদেশের প্রধানমন্ত্রীর নাম কি',
+    ], $conv);
+
+    expect($res['ok'])->toBeTrue()
+        ->and($res['strikes'])->toBe(1);
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'sendPhoto')
+        && str_contains($req->data()['caption'] ?? '', 'Zahid Hasan')
+        && str_contains($req->data()['caption'] ?? '', 'বাংলাদেশের প্রধানমন্ত্রীর নাম কি'));
 });

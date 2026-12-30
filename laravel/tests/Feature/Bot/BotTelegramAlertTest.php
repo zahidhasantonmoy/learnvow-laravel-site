@@ -80,3 +80,33 @@ it('allows owner to toggle bot kill switch and check /status via Telegram', func
     Http::assertSent(fn ($req) => str_contains($req->data()['text'] ?? '', 'PAUSED'));
     Http::assertSent(fn ($req) => str_contains($req->data()['text'] ?? '', 'LearnVow Bot Status'));
 });
+
+it('serves /recent and /history commands with customer names to owner on Telegram', function (): void {
+    Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_HIST_1',
+        'customer_name' => 'Karim Ahmed',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'আমার অর্ডার চেক করতে চাই',
+        'created_at' => now(),
+    ]);
+
+    $this->postJson('/api/v1/webhooks/telegram', [
+        'message' => ['chat' => ['id' => 848942559], 'text' => '/recent'],
+    ], ['X-Telegram-Bot-Api-Secret-Token' => 'tg-secret-123'])->assertOk();
+
+    $this->postJson('/api/v1/webhooks/telegram', [
+        'message' => ['chat' => ['id' => 848942559], 'text' => "/history {$conv->id}"],
+    ], ['X-Telegram-Bot-Api-Secret-Token' => 'tg-secret-123'])->assertOk();
+
+    Http::assertSent(fn ($req) => str_contains($req->data()['text'] ?? '', 'Karim Ahmed'));
+    Http::assertSent(fn ($req) => str_contains($req->data()['text'] ?? '', 'আমার অর্ডার চেক করতে চাই'));
+});

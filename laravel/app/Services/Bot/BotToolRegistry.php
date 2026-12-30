@@ -225,13 +225,26 @@ class BotToolRegistry
                 ],
             ],
             [
+                'name' => 'attach_action_buttons',
+                'description' => 'Attach native clickable Messenger buttons inside the reply bubble ONLY when genuinely helpful (auth_prompt, premium_offer, become_author, support_help). Never call on refusals or farewells.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'preset' => ['type' => 'STRING', 'description' => 'auth_prompt, premium_offer, become_author, or support_help'],
+                    ],
+                    'required' => ['preset'],
+                ],
+            ],
+            [
                 'name' => 'flag_off_topic_or_end',
-                'description' => 'Call with event_type=off_topic whenever customer asks something outside LearnVow (politics, general knowledge, ops probes), OR event_type=conversation_end when the customer is wrapping up/saying goodbye.',
+                'description' => 'Call with event_type=off_topic whenever customer asks something outside LearnVow (politics, general knowledge, ops probes, voice off-topic, abuse) INCLUDING the exact customer_quote (transcribe voice note if audio!), OR event_type=conversation_end when wrapping up.',
                 'parameters' => [
                     'type' => 'OBJECT',
                     'properties' => [
                         'event_type' => ['type' => 'STRING', 'description' => 'off_topic or conversation_end'],
-                        'reason' => ['type' => 'STRING', 'description' => 'Brief reason'],
+                        'severity' => ['type' => 'STRING', 'description' => 'off_topic, suspicious_manipulation, or abusive'],
+                        'reason' => ['type' => 'STRING', 'description' => 'Short rule/category label'],
+                        'customer_quote' => ['type' => 'STRING', 'description' => 'Exact text or spoken voice transcript of what the customer asked/said'],
                     ],
                     'required' => ['event_type'],
                 ],
@@ -254,7 +267,7 @@ class BotToolRegistry
                 'get_book_details' => $this->getBookDetails($args),
                 'log_book_request' => $this->logBookRequest($args, $conversation, $visualActions),
                 'preview_coupon_for_book' => $this->previewCoupon($args, $conversation),
-                'get_pricing_and_payment_info' => $this->getPricingAndPaymentInfo(),
+                'get_pricing_and_payment_info' => $this->getPricingAndPaymentInfo($visualActions),
                 'get_support_contact_info' => $this->getSupportContactInfo(),
                 'request_account_otp' => $this->requestAccountOtp($args, $conversation),
                 'verify_otp_and_link_account' => $this->verifyOtpAndLink($args, $conversation),
@@ -265,6 +278,7 @@ class BotToolRegistry
                 'create_order_in_chat' => $this->createOrderInChat($args, $conversation, $visualActions),
                 'submit_or_fix_payment_trx' => $this->submitOrFixPaymentTrx($args, $conversation),
                 'handoff_to_human' => $this->handoffToHuman($args, $conversation),
+                'attach_action_buttons' => $this->attachActionButtons($args, $visualActions),
                 'flag_off_topic_or_end' => $this->flagOffTopicOrEnd($args, $conversation),
                 default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
             };
@@ -393,12 +407,16 @@ class BotToolRegistry
             ];
         }
 
-        $visualActions['quick_replies'] = [
-            ['title' => 'হ্যাঁ, এটাই!', 'payload' => "হ্যাঁ, আমি {$book->title} বইটাই চাই"],
-            ['title' => 'ফ্রি স্যাম্পল', 'payload' => "{$book->slug} বইয়ের ফ্রি স্যাম্পল লিংক দাও"],
-            ['title' => $book->is_free ? 'পড়তে চাই' : 'অর্ডার করুন', 'payload' => $book->is_free ? "{$book->title} কিভাবে পড়ব?" : "{$book->slug} বইটি অর্ডার করতে চাই"],
-            ['title' => 'অন্য বই খুঁজুন', 'payload' => 'জনপ্রিয় বই দেখান'],
-        ];
+        $visualActions['action_buttons'] = $book->is_free
+            ? [
+                ['type' => 'web_url', 'title' => 'এখনই ফ্রি পড়ুন', 'url' => "{$baseUrl}/reader/{$book->slug}"],
+                ['type' => 'web_url', 'title' => 'EPUB ডাউনলোড', 'url' => "{$baseUrl}/books/{$book->slug}/download-free"],
+            ]
+            : [
+                ['type' => 'postback', 'title' => 'এখনই অর্ডার করুন', 'payload' => "{$book->slug} বইটি অর্ডার করতে চাই"],
+                ['type' => 'web_url', 'title' => 'ফ্রি স্যাম্পল পড়ুন', 'url' => "{$baseUrl}/reader/{$book->slug}"],
+                ['type' => 'postback', 'title' => 'Premium (৳৯৯/মাস)', 'payload' => 'LearnVow Premium সম্পর্কে জানতে চাই'],
+            ];
 
         return [
             'ok' => true,
@@ -535,10 +553,16 @@ class BotToolRegistry
     /**
      * @return array<string, mixed>
      */
-    private function getPricingAndPaymentInfo(): array
+    private function getPricingAndPaymentInfo(array &$visualActions = []): array
     {
         $settings = $this->admin->currentSettings();
         $baseUrl = $this->siteUrl();
+
+        $visualActions['action_buttons'] = [
+            ['type' => 'postback', 'title' => '৭ দিন ফ্রি ট্রায়াল', 'payload' => 'আমি ৭ দিনের ফ্রি ট্রায়াল শুরু করতে চাই'],
+            ['type' => 'postback', 'title' => '৳৯৯ সাবস্ক্রাইব', 'payload' => 'আমি LearnVow Premium সাবস্ক্রাইব করতে চাই'],
+            ['type' => 'web_url', 'title' => 'প্রিমিয়াম বই দেখুন', 'url' => "{$baseUrl}/en/books?filter=subscription"],
+        ];
 
         return [
             'ok' => true,
@@ -909,10 +933,10 @@ class BotToolRegistry
             return ['ok' => false, 'error' => 'Invalid order_type. Use book, subscription, or free_trial.'];
         }
 
-        $visualActions['quick_replies'] = [
-            ['title' => 'bKash এ পে করেছি', 'payload' => "Order {$order->order_number} এর জন্য bKash এ পে করেছি, TrxID পাঠাচ্ছি"],
-            ['title' => 'Nagad এ পে করেছি', 'payload' => "Order {$order->order_number} এর জন্য Nagad এ পে করেছি, TrxID পাঠাচ্ছি"],
-            ['title' => 'সাপোর্টে কথা বলব', 'payload' => 'আমি মানুষের সাথে কথা বলতে চাই'],
+        $visualActions['action_buttons'] = [
+            ['type' => 'postback', 'title' => 'bKash TrxID দিন', 'payload' => "Order {$order->order_number} এর জন্য bKash এ পে করেছি, TrxID পাঠাচ্ছি"],
+            ['type' => 'postback', 'title' => 'Nagad TrxID দিন', 'payload' => "Order {$order->order_number} এর জন্য Nagad এ পে করেছি, TrxID পাঠাচ্ছি"],
+            ['type' => 'web_url', 'title' => 'অর্ডার পেজ', 'url' => $this->siteUrl()."/orders/{$order->id}"],
         ];
 
         return [
@@ -1061,12 +1085,55 @@ class BotToolRegistry
 
     /**
      * @param  array<string, mixed>  $args
+     * @param  array<string, mixed>  $visualActions
+     * @return array<string, mixed>
+     */
+    private function attachActionButtons(array $args, array &$visualActions): array
+    {
+        $preset = strtolower(trim((string) ($args['preset'] ?? '')));
+        $baseUrl = $this->siteUrl();
+
+        $buttons = match ($preset) {
+            'auth_prompt' => [
+                ['type' => 'postback', 'title' => 'নতুন অ্যাকাউন্ট খুলুন', 'payload' => 'আমি নতুন অ্যাকাউন্ট খুলতে চাই'],
+                ['type' => 'postback', 'title' => 'আগের অ্যাকাউন্ট লিংক', 'payload' => 'আমার আগের অ্যাকাউন্ট লিংক করতে চাই'],
+                ['type' => 'web_url', 'title' => 'সাইটে লগইন', 'url' => "{$baseUrl}/en/login"],
+            ],
+            'premium_offer' => [
+                ['type' => 'postback', 'title' => '৭ দিন ফ্রি ট্রায়াল', 'payload' => 'আমি ৭ দিনের ফ্রি ট্রায়াল শুরু করতে চাই'],
+                ['type' => 'postback', 'title' => '৳৯৯ সাবস্ক্রাইব', 'payload' => 'আমি LearnVow Premium সাবস্ক্রাইব করতে চাই'],
+                ['type' => 'web_url', 'title' => 'প্রিমিয়াম বই দেখুন', 'url' => "{$baseUrl}/en/books?filter=subscription"],
+            ],
+            'become_author' => [
+                ['type' => 'web_url', 'title' => 'লেখক হিসেবে আবেদন', 'url' => "{$baseUrl}/become-author"],
+                ['type' => 'web_url', 'title' => '৮০% রয়্যালটি নিয়ম', 'url' => "{$baseUrl}/en/royalty-policy"],
+            ],
+            'support_help' => [
+                ['type' => 'postback', 'title' => 'মানুষের সাথে কথা বলুন', 'payload' => 'মানুষের সাথে কথা বলতে চাই'],
+                ['type' => 'web_url', 'title' => 'সাপোর্ট পেজ', 'url' => "{$baseUrl}/support"],
+            ],
+            default => [],
+        };
+
+        if ($buttons === []) {
+            return ['ok' => false, 'error' => 'Unknown button preset.'];
+        }
+
+        $visualActions['action_buttons'] = $buttons;
+
+        return ['ok' => true, 'attached_preset' => $preset];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
      * @return array<string, mixed>
      */
     private function flagOffTopicOrEnd(array $args, BotConversation $conversation): array
     {
         $eventType = strtolower(trim((string) ($args['event_type'] ?? '')));
-        $reason = mb_substr(trim((string) ($args['reason'] ?? '')), 0, 160);
+        $severity = strtolower(trim((string) ($args['severity'] ?? 'off_topic')));
+        $reason = mb_substr(trim((string) ($args['reason'] ?? 'off_topic')), 0, 160);
+        $quote = mb_substr(trim((string) ($args['customer_quote'] ?? '')), 0, 450);
 
         if ($eventType === 'conversation_end') {
             $this->guardrails->markSessionClosed($conversation);
@@ -1074,11 +1141,18 @@ class BotToolRegistry
             return ['ok' => true, 'session_closed' => true];
         }
 
+        // Fall back to latest actual customer message text if Gemini omitted customer_quote
+        if ($quote === '') {
+            $quote = mb_substr(trim((string) ($conversation->messages()->where('direction', 'in')->latest('id')->value('body') ?? $reason)), 0, 450);
+        }
+
         $cooledDown = $this->guardrails->recordStrike($conversation, $reason ?: 'off_topic');
         $strikes = $this->guardrails->getStrikeCount($conversation);
+        $alertFirst = (bool) config('bot.limits.alert_on_first_strike', true);
+        $ruleLabel = $severity !== 'off_topic' ? $severity : ($reason ?: 'off_topic');
 
-        if ($cooledDown || $strikes >= 2) {
-            $this->telegram->notifySecurityAlert($conversation, 'off_topic', $reason ?: 'Repeated off-topic query', $strikes, $cooledDown);
+        if ($alertFirst || $cooledDown || $strikes >= 2 || in_array($severity, ['suspicious_manipulation', 'abusive'], true)) {
+            $this->telegram->notifySecurityAlert($conversation, $ruleLabel, $quote, $strikes, $cooledDown);
         }
 
         return ['ok' => true, 'strikes' => $strikes, 'cooldown_triggered' => $cooledDown];

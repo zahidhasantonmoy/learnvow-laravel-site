@@ -49,9 +49,7 @@ class TelegramWebhookController extends Controller
 
             $data = (string) ($cb['data'] ?? '');
             if (preg_match('/^(resume|pause|block|unblock):(\d+)$/', $data, $m)) {
-                $action = $m[1];
-                $convId = (int) $m[2];
-                $msg = $this->applyConversationAction($action, $convId, $messenger);
+                $msg = $this->applyConversationAction($m[1], (int) $m[2], $messenger);
                 $telegram->answerCallback($cbId, $msg);
                 $telegram->sendHtml("✅ {$msg}", [], $ownerChatId);
             }
@@ -79,11 +77,12 @@ class TelegramWebhookController extends Controller
             $telegram->sendHtml(
                 "🤖 <b>LearnVow Agent Command Center Ready!</b>\n\n"
                 ."• <code>/status</code> — Live bot & gateway health\n"
+                ."• <code>/recent</code> — Last 5 conversations\n"
+                ."• <code>/history &lt;id&gt;</code> — View last 8 messages\n"
                 ."• <code>/reply &lt;id&gt; &lt;text&gt;</code> — Reply straight to customer\n"
-                ."• <code>/resume &lt;id&gt;</code> — Resume AI bot for conversation\n"
-                ."• <code>/pause &lt;id&gt;</code> — Pause AI bot (human takeover)\n"
-                ."• <code>/block &lt;id&gt;</code> — Silence spammer\n"
-                ."• <code>/unblock &lt;id&gt;</code> — Unblock conversation\n"
+                ."• <code>/resume &lt;id&gt;</code> — Resume AI bot\n"
+                ."• <code>/pause &lt;id&gt;</code> — Pause AI bot\n"
+                ."• <code>/block &lt;id&gt;</code> / <code>/unblock &lt;id&gt;</code>\n"
                 ."• <code>/bot on</code> / <code>/bot off</code> — Master kill switch",
                 [],
                 $ownerChatId
@@ -110,6 +109,45 @@ class TelegramWebhookController extends Controller
                 [],
                 $ownerChatId
             );
+        } elseif ($text === '/recent') {
+            $convs = BotConversation::query()
+                ->with(['user:id,name', 'latestMessage'])
+                ->orderByDesc('updated_at')
+                ->limit(5)
+                ->get();
+
+            if ($convs->isEmpty()) {
+                $telegram->sendHtml('No conversations yet.', [], $ownerChatId);
+            } else {
+                $lines = ["💬 <b>Recent Conversations</b>\n━━━━━━━━━━━━━━━━"];
+                foreach ($convs as $c) {
+                    $name = $c->user?->name ?: ($c->customer_name ?: 'Guest');
+                    $snippet = mb_substr(trim((string) ($c->latestMessage?->body ?? '—')), 0, 60);
+                    $lines[] = "<b>#{$c->id}</b> ".e($name)." (".ucfirst($c->channel).", <code>{$c->mode}</code>)\n   <i>".e($snippet)."</i> · <code>/history {$c->id}</code>";
+                }
+                $telegram->sendHtml(implode("\n", $lines), [], $ownerChatId);
+            }
+        } elseif (preg_match('/^\/history\s+(\d+)$/', $text, $m)) {
+            $conv = BotConversation::query()->with('user:id,name')->find((int) $m[1]);
+            if ($conv === null) {
+                $telegram->sendHtml("❌ Conversation #{$m[1]} not found.", [], $ownerChatId);
+            } else {
+                $msgs = BotMessage::query()
+                    ->where('bot_conversation_id', $conv->id)
+                    ->orderByDesc('id')
+                    ->limit(8)
+                    ->get()
+                    ->reverse();
+
+                $name = $conv->user?->name ?: ($conv->customer_name ?: 'Guest');
+                $lines = ['🗂 <b>History #'.$conv->id.' — '.e($name)."</b> (<code>{$conv->mode}</code>)\n━━━━━━━━━━━━━━━━"];
+                foreach ($msgs as $msg) {
+                    $who = $msg->direction === BotMessage::DIRECTION_IN ? '👤' : ($msg->sender_type === BotMessage::SENDER_HUMAN_AGENT ? '🧑‍💼' : '🤖');
+                    $lines[] = "{$who} ".e(mb_substr($msg->body, 0, 180));
+                }
+                $lines[] = "\n<i>Reply:</i> <code>/reply {$conv->id} আপনার মেসেজ</code>";
+                $telegram->sendHtml(implode("\n", $lines), [], $ownerChatId);
+            }
         } elseif ($text === '/bot on') {
             $guardrails->setGloballyEnabled(true);
             $telegram->sendHtml('🟢 <b>LearnVow AI Bot is now ON.</b>', [], $ownerChatId);

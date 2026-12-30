@@ -9,6 +9,7 @@ use App\Services\Bot\MetaMessengerClient;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -74,6 +75,11 @@ class BotConversationResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->columns([
+                ImageColumn::make('meta.profile_pic')
+                    ->label('')
+                    ->circular()
+                    ->size(34)
+                    ->defaultImageUrl('https://vynixcore.top/favicon.ico'),
                 TextColumn::make('channel')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {

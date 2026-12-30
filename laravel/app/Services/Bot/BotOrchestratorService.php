@@ -63,6 +63,9 @@ class BotOrchestratorService
             return;
         }
 
+        // Auto-sync Facebook customer real name + profile pic once per conversation (cached for 24h retry on failure)
+        $this->syncCustomerProfileIfMissing($conversation);
+
         $incoming = BotMessage::query()->find($incomingMessageId);
         if ($incoming === null) {
             return;
@@ -83,8 +86,9 @@ class BotOrchestratorService
             return;
         }
 
-        // 4. Layer 1: Zero-Token Instant Greeting + 4 Quick Reply chips.
-        $greeting = $this->guardrails->matchPureGreeting($burstText, $hasAttachments);
+        // 4. Layer 1: Zero-Token Instant Cultural Greeting (first name aware) + 4 Quick Reply chips.
+        $firstName = $conversation->customer_name ? explode(' ', trim($conversation->customer_name))[0] : null;
+        $greeting = $this->guardrails->matchPureGreeting($burstText, $hasAttachments, $firstName);
         if ($greeting !== null) {
             $this->persistAndSend($conversation, $greeting['text'], 'guardrail:greeting', [], ['quick_replies' => $greeting['quick_replies']]);
 
@@ -96,13 +100,13 @@ class BotOrchestratorService
             return;
         }
 
-        // 6. Layer 1: Zero-Token Prompt-Injection & Operational-Leak Pre-Filter.
+        // 6. Layer 1: Zero-Token Prompt-Injection, Operational-Leak & Profanity Pre-Filter.
         $probeRule = $this->guardrails->detectInjectionOrOpsProbe($burstText);
         if ($probeRule !== null) {
             $cooledDown = $this->guardrails->recordStrike($conversation, $probeRule);
             $strikes = $this->guardrails->getStrikeCount($conversation);
             $this->telegram->notifySecurityAlert($conversation, $probeRule, $burstText, $strikes, $cooledDown);
-            $this->persistAndSend($conversation, $this->guardrails->securityRefusalText(), "guardrail:{$probeRule}");
+            $this->persistAndSend($conversation, $this->guardrails->securityRefusalText($probeRule), "guardrail:{$probeRule}");
 
             return;
         }
@@ -155,7 +159,7 @@ class BotOrchestratorService
         $maxHops = max(1, (int) config('bot.gemini.max_tool_hops', 5));
 
         $executedToolTrace = [];
-        $visualActions = ['images' => [], 'book_cards' => [], 'quick_replies' => []];
+        $visualActions = ['images' => [], 'book_cards' => [], 'quick_replies' => [], 'action_buttons' => []];
         $modelUsed = null;
         $replyText = null;
 
@@ -174,6 +178,14 @@ class BotOrchestratorService
                 $responseParts = [];
                 foreach ($result['function_calls'] as $call) {
                     $toolResult = $this->tools->execute($call['name'], $call['args'], $conversation, $visualActions);
+                    // Automatically show Login / Register action buttons whenever a guest hits AUTH_REQUIRED!
+                    if (is_string($toolResult['error'] ?? null) && str_contains($toolResult['error'], 'AUTH_REQUIRED') && empty($visualActions['action_buttons'])) {
+                        $visualActions['action_buttons'] = [
+                            ['type' => 'postback', 'title' => 'নতুন অ্যাকাউন্ট খুলুন', 'payload' => 'আমি নতুন অ্যাকাউন্ট খুলতে চাই'],
+                            ['type' => 'postback', 'title' => 'আগের অ্যাকাউন্ট লিংক', 'payload' => 'আমার আগের অ্যাকাউন্ট লিংক করতে চাই'],
+                            ['type' => 'web_url', 'title' => 'সাইটে লগইন', 'url' => 'https://vynixcore.top/en/login'],
+                        ];
+                    }
                     $executedToolTrace[] = [
                         'name' => $call['name'],
                         'args' => $this->redactSensitiveArgs($call['args']),
@@ -259,24 +271,41 @@ class BotOrchestratorService
             }
         }
 
-        // 2. Main Plain-Text Reply (+ Messenger 1-tap Quick Reply Chips!)
+        // 2. Main Plain-Text Reply (Native Button Template when contextual action_buttons exist!)
+        $actionButtons = (array) ($visualActions['action_buttons'] ?? []);
         $quickReplies = (array) ($visualActions['quick_replies'] ?? []);
-        if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
+        if ($conversation->channel === BotConversation::CHANNEL_MESSENGER && $actionButtons !== []) {
+            $this->messenger->sendButtonTemplate($conversation->external_user_id, $cleanText, $actionButtons);
+        } elseif ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
             $this->messenger->sendText($conversation->external_user_id, $cleanText, $quickReplies);
         } else {
             $this->whatsapp->sendText($conversation->external_user_id, $cleanText);
         }
 
-        // 3. Visual Book Carousel Cards on Messenger (when books found & no single cover preview already sent)
+        // 3. Visual Book Carousel Cards on Messenger (with Order / Sample buttons!)
         $bookCards = (array) ($visualActions['book_cards'] ?? []);
         if ($conversation->channel === BotConversation::CHANNEL_MESSENGER && $bookCards !== [] && empty($visualActions['images'])) {
             $cardElements = [];
             foreach (array_slice($bookCards, 0, 5) as $book) {
+                $slug = (string) ($book['slug'] ?? '');
+                $bookUrl = (string) ($book['url'] ?? 'https://vynixcore.top/en/books');
+                $sampleUrl = (string) ($book['sample_reader_url'] ?? $bookUrl);
+                $cardButtons = ! empty($book['is_free'])
+                    ? [
+                        ['type' => 'web_url', 'url' => $sampleUrl, 'title' => 'এখনই ফ্রি পড়ুন'],
+                        ['type' => 'web_url', 'url' => $bookUrl, 'title' => 'বিস্তারিত দেখুন'],
+                    ]
+                    : [
+                        ['type' => 'postback', 'payload' => "{$slug} বইটি অর্ডার করতে চাই", 'title' => 'এখনই অর্ডার করুন'],
+                        ['type' => 'web_url', 'url' => $sampleUrl, 'title' => 'ফ্রি স্যাম্পল'],
+                        ['type' => 'web_url', 'url' => $bookUrl, 'title' => 'বিস্তারিত দেখুন'],
+                    ];
                 $cardElements[] = [
                     'title' => (string) ($book['title'] ?? 'LearnVow Book'),
                     'subtitle' => trim(($book['author'] ?? 'LearnVow').' · '.($book['price_bdt'] ?? 'Free')),
-                    'url' => (string) ($book['url'] ?? 'https://vynixcore.top/en/books'),
+                    'url' => $bookUrl,
                     'image_url' => $book['cover_url'] ?? null,
+                    'buttons' => $cardButtons,
                 ];
             }
             $this->messenger->sendBookCards($conversation->external_user_id, $cardElements);
@@ -416,6 +445,41 @@ class BotOrchestratorService
         }
 
         return $args;
+    }
+
+    private function syncCustomerProfileIfMissing(BotConversation $conversation): void
+    {
+        if ($conversation->channel !== BotConversation::CHANNEL_MESSENGER) {
+            return;
+        }
+
+        $meta = is_array($conversation->meta) ? $conversation->meta : [];
+        if (! empty($conversation->customer_name) && ! empty($meta['profile_pic'])) {
+            return;
+        }
+
+        $retryKey = "bot:profile-sync:{$conversation->id}";
+        if (Cache::has($retryKey)) {
+            return;
+        }
+        Cache::put($retryKey, true, now()->addHours(12));
+
+        $profile = $this->messenger->fetchUserProfile($conversation->external_user_id);
+        if ($profile === null) {
+            return;
+        }
+
+        $updates = [];
+        if (empty($conversation->customer_name) && ! empty($profile['name'])) {
+            $updates['customer_name'] = mb_substr($profile['name'], 0, 160);
+        }
+        if (! empty($profile['profile_pic'])) {
+            $meta['profile_pic'] = $profile['profile_pic'];
+            $updates['meta'] = $meta;
+        }
+        if ($updates !== []) {
+            $conversation->forceFill($updates)->save();
+        }
     }
 
     private function fallbackMessage(): string

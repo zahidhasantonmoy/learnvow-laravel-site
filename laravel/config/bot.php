@@ -65,6 +65,7 @@ return [
         'global_per_day' => (int) env('BOT_GLOBAL_DAILY_CAP', 1200),
         'off_topic_max_strikes' => (int) env('BOT_OFF_TOPIC_MAX_STRIKES', 3),
         'off_topic_cooldown_minutes' => (int) env('BOT_OFF_TOPIC_COOLDOWN_MINUTES', 30),
+        'alert_on_first_strike' => (bool) env('BOT_ALERT_ON_FIRST_STRIKE', true),
         'messaging_window_hours' => 24,
     ],
 ];

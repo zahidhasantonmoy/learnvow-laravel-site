@@ -46,6 +46,54 @@ class MetaMessengerClient
     }
 
     /**
+     * Fetch Facebook user name & profile picture via Graph User Profile API.
+     * Requires Business Asset User Profile Access permission. Never throws.
+     *
+     * @return array{name: ?string, first_name: ?string, profile_pic: ?string}|null
+     */
+    public function fetchUserProfile(string $psid): ?array
+    {
+        if (! $this->isConfigured() || $psid === '') {
+            return null;
+        }
+
+        try {
+            $resp = Http::timeout(8)->get($this->baseUrl()."/{$psid}", [
+                'fields' => 'first_name,last_name,name,profile_pic',
+                'access_token' => $this->pageAccessToken(),
+            ]);
+
+            if (! $resp->successful()) {
+                return null;
+            }
+
+            $data = $resp->json();
+            if (! is_array($data)) {
+                return null;
+            }
+
+            $first = trim((string) ($data['first_name'] ?? ''));
+            $last = trim((string) ($data['last_name'] ?? ''));
+            $name = trim((string) ($data['name'] ?? trim("{$first} {$last}")));
+            $pic = trim((string) ($data['profile_pic'] ?? ''));
+
+            if ($name === '' && $pic === '') {
+                return null;
+            }
+
+            return [
+                'name' => $name !== '' ? $name : null,
+                'first_name' => $first !== '' ? $first : ($name !== '' ? explode(' ', $name)[0] : null),
+                'profile_pic' => ($pic !== '' && str_starts_with($pic, 'https://')) ? $pic : null,
+            ];
+        } catch (Throwable $e) {
+            Log::debug('Messenger fetchUserProfile failed', ['psid' => $psid, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
      * Send plain text (auto-chunked to respect Messenger's 2,000 character cap).
      *
      * @param  list<array{title: string, payload: string}>  $quickReplies
@@ -102,6 +150,78 @@ class MetaMessengerClient
     }
 
     /**
+     * Send a native Messenger Button Template (up to 3 persistent clickable buttons inside the bubble).
+     * Automatically sends any overflow text first so Meta's 640-char Button Template limit is respected.
+     *
+     * @param  list<array{type: string, title: string, payload?: string, url?: string}>  $buttons
+     */
+    public function sendButtonTemplate(string $psid, string $text, array $buttons): bool
+    {
+        $cleanButtons = [];
+        foreach (array_slice($buttons, 0, 3) as $btn) {
+            $type = (string) ($btn['type'] ?? 'postback');
+            $title = mb_substr(trim((string) ($btn['title'] ?? '')), 0, 20);
+            if ($title === '') {
+                continue;
+            }
+            if ($type === 'web_url' && ! empty($btn['url']) && str_starts_with((string) $btn['url'], 'https://')) {
+                $cleanButtons[] = ['type' => 'web_url', 'url' => (string) $btn['url'], 'title' => $title];
+            } elseif (! empty($btn['payload'])) {
+                $cleanButtons[] = ['type' => 'postback', 'title' => $title, 'payload' => mb_substr((string) $btn['payload'], 0, 1000)];
+            }
+        }
+
+        if ($cleanButtons === []) {
+            return $this->sendText($psid, $text);
+        }
+
+        if (! $this->isConfigured()) {
+            return false;
+        }
+
+        $cleanText = trim($text);
+        if (mb_strlen($cleanText) > 580) {
+            $this->sendText($psid, $cleanText);
+            $templateText = 'নিচের অপশনগুলো থেকে বেছে নিন:';
+        } else {
+            $templateText = $cleanText;
+        }
+
+        try {
+            $resp = Http::timeout(12)->post($this->baseUrl().'/me/messages?access_token='.urlencode($this->pageAccessToken()), [
+                'recipient' => ['id' => $psid],
+                'messaging_type' => 'RESPONSE',
+                'message' => [
+                    'attachment' => [
+                        'type' => 'template',
+                        'payload' => [
+                            'template_type' => 'button',
+                            'text' => $templateText,
+                            'buttons' => $cleanButtons,
+                        ],
+                    ],
+                ],
+            ]);
+
+            if (! $resp->successful()) {
+                Log::warning('Messenger sendButtonTemplate error, falling back to text', [
+                    'psid' => $psid,
+                    'status' => $resp->status(),
+                    'body' => mb_substr($resp->body(), 0, 400),
+                ]);
+
+                return $this->sendText($psid, $cleanText);
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('Messenger sendButtonTemplate exception', ['psid' => $psid, 'error' => $e->getMessage()]);
+
+            return $this->sendText($psid, $cleanText);
+        }
+    }
+
+    /**
      * Send an HTTPS image attachment (e.g., live book cover confirmation from vynixcore.top).
      */
     public function sendImage(string $psid, string $imageUrl): bool
@@ -142,9 +262,9 @@ class MetaMessengerClient
     }
 
     /**
-     * Send a Messenger Generic Template carousel for up to 5 books.
+     * Send a Messenger Generic Template carousel for up to 5 books (up to 3 buttons per card).
      *
-     * @param  list<array{title: string, subtitle: string, url: string, image_url?: ?string}>  $books
+     * @param  list<array{title: string, subtitle: string, url: string, image_url?: ?string, buttons?: list<array<string, string>>}>  $books
      */
     public function sendBookCards(string $psid, array $books): bool
     {
@@ -154,16 +274,17 @@ class MetaMessengerClient
 
         $elements = [];
         foreach (array_slice($books, 0, 5) as $book) {
+            $buttons = $book['buttons'] ?? [
+                [
+                    'type' => 'web_url',
+                    'url' => $book['url'],
+                    'title' => 'বই দেখুন',
+                ],
+            ];
             $el = [
                 'title' => mb_substr($book['title'], 0, 80),
                 'subtitle' => mb_substr($book['subtitle'], 0, 80),
-                'buttons' => [
-                    [
-                        'type' => 'web_url',
-                        'url' => $book['url'],
-                        'title' => 'বই দেখুন / Open',
-                    ],
-                ],
+                'buttons' => array_slice($buttons, 0, 3),
             ];
             if (! empty($book['image_url']) && str_starts_with($book['image_url'], 'https://')) {
                 $el['image_url'] = $book['image_url'];
@@ -191,6 +312,65 @@ class MetaMessengerClient
             Log::warning('Messenger sendBookCards failed', ['psid' => $psid, 'error' => $e->getMessage()]);
 
             return false;
+        }
+    }
+
+    /**
+     * Configure Messenger Greeting, 4 Bangla Ice Breakers, and Persistent Menu.
+     *
+     * @return array{ok: bool, status: int, body: string}
+     */
+    public function configureMessengerProfile(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'status' => 0, 'body' => 'META_PAGE_ACCESS_TOKEN missing'];
+        }
+
+        $payload = [
+            'get_started' => ['payload' => 'GET_STARTED'],
+            'greeting' => [
+                [
+                    'locale' => 'default',
+                    'text' => 'আসসালামু আলাইকুম! LearnVow-এ আপনাকে স্বাগতম। বই খোঁজা, ফ্রি ও প্রিমিয়াম প্ল্যান, অর্ডার বা পেমেন্ট সম্পর্কে যেকোনো প্রশ্ন করুন।',
+                ],
+            ],
+            'ice_breakers' => [
+                [
+                    'call_to_actions' => [
+                        ['question' => 'ফ্রি বই কীভাবে পড়ব?', 'payload' => 'ফ্রি বই কীভাবে পড়ব?'],
+                        ['question' => 'LearnVow Premium এর দাম কত?', 'payload' => 'LearnVow Premium এর দাম কত?'],
+                        ['question' => 'আমার অর্ডার / পেমেন্ট চেক করুন', 'payload' => 'আমার অর্ডার চেক করতে চাই'],
+                        ['question' => 'মানুষের সাথে কথা বলতে চাই', 'payload' => 'মানুষের সাথে কথা বলতে চাই'],
+                    ],
+                    'locale' => 'default',
+                ],
+            ],
+            'persistent_menu' => [
+                [
+                    'locale' => 'default',
+                    'composer_input_disabled' => false,
+                    'call_to_actions' => [
+                        ['type' => 'web_url', 'title' => 'বই ব্রাউজ করুন', 'url' => 'https://vynixcore.top/bn/books'],
+                        ['type' => 'postback', 'title' => 'অর্ডার চেক করুন', 'payload' => 'আমার অর্ডার চেক করতে চাই'],
+                        ['type' => 'postback', 'title' => 'মানুষের সাথে কথা বলুন', 'payload' => 'মানুষের সাথে কথা বলতে চাই'],
+                    ],
+                ],
+            ],
+        ];
+
+        try {
+            $resp = Http::timeout(15)->post(
+                $this->baseUrl().'/me/messenger_profile?access_token='.urlencode($this->pageAccessToken()),
+                $payload
+            );
+
+            return [
+                'ok' => $resp->successful(),
+                'status' => $resp->status(),
+                'body' => mb_substr($resp->body(), 0, 500),
+            ];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'status' => 0, 'body' => $e->getMessage()];
         }
     }
 

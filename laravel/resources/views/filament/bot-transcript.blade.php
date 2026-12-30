@@ -1,5 +1,9 @@
 <div class="space-y-3 max-h-[65vh] overflow-y-auto p-2">
-    <div class="text-xs text-gray-500 border-b pb-2 mb-3 flex flex-wrap gap-3">
+    <div class="text-xs text-gray-500 border-b pb-2 mb-3 flex items-center flex-wrap gap-3">
+        @php($pic = is_array($conversation->meta) ? ($conversation->meta['profile_pic'] ?? null) : null)
+        @if($pic)
+            <img src="{{ $pic }}" alt="{{ $conversation->customer_name ?: 'Customer' }}" class="w-9 h-9 rounded-full object-cover border" />
+        @endif
         <span><strong>Channel:</strong> {{ ucfirst($conversation->channel) }}</span>
         <span><strong>Mode:</strong> {{ $conversation->mode }}</span>
         <span><strong>External ID:</strong> <code>{{ $conversation->external_user_id }}</code></span>

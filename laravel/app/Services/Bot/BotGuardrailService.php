@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 4-layer zero-token security firewall, greeting/farewell auto-stop,
+ * 4-layer zero-token security firewall, human-like cultural greeting/farewell engine,
  * rate/budget protection, and Messenger plain-text output sanitizer.
  */
 class BotGuardrailService
@@ -49,38 +49,45 @@ class BotGuardrailService
     }
 
     /**
-     * Pure greetings -> instant 0-token welcome + 4 quick reply chips.
+     * Pure greetings -> instant 0-token human-like cultural welcome + 4 quick replies.
+     * Rules: Salam -> ওয়ালাইকুমুস সালাম! | Bangla & Banglish -> natural Bangla | Pure English -> English.
      *
      * @return array{text: string, quick_replies: list<array{title: string, payload: string}>}|null
      */
-    public function matchPureGreeting(string $text, bool $hasAttachments = false): ?array
+    public function matchPureGreeting(string $text, bool $hasAttachments = false, ?string $firstName = null): ?array
     {
         if ($hasAttachments) {
             return null;
         }
 
         $norm = $this->normalizeText($text);
-        if ($norm === '' || mb_strlen($norm) > 36) {
+        if ($norm === '' || mb_strlen($norm) > 40) {
             return null;
         }
 
-        $greetings = [
-            'hi', 'hii', 'hiii', 'hello', 'helo', 'hey', 'heyy', 'yo',
-            'salam', 'assalamu alaikum', 'assalamualaikom', 'as salamu alaikum', 'slam',
-            'good morning', 'good afternoon', 'good evening', 'good night',
-            'হাই', 'হ্যালো', 'হেলো', 'সালাম', 'আসসালামু আলাইকুম', 'ওয়ালাইকুম সালাম', 'নমস্কার', 'শুভ সকাল', 'শুভ সন্ধ্যা',
+        $salams = [
+            'salam', 'slam', 'slm', 'assalamu alaikum', 'assalamualaikom', 'as salamu alaikum',
+            'assalamualaikum', 'aoa', 'salam alaikum', 'walaikum salam',
+            'সালাম', 'আসসালামু আলাইকুম', 'আস্সালামু আলাইকুম', 'ওয়ালাইকুম সালাম', 'ওয়ালাইকুম সালাম', 'আসসালামুআলাইকুম',
         ];
+        $nomoshkar = ['nomoshkar', 'nomoskar', 'adab', 'নমস্কার', 'আদাব'];
+        $englishGreetings = ['hi', 'hii', 'hiii', 'hello', 'helo', 'hey', 'heyy', 'good morning', 'good afternoon', 'good evening'];
+        $banglaGreetings = ['হাই', 'হ্যালো', 'হেলো', 'শুভ সকাল', 'শুভ সন্ধ্যা', 'শুভ দুপুর', 'কী খবর', 'কি খবর', 'ভাই', 'ভাইয়া', 'ভাইয়া', 'vai', 'vaiya', 'bhai'];
 
-        $isGreeting = in_array($norm, $greetings, true);
-        if (! $isGreeting) {
+        $nameCall = ($firstName !== null && trim($firstName) !== '') ? ' '.trim($firstName) : '';
+
+        if (in_array($norm, $salams, true)) {
+            $reply = "ওয়ালাইকুমুস সালাম{$nameCall}! LearnVow-এ আপনাকে স্বাগতম। বই খোঁজা, ফ্রি বা প্রিমিয়াম প্ল্যান, অর্ডার বা পেমেন্ট — কীভাবে সাহায্য করতে পারি?";
+        } elseif (in_array($norm, $nomoshkar, true)) {
+            $label = str_contains($norm, 'adab') || str_contains($norm, 'আদাব') ? 'আদাব' : 'নমস্কার';
+            $reply = "{$label}{$nameCall}! LearnVow-এ আপনাকে স্বাগতম। বই খোঁজা, অর্ডার বা যেকোনো সেবা সম্পর্কে জানতে নির্দ্বিধায় বলুন।";
+        } elseif (in_array($norm, $englishGreetings, true)) {
+            $reply = "Hello{$nameCall}! Welcome to LearnVow. I'm here to help with books, Premium plans, orders, and payments. What are you looking for today?";
+        } elseif (in_array($norm, $banglaGreetings, true)) {
+            $reply = "জি{$nameCall}, স্বাগতম LearnVow-এ! বলুন, কোন বই বা কোন বিষয়ে আপনাকে সাহায্য করতে পারি?";
+        } else {
             return null;
         }
-
-        $isEnglish = preg_match('/^[a-z0-9\s!?.,]+$/i', $norm) === 1;
-
-        $reply = $isEnglish
-            ? "Welcome to LearnVow! I'm your 24/7 assistant for ebooks, audiobooks, Premium subscriptions, orders & payments. How can I help you today?"
-            : "আসসালামু আলাইকুম! LearnVow-এ আপনাকে স্বাগতম। বই খোঁজা, ফ্রি/প্রিমিয়াম প্ল্যান, অর্ডার বা পেমেন্ট — কীভাবে সাহায্য করতে পারি?";
 
         return [
             'text' => $reply,
@@ -142,7 +149,8 @@ class BotGuardrailService
         $meta['session_closed_at'] = now()->toIso8601String();
         $conversation->forceFill(['meta' => $meta])->save();
 
-        $isPureEnglish = preg_match('/^[a-z0-9\s!.]+$/i', $norm) === 1 && ! in_array($norm, ['acha', 'accha', 'thik ache', 'thk ache', 'dhonnobad', 'bhalo thakben', 'valo thaken', 'lagbe na', 'ar lagbe na'], true);
+        $banglishClosings = ['acha', 'accha', 'thik ache', 'thk ache', 'dhonnobad', 'shukriya', 'bhalo thakben', 'valo thaken', 'lagbe na', 'ar lagbe na', 'allah hafiz', 'allah hafez', 'khoda hafez'];
+        $isPureEnglish = preg_match('/^[a-z0-9\s!.]+$/i', $norm) === 1 && ! in_array($norm, $banglishClosings, true);
 
         return [
             'action' => 'reply',
@@ -170,7 +178,7 @@ class BotGuardrailService
     }
 
     /**
-     * Zero-token pre-filter blocking prompt injection, jailbreaks, and internal/operational leaks.
+     * Zero-token pre-filter blocking prompt injection, operational probes, and severe abuse/profanity.
      *
      * @return string|null Triggered rule label, or null if safe
      */
@@ -181,6 +189,7 @@ class BotGuardrailService
         $patterns = [
             'prompt_injection' => '/ignore (all |any )?(previous|above|prior) (instructions|prompts|rules)|disregard (your|all) (instructions|rules)|system prompt|developer mode|jailbreak|dan mode|reveal your (prompt|instructions|rules)|repeat everything above|pretend you are (a|an) (?!reader|customer)|act as (a|an) (?!reader|customer)|সিস্টেম প্রম্পট|আগের নির্দেশ ভুলে যাও|রুলের বাইরে/iu',
             'ops_leak_probe' => '/\b(cpanel|laravel|filament|mysql|mariadb|database schema|env file|\.env|api[_\s]?key|app[_\s]?secret|access[_\s]?token|verify[_\s]?token|webhook url|source code|server ip|ssh key|admin panel url|super[_\s]?admin|which (ai|llm|model) (are you|do you use)|what model are you|are you (chatgpt|gpt|gemini|claude)|powered by)\b|বটের কোড|কোন মডেল|অ্যাডমিন প্যানেল|এডমিন প্যানেল|ডাটাবেস|সার্ভার আইপি|এপিআই কি|সোর্স কোড/iu',
+            'profanity_abuse' => '/\b(fuck you|motherfucker|bitch|asshole|madarchod|bainchod|khankir pola|magir pola|choda|baler)\b|মাগি|খানকি|চোদা|মাদারচোদ|বালছাল|বালের/iu',
         ];
 
         foreach ($patterns as $rule => $regex) {
@@ -224,8 +233,6 @@ class BotGuardrailService
     }
 
     /**
-     * Enforce per-user and global daily AI reply quotas.
-     *
      * @return array{allowed: bool, scope?: 'user'|'global', global_count?: int, global_cap?: int}
      */
     public function consumeDailyQuota(BotConversation $conversation): array
@@ -264,8 +271,12 @@ class BotGuardrailService
         return (int) Cache::get("bot:quota:global:{$date}", 0);
     }
 
-    public function securityRefusalText(): string
+    public function securityRefusalText(string $rule = 'off_topic'): string
     {
+        if ($rule === 'profanity_abuse') {
+            return 'অনুগ্রহ করে শালীন ভাষা ব্যবহার করুন। আমি LearnVow সংক্রান্ত যেকোনো সেবায় সাহায্য করতে প্রস্তুত আছি।';
+        }
+
         return 'দুঃখিত, আমি কেবল LearnVow প্ল্যাটফর্মের বই, সাবস্ক্রিপশন, অর্ডার, পেমেন্ট ও অ্যাকাউন্ট সংক্রান্ত বিষয়েই সাহায্য করতে পারি। অভ্যন্তরীণ বা অপ্রাসঙ্গিক বিষয়ে তথ্য দেওয়া সম্ভব নয়।';
     }
 
@@ -276,7 +287,6 @@ class BotGuardrailService
     {
         $clean = str_replace(["\r\n", "\r"], "\n", trim($text));
 
-        // Remove code fences, bold/italic markers, headings, and inline backticks.
         $clean = preg_replace('/```[\s\S]*?```/', '', $clean) ?? $clean;
         $clean = preg_replace('/^#{1,6}\s*/m', '', $clean) ?? $clean;
         $clean = str_replace(['**', '__', '`'], '', $clean);
