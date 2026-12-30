@@ -117,13 +117,17 @@ class GeminiClient
                 $textParts = [];
                 $functionCalls = [];
 
-                foreach ($candidateContent['parts'] as $part) {
+                foreach ($candidateContent['parts'] as &$part) {
                     if (isset($part['text']) && is_string($part['text'])) {
                         $textParts[] = $part['text'];
                     }
                     if (isset($part['functionCall']) && is_array($part['functionCall'])) {
                         $name = (string) ($part['functionCall']['name'] ?? '');
                         $args = is_array($part['functionCall']['args'] ?? null) ? $part['functionCall']['args'] : [];
+                        // Ensure empty args encodes back to JSON object {} rather than array [] (Gemini proto requirement).
+                        if ($args === []) {
+                            $part['functionCall']['args'] = (object) [];
+                        }
                         if ($name !== '') {
                             $call = ['name' => $name, 'args' => $args];
                             if (! empty($part['functionCall']['id'])) {
@@ -133,6 +137,7 @@ class GeminiClient
                         }
                     }
                 }
+                unset($part);
 
                 return [
                     'model' => $model,
