@@ -1,0 +1,912 @@
+<?php
+
+namespace App\Services\Bot;
+
+use App\Models\AuditLog;
+use App\Models\Book;
+use App\Models\BotConversation;
+use App\Models\BotUserLink;
+use App\Models\Device;
+use App\Models\MfsSmsLog;
+use App\Models\Order;
+use App\Models\OtpCode;
+use App\Models\PlatformSetting;
+use App\Models\SupportMessage;
+use App\Models\SupportTicket;
+use App\Models\User;
+use App\Models\UserBook;
+use App\Models\WalletTransaction;
+use App\Services\AdminOperationsService;
+use App\Services\AuthService;
+use App\Services\BillingService;
+use App\Services\EmailVerificationService;
+use App\Services\SmsGatewayService;
+use App\Support\PhoneNormalizer;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
+
+class BotToolRegistry
+{
+    public function __construct(
+        private readonly AdminOperationsService $admin,
+        private readonly AuthService $auth,
+        private readonly BillingService $billing,
+        private readonly EmailVerificationService $emailVerify,
+        private readonly SmsGatewayService $smsGateway,
+        private readonly MetaMessengerClient $messenger,
+    ) {}
+
+    /**
+     * Gemini function_declarations schema for all 13 LearnVow tools.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function declarations(): array
+    {
+        return [
+            [
+                'name' => 'search_books',
+                'description' => 'Search live published books on LearnVow (vynixcore.top) by title, author, topic, or Bangla keyword.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'query' => ['type' => 'STRING', 'description' => 'Search query in Bangla or English'],
+                        'filter' => ['type' => 'STRING', 'description' => 'Optional filter: all, free, paid, or subscription'],
+                    ],
+                    'required' => ['query'],
+                ],
+            ],
+            [
+                'name' => 'get_book_details',
+                'description' => 'Get full details (price, free/paid/subscription status, author, pages, sample link, audiobook/print availability) for a specific LearnVow book.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'slug_or_title' => ['type' => 'STRING', 'description' => 'Book slug or title'],
+                    ],
+                    'required' => ['slug_or_title'],
+                ],
+            ],
+            [
+                'name' => 'get_pricing_and_payment_info',
+                'description' => 'Get live LearnVow Premium price, trial days, bKash/Nagad Send Money numbers, and refund/author rules.',
+                'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
+            ],
+            [
+                'name' => 'get_support_contact_info',
+                'description' => 'Get official LearnVow human support hours, phone number, email address, and web ticket URL.',
+                'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
+            ],
+            [
+                'name' => 'request_account_otp',
+                'description' => 'Send a 6-digit verification OTP to link an existing LearnVow account (via phone or email) OR to register a brand-new account (via BD phone).',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'contact' => ['type' => 'STRING', 'description' => 'BD phone number (e.g. 017XXXXXXXX) or email address'],
+                        'purpose' => ['type' => 'STRING', 'description' => 'Either link_existing or register_new'],
+                    ],
+                    'required' => ['contact', 'purpose'],
+                ],
+            ],
+            [
+                'name' => 'verify_otp_and_link_account',
+                'description' => 'Verify the 6-digit OTP and link an EXISTING LearnVow account to this Messenger/WhatsApp chat.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'contact' => ['type' => 'STRING', 'description' => 'Same phone or email where OTP was sent'],
+                        'otp_code' => ['type' => 'STRING', 'description' => '6-digit numeric OTP'],
+                    ],
+                    'required' => ['contact', 'otp_code'],
+                ],
+            ],
+            [
+                'name' => 'register_new_account_with_otp',
+                'description' => 'Verify phone OTP and create a BRAND-NEW LearnVow Reader account, automatically linking it to this chat.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'name' => ['type' => 'STRING', 'description' => 'Customer full name'],
+                        'phone' => ['type' => 'STRING', 'description' => 'Same BD phone number where OTP was sent'],
+                        'otp_code' => ['type' => 'STRING', 'description' => '6-digit numeric OTP'],
+                    ],
+                    'required' => ['name', 'phone', 'otp_code'],
+                ],
+            ],
+            [
+                'name' => 'unlink_my_account',
+                'description' => 'Immediately disconnect the linked LearnVow account from this Messenger/WhatsApp chat.',
+                'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
+            ],
+            [
+                'name' => 'get_my_account_summary',
+                'description' => 'OTP-LINKED ONLY: View active plan, subscription expiry, Account Balance (অ্যাকাউন্ট ব্যালেন্স), owned books count, and active devices (x/3).',
+                'parameters' => ['type' => 'OBJECT', 'properties' => (object) []],
+            ],
+            [
+                'name' => 'diagnose_my_orders',
+                'description' => 'OTP-LINKED ONLY: Inspect recent orders, manual TrxID payments, SMS gateway match/mismatch logs, and device limit to explain EXACTLY why an order is delayed or failing.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'order_number' => ['type' => 'STRING', 'description' => 'Optional order number like LV-20261230-XXXXXX'],
+                    ],
+                ],
+            ],
+            [
+                'name' => 'create_order_in_chat',
+                'description' => 'OTP-LINKED ONLY: Create a book purchase order, a LearnVow Premium subscription order, or start the 7-day free trial directly inside chat.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'order_type' => ['type' => 'STRING', 'description' => 'book, subscription, or free_trial'],
+                        'book_slug' => ['type' => 'STRING', 'description' => 'Required when order_type is book'],
+                        'coupon_code' => ['type' => 'STRING', 'description' => 'Optional coupon code for book orders'],
+                    ],
+                    'required' => ['order_type'],
+                ],
+            ],
+            [
+                'name' => 'submit_or_fix_payment_trx',
+                'description' => 'OTP-LINKED ONLY: Submit a bKash/Nagad TrxID for a pending order (or replace a rejected/wrong TrxID) and immediately trigger SMS Gateway auto-verification.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'order_number' => ['type' => 'STRING', 'description' => 'Order number (e.g. LV-20261230-XXXXXX)'],
+                        'provider' => ['type' => 'STRING', 'description' => 'bkash or nagad'],
+                        'trx_id' => ['type' => 'STRING', 'description' => 'bKash or Nagad Transaction ID (TrxID)'],
+                        'sender_number' => ['type' => 'STRING', 'description' => 'Optional sender bKash/Nagad number'],
+                    ],
+                    'required' => ['order_number', 'provider', 'trx_id'],
+                ],
+            ],
+            [
+                'name' => 'handoff_to_human',
+                'description' => 'Transfer this conversation to a real human support agent, pause AI auto-replies, create a SupportTicket in Admin panel, and return official human contact details.',
+                'parameters' => [
+                    'type' => 'OBJECT',
+                    'properties' => [
+                        'reason' => ['type' => 'STRING', 'description' => 'Short reason for escalation'],
+                        'summary' => ['type' => 'STRING', 'description' => 'Brief summary of what the customer needs'],
+                    ],
+                    'required' => ['reason', 'summary'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    public function execute(string $name, array $args, BotConversation $conversation): array
+    {
+        try {
+            return match ($name) {
+                'search_books' => $this->searchBooks($args),
+                'get_book_details' => $this->getBookDetails($args),
+                'get_pricing_and_payment_info' => $this->getPricingAndPaymentInfo(),
+                'get_support_contact_info' => $this->getSupportContactInfo(),
+                'request_account_otp' => $this->requestAccountOtp($args, $conversation),
+                'verify_otp_and_link_account' => $this->verifyOtpAndLink($args, $conversation),
+                'register_new_account_with_otp' => $this->registerNewAccountWithOtp($args, $conversation),
+                'unlink_my_account' => $this->unlinkMyAccount($conversation),
+                'get_my_account_summary' => $this->getMyAccountSummary($conversation),
+                'diagnose_my_orders' => $this->diagnoseMyOrders($args, $conversation),
+                'create_order_in_chat' => $this->createOrderInChat($args, $conversation),
+                'submit_or_fix_payment_trx' => $this->submitOrFixPaymentTrx($args, $conversation),
+                'handoff_to_human' => $this->handoffToHuman($args, $conversation),
+                default => ['ok' => false, 'error' => "Unknown tool: {$name}"],
+            };
+        } catch (Throwable $e) {
+            Log::warning('Bot tool execution error', [
+                'tool' => $name,
+                'conversation_id' => $conversation->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function searchBooks(array $args): array
+    {
+        $queryText = trim((string) ($args['query'] ?? ''));
+        $filter = strtolower(trim((string) ($args['filter'] ?? 'all')));
+        $baseUrl = $this->siteUrl();
+
+        $query = Book::query()->published()->with(['author:id,pen_name', 'category:id,name,name_en']);
+
+        if ($filter === 'free') {
+            $query->where('is_free', true);
+        } elseif ($filter === 'paid') {
+            $query->where('is_free', false);
+        } elseif ($filter === 'subscription') {
+            $query->where('is_subscription_included', true);
+        }
+
+        if ($queryText !== '') {
+            $like = '%'.$queryText.'%';
+            $query->where(function ($q) use ($like): void {
+                $q->where('title', 'like', $like)
+                    ->orWhere('title_en', 'like', $like)
+                    ->orWhere('search_aliases', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhereHas('author', fn ($aq) => $aq->where('pen_name', 'like', $like));
+            });
+        }
+
+        $books = $query->orderByDesc('reads_count')->limit(5)->get();
+
+        return [
+            'ok' => true,
+            'count' => $books->count(),
+            'books' => $books->map(fn (Book $b): array => [
+                'title' => $b->title,
+                'title_en' => $b->title_en,
+                'slug' => $b->slug,
+                'author' => $b->author?->pen_name,
+                'category' => $b->category?->name_en ?: $b->category?->name,
+                'is_free' => (bool) $b->is_free,
+                'price_bdt' => $b->is_free ? 'Free' : '৳'.number_format(((int) $b->price_bdt) / 100, 0),
+                'subscription_included' => (bool) $b->is_subscription_included,
+                'url' => "{$baseUrl}/bn/books/{$b->slug}",
+            ])->all(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function getBookDetails(array $args): array
+    {
+        $key = trim((string) ($args['slug_or_title'] ?? ''));
+        $baseUrl = $this->siteUrl();
+
+        $book = Book::query()
+            ->published()
+            ->with(['author:id,pen_name', 'category:id,name,name_en'])
+            ->where(function ($q) use ($key): void {
+                $q->where('slug', $key)
+                    ->orWhere('title', 'like', "%{$key}%")
+                    ->orWhere('title_en', 'like', "%{$key}%");
+            })
+            ->first();
+
+        if ($book === null) {
+            return ['ok' => false, 'error' => 'Book not found in published catalog.'];
+        }
+
+        return [
+            'ok' => true,
+            'book' => [
+                'title' => $book->title,
+                'title_en' => $book->title_en,
+                'slug' => $book->slug,
+                'author' => $book->author?->pen_name,
+                'category' => $book->category?->name_en ?: $book->category?->name,
+                'language' => $book->language,
+                'page_count' => $book->page_count,
+                'is_free' => (bool) $book->is_free,
+                'is_public_domain' => (bool) $book->is_public_domain,
+                'price_bdt' => $book->is_free ? 'Free' : '৳'.number_format(((int) $book->price_bdt) / 100, 0),
+                'subscription_included' => (bool) $book->is_subscription_included,
+                'has_audiobook' => (bool) $book->has_audiobook,
+                'bd_pod_available' => (bool) $book->bd_pod,
+                'print_pdf_available' => (bool) $book->print_pdf,
+                'url' => "{$baseUrl}/bn/books/{$book->slug}",
+                'sample_reader_url' => "{$baseUrl}/reader/{$book->slug}",
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getPricingAndPaymentInfo(): array
+    {
+        $settings = $this->admin->currentSettings();
+        $baseUrl = $this->siteUrl();
+
+        return [
+            'ok' => true,
+            'premium_plan' => [
+                'name' => 'LearnVow Premium',
+                'price_bdt' => '৳'.number_format(((int) $settings['premium_monthly_poisha']) / 100, 0).'/month',
+                'trial_days' => (int) $settings['trial_days'],
+                'subscribe_url' => "{$baseUrl}/subscription",
+            ],
+            'manual_payment_accounts' => [
+                'bkash_send_money_personal' => (string) $settings['bkash_number'],
+                'nagad_send_money_personal' => (string) $settings['nagad_number'],
+            ],
+            'refund_window_days' => (int) $settings['refund_window_days'],
+            'author_share_pct' => (int) $settings['default_author_share_pct'],
+            'min_author_payout_bdt' => '৳'.number_format(((int) $settings['min_payout_poisha']) / 100, 0),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getSupportContactInfo(): array
+    {
+        $baseUrl = $this->siteUrl();
+
+        return [
+            'ok' => true,
+            'hours_bn' => $this->settingOrConfig('bot_support_hours_bn', 'bot.support.hours_bn'),
+            'hours_en' => $this->settingOrConfig('bot_support_hours_en', 'bot.support.hours_en'),
+            'phone' => $this->settingOrConfig('bot_support_phone', 'bot.support.phone'),
+            'email' => $this->settingOrConfig('bot_support_email', 'bot.support.email'),
+            'support_ticket_url' => "{$baseUrl}/support",
+            'contact_page_url' => "{$baseUrl}/en/contact",
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function requestAccountOtp(array $args, BotConversation $conversation): array
+    {
+        $rawContact = trim((string) ($args['contact'] ?? ''));
+        $purpose = strtolower(trim((string) ($args['purpose'] ?? 'link_existing')));
+
+        $rateKey = "bot:otp:{$conversation->channel}:{$conversation->external_user_id}";
+        if (RateLimiter::tooManyAttempts($rateKey, 4)) {
+            return ['ok' => false, 'error' => 'Too many OTP requests. Please wait a few minutes and try again.'];
+        }
+        RateLimiter::hit($rateKey, 600);
+
+        if (filter_var($rawContact, FILTER_VALIDATE_EMAIL)) {
+            if ($purpose === 'register_new') {
+                return ['ok' => false, 'error' => 'New account registration inside chat requires a valid Bangladeshi phone number (01XXXXXXXXX).'];
+            }
+
+            $user = User::query()->where('email', mb_strtolower($rawContact))->first();
+            if ($user === null) {
+                return ['ok' => false, 'error' => 'No LearnVow account found with this email. Offer phone registration instead.'];
+            }
+
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            Cache::put($this->emailOtpKey($conversation, mb_strtolower($rawContact)), Hash::make($code), now()->addMinutes(15));
+            $this->sendEmailOtp($user, $code);
+
+            return [
+                'ok' => true,
+                'channel' => 'email',
+                'contact' => mb_strtolower($rawContact),
+                'message' => 'A 6-digit verification code has been sent to your email. Please reply with that code.',
+            ];
+        }
+
+        $phone = PhoneNormalizer::normalize($rawContact);
+        $existing = User::query()->where('phone', $phone)->first();
+
+        if ($purpose === 'link_existing' && $existing === null) {
+            return [
+                'ok' => false,
+                'error' => 'No LearnVow account found for this phone number. Ask if they would like to create a new account (Name + Phone + OTP).',
+            ];
+        }
+
+        if ($purpose === 'register_new' && $existing !== null) {
+            return [
+                'ok' => false,
+                'error' => 'An account already exists with this phone number. Switch to link_existing OTP flow.',
+            ];
+        }
+
+        $this->auth->requestOtp($phone, null, 'auth');
+
+        return [
+            'ok' => true,
+            'channel' => 'sms',
+            'contact' => $phone,
+            'message' => 'A 6-digit OTP has been queued to your phone via LearnVow SMS Gateway. Please reply with that 6-digit code.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function verifyOtpAndLink(array $args, BotConversation $conversation): array
+    {
+        $rawContact = trim((string) ($args['contact'] ?? ''));
+        $code = preg_replace('/\D+/', '', trim((string) ($args['otp_code'] ?? ''))) ?: '';
+
+        if (strlen($code) !== 6) {
+            return ['ok' => false, 'error' => 'Please enter a valid 6-digit OTP code.'];
+        }
+
+        if (filter_var($rawContact, FILTER_VALIDATE_EMAIL)) {
+            $email = mb_strtolower($rawContact);
+            $hash = Cache::get($this->emailOtpKey($conversation, $email));
+            if (! is_string($hash) || ! Hash::check($code, $hash)) {
+                return ['ok' => false, 'error' => 'Invalid or expired email OTP code.'];
+            }
+
+            $user = User::query()->where('email', $email)->first();
+            if ($user === null) {
+                return ['ok' => false, 'error' => 'Account not found.'];
+            }
+
+            Cache::forget($this->emailOtpKey($conversation, $email));
+            $this->bindUserLink($conversation, $user, 'email_otp');
+
+            return [
+                'ok' => true,
+                'user_name' => $user->name,
+                'plan' => $user->plan,
+                'message' => 'Account linked successfully via Email OTP!',
+            ];
+        }
+
+        $phone = PhoneNormalizer::normalize($rawContact);
+        $user = User::query()->where('phone', $phone)->first();
+        if ($user === null) {
+            return ['ok' => false, 'error' => 'Account not found for this phone. Use register_new_account_with_otp to create one.'];
+        }
+
+        $this->consumePhoneOtpOrFail($phone, $code);
+        if ($user->phone_verified_at === null) {
+            $user->forceFill(['phone_verified_at' => now()])->save();
+        }
+        $this->bindUserLink($conversation, $user, 'phone_otp');
+
+        return [
+            'ok' => true,
+            'user_name' => $user->name,
+            'plan' => $user->plan,
+            'message' => 'Account linked successfully via Phone OTP!',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function registerNewAccountWithOtp(array $args, BotConversation $conversation): array
+    {
+        $name = trim((string) ($args['name'] ?? ''));
+        $phone = PhoneNormalizer::normalize((string) ($args['phone'] ?? ''));
+        $code = preg_replace('/\D+/', '', trim((string) ($args['otp_code'] ?? ''))) ?: '';
+
+        if ($name === '' || mb_strlen($name) < 2) {
+            return ['ok' => false, 'error' => 'Please provide your full name.'];
+        }
+        if (strlen($code) !== 6) {
+            return ['ok' => false, 'error' => 'Please provide the 6-digit OTP sent to your phone.'];
+        }
+        if (User::query()->where('phone', $phone)->exists()) {
+            return ['ok' => false, 'error' => 'An account already exists with this phone. Use verify_otp_and_link_account instead.'];
+        }
+
+        $this->consumePhoneOtpOrFail($phone, $code);
+
+        $user = DB::transaction(function () use ($name, $phone, $conversation): User {
+            $user = User::query()->create([
+                'name' => mb_substr($name, 0, 120),
+                'phone' => $phone,
+                'locale' => $conversation->locale ?: 'bn',
+                'country' => 'BD',
+                'plan' => 'free',
+                'status' => 'active',
+            ]);
+            $user->forceFill(['phone_verified_at' => now()])->save();
+            $user->assignRole('reader');
+            if (method_exists($user, 'ensureReferralCode')) {
+                $user->ensureReferralCode();
+            }
+
+            AuditLog::query()->create([
+                'actor_id' => $user->id,
+                'action' => 'user.registered_via_bot',
+                'subject_type' => User::class,
+                'subject_id' => $user->id,
+                'after' => ['channel' => $conversation->channel, 'phone' => $phone],
+            ]);
+
+            return $user;
+        });
+
+        $this->bindUserLink($conversation, $user, 'chat_register');
+
+        return [
+            'ok' => true,
+            'user_name' => $user->name,
+            'phone' => $phone,
+            'plan' => $user->plan,
+            'message' => 'New LearnVow Reader account created and linked!',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function unlinkMyAccount(BotConversation $conversation): array
+    {
+        BotUserLink::query()
+            ->where('channel', $conversation->channel)
+            ->where('external_user_id', $conversation->external_user_id)
+            ->delete();
+
+        $conversation->forceFill(['user_id' => null])->save();
+
+        return ['ok' => true, 'message' => 'Your LearnVow account has been disconnected from this chat.'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function getMyAccountSummary(BotConversation $conversation): array
+    {
+        $user = $conversation->linkedUser();
+        if ($user === null) {
+            return ['ok' => false, 'error' => 'AUTH_REQUIRED: Please verify your LearnVow account with OTP first.'];
+        }
+
+        $balancePoisha = (int) WalletTransaction::query()->where('user_id', $user->id)->sum('amount_poisha');
+        $ownedCount = UserBook::query()->where('user_id', $user->id)->active()->count();
+        $activeDevices = Device::query()->where('user_id', $user->id)->count();
+        $maxDevices = (int) ($this->admin->currentSettings()['drm_max_active_devices'] ?? Device::MAX_ACTIVE_DEVICES);
+        $activeSub = $user->subscriptions()->whereIn('status', ['active', 'trial', 'grace'])->latest('id')->first();
+
+        return [
+            'ok' => true,
+            'name' => $user->name,
+            'plan' => $user->plan,
+            'account_status' => $user->status,
+            'phone_verified' => $user->phone_verified_at !== null,
+            'email_verified' => $user->email_verified_at !== null,
+            'wallet_balance_bdt' => '৳'.number_format($balancePoisha / 100, 2),
+            'owned_books_count' => $ownedCount,
+            'active_devices' => "{$activeDevices}/{$maxDevices}",
+            'subscription' => $activeSub ? [
+                'status' => $activeSub->status,
+                'ends_at' => $activeSub->ends_at?->toDateTimeString(),
+            ] : null,
+            'device_management_url' => $this->siteUrl().'/account/devices',
+            'library_url' => $this->siteUrl().'/library',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function diagnoseMyOrders(array $args, BotConversation $conversation): array
+    {
+        $user = $conversation->linkedUser();
+        if ($user === null) {
+            return ['ok' => false, 'error' => 'AUTH_REQUIRED: Please verify your LearnVow account with OTP first.'];
+        }
+
+        $orderNumber = trim((string) ($args['order_number'] ?? ''));
+        $query = Order::query()
+            ->where('user_id', $user->id)
+            ->with(['items.book:id,title,slug', 'payments' => fn ($q) => $q->latest('id')])
+            ->latest('id');
+
+        if ($orderNumber !== '') {
+            $query->where('order_number', $orderNumber);
+        }
+
+        $orders = $query->limit(5)->get();
+        $gateway = $this->smsGateway->heartbeatInfo();
+        $activeDevices = Device::query()->where('user_id', $user->id)->count();
+        $maxDevices = (int) ($this->admin->currentSettings()['drm_max_active_devices'] ?? Device::MAX_ACTIVE_DEVICES);
+
+        $diagnostics = [];
+        foreach ($orders as $order) {
+            $latestPayment = $order->payments->first();
+            $smsLog = ($latestPayment && ! empty($latestPayment->trx_id))
+                ? MfsSmsLog::query()->where('trx_id', strtoupper($latestPayment->trx_id))->first()
+                : null;
+
+            $diagnosis = match (true) {
+                $order->status === 'paid' && $activeDevices >= $maxDevices => 'PAID_BUT_DEVICE_LIMIT_REACHED',
+                $order->status === 'paid' => 'ACTIVE_AND_PAID',
+                $latestPayment === null => 'WAITING_FOR_TRX_ID',
+                $latestPayment->status === 'rejected' => 'PAYMENT_REJECTED',
+                $latestPayment->duplicate_trx_flagged => 'DUPLICATE_TRX_FLAGGED',
+                $smsLog !== null && $smsLog->status === 'mismatch' => 'SMS_AMOUNT_OR_PROVIDER_MISMATCH',
+                $latestPayment->amount_mismatch => 'AMOUNT_MISMATCH',
+                $latestPayment->isPendingVerification() && $gateway['is_online'] => 'PENDING_SMS_OR_ADMIN_VERIFY',
+                $latestPayment->isPendingVerification() => 'PENDING_MANUAL_ADMIN_VERIFY',
+                default => strtoupper((string) $order->status),
+            };
+
+            $diagnostics[] = [
+                'order_number' => $order->order_number,
+                'type' => $order->type,
+                'status' => $order->status,
+                'total_bdt' => '৳'.number_format(((int) $order->total_poisha) / 100, 0),
+                'items' => $order->items->pluck('title_snapshot')->all(),
+                'diagnosis' => $diagnosis,
+                'latest_payment' => $latestPayment ? [
+                    'provider' => $latestPayment->provider,
+                    'trx_id' => $latestPayment->trx_id,
+                    'status' => $latestPayment->status,
+                    'amount_bdt' => '৳'.number_format(((int) $latestPayment->amount_poisha) / 100, 0),
+                    'rejection_reason' => $latestPayment->rejection_reason,
+                ] : null,
+                'sms_log_status' => $smsLog?->status,
+                'fix_trx_url' => $this->siteUrl()."/orders/{$order->id}",
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'sms_gateway_online' => (bool) $gateway['is_online'],
+            'account_verified' => ($user->phone_verified_at !== null || $user->email_verified_at !== null),
+            'active_devices' => "{$activeDevices}/{$maxDevices}",
+            'orders' => $diagnostics,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function createOrderInChat(array $args, BotConversation $conversation): array
+    {
+        $user = $conversation->linkedUser();
+        if ($user === null) {
+            return ['ok' => false, 'error' => 'AUTH_REQUIRED: Please verify your LearnVow account with OTP first.'];
+        }
+
+        $type = strtolower(trim((string) ($args['order_type'] ?? '')));
+        $settings = $this->admin->currentSettings();
+
+        if ($type === 'free_trial') {
+            $sub = $this->billing->startFreeTrial($user);
+
+            return [
+                'ok' => true,
+                'status' => 'trial_started',
+                'ends_at' => $sub->ends_at?->toDateTimeString(),
+                'library_url' => $this->siteUrl().'/en/books?filter=subscription',
+            ];
+        }
+
+        if ($type === 'subscription') {
+            $order = $this->billing->createSubscriptionOrder($user, null, 'manual');
+        } elseif ($type === 'book') {
+            $slug = trim((string) ($args['book_slug'] ?? ''));
+            $coupon = isset($args['coupon_code']) ? trim((string) $args['coupon_code']) : null;
+            $book = Book::query()->published()->where('slug', $slug)->first();
+            if ($book === null) {
+                return ['ok' => false, 'error' => 'Book not found. Call search_books first to get the exact slug.'];
+            }
+            $order = $this->billing->createBookOrder($user, $book, 'manual', $coupon !== '' ? $coupon : null);
+        } else {
+            return ['ok' => false, 'error' => 'Invalid order_type. Use book, subscription, or free_trial.'];
+        }
+
+        return [
+            'ok' => true,
+            'order_number' => $order->order_number,
+            'total_bdt' => '৳'.number_format(((int) $order->total_poisha) / 100, 0),
+            'total_poisha' => (int) $order->total_poisha,
+            'bkash_number' => (string) $settings['bkash_number'],
+            'nagad_number' => (string) $settings['nagad_number'],
+            'instructions' => 'Send the exact amount via bKash or Nagad Send Money, then reply with provider (bkash/nagad) and TrxID.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function submitOrFixPaymentTrx(array $args, BotConversation $conversation): array
+    {
+        $user = $conversation->linkedUser();
+        if ($user === null) {
+            return ['ok' => false, 'error' => 'AUTH_REQUIRED: Please verify your LearnVow account with OTP first.'];
+        }
+
+        $orderNumber = trim((string) ($args['order_number'] ?? ''));
+        $provider = strtolower(trim((string) ($args['provider'] ?? '')));
+        $trxId = strtoupper(trim((string) ($args['trx_id'] ?? '')));
+        $senderNumber = isset($args['sender_number']) ? trim((string) $args['sender_number']) : null;
+
+        if (! in_array($provider, ['bkash', 'nagad'], true)) {
+            return ['ok' => false, 'error' => 'Provider must be bkash or nagad.'];
+        }
+        if ($trxId === '' || strlen($trxId) < 5) {
+            return ['ok' => false, 'error' => 'Please provide a valid TrxID.'];
+        }
+
+        $order = Order::query()
+            ->where('user_id', $user->id)
+            ->where('order_number', $orderNumber)
+            ->first();
+
+        if ($order === null) {
+            return ['ok' => false, 'error' => 'Order not found on your linked LearnVow account.'];
+        }
+
+        if ($order->status === 'paid') {
+            return ['ok' => true, 'status' => 'already_paid', 'order_number' => $order->order_number];
+        }
+
+        $hasPriorPayment = $order->payments()->where('method', 'manual')->exists();
+        if ($hasPriorPayment && $order->status === 'payment_submitted') {
+            $payment = $this->billing->replaceManualPaymentTrx(
+                order: $order,
+                user: $user,
+                provider: $provider,
+                trxId: $trxId,
+                amountPoisha: (int) $order->total_poisha,
+                senderNumber: $senderNumber ?: null,
+            );
+        } else {
+            $payment = $this->billing->submitManualPayment(
+                order: $order,
+                user: $user,
+                provider: $provider,
+                trxId: $trxId,
+                amountPoisha: (int) $order->total_poisha,
+                senderNumber: $senderNumber ?: null,
+            );
+        }
+
+        $order->refresh();
+
+        return [
+            'ok' => true,
+            'order_number' => $order->order_number,
+            'order_status' => $order->status,
+            'payment_status' => $payment->status,
+            'auto_verified' => $payment->status === 'verified',
+            'trx_id' => $payment->trx_id,
+            'provider' => $payment->provider,
+            'message' => $payment->status === 'verified'
+                ? 'Payment auto-verified via SMS Gateway! Your order is now ACTIVE.'
+                : 'TrxID submitted successfully. It is now awaiting SMS match or Admin verification.',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function handoffToHuman(array $args, BotConversation $conversation): array
+    {
+        $reason = mb_substr(trim((string) ($args['reason'] ?? 'Customer requested human support')), 0, 240);
+        $summary = mb_substr(trim((string) ($args['summary'] ?? '')), 0, 2000);
+        $linkedUser = $conversation->linkedUser();
+
+        $conversation->forceFill([
+            'mode' => BotConversation::MODE_HUMAN_HANDOFF,
+            'handoff_reason' => $reason,
+            'handoff_at' => now(),
+        ])->save();
+
+        if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
+            $this->messenger->passThreadControlToInbox($conversation->external_user_id, $reason);
+        }
+
+        $ticketNumber = null;
+        if (Schema::hasTable('support_tickets')) {
+            $ticket = SupportTicket::query()->create([
+                'user_id' => $linkedUser?->id,
+                'requester_name' => $linkedUser?->name ?: ($conversation->customer_name ?: 'Chat Customer'),
+                'requester_email' => $linkedUser?->email ?: ($linkedUser?->phone ?: "{$conversation->channel}:{$conversation->external_user_id}"),
+                'subject' => '['.ucfirst($conversation->channel).' Handoff] '.$reason,
+                'status' => 'escalated',
+                'last_replied_by' => $linkedUser?->id,
+                'last_replied_at' => now(),
+            ]);
+
+            SupportMessage::query()->create([
+                'support_ticket_id' => $ticket->id,
+                'sender_id' => $linkedUser?->id,
+                'sender_role' => $linkedUser ? 'reader' : 'guest',
+                'body' => "Channel: {$conversation->channel}\nConversation ID: #{$conversation->id}\nExternal ID: {$conversation->external_user_id}\nReason: {$reason}\n\nSummary:\n{$summary}",
+                'is_internal' => false,
+            ]);
+
+            $ticketNumber = $ticket->ticket_number;
+        }
+
+        return [
+            'ok' => true,
+            'handed_off' => true,
+            'ticket_number' => $ticketNumber,
+            'support_contact' => $this->getSupportContactInfo(),
+        ];
+    }
+
+    private function bindUserLink(BotConversation $conversation, User $user, string $verifiedVia): void
+    {
+        BotUserLink::query()->updateOrCreate(
+            [
+                'channel' => $conversation->channel,
+                'external_user_id' => $conversation->external_user_id,
+            ],
+            [
+                'user_id' => $user->id,
+                'verified_via' => $verifiedVia,
+                'verified_at' => now(),
+            ]
+        );
+
+        $conversation->forceFill([
+            'user_id' => $user->id,
+            'customer_name' => $conversation->customer_name ?: $user->name,
+        ])->save();
+    }
+
+    private function consumePhoneOtpOrFail(string $phone, string $code): void
+    {
+        $otp = OtpCode::query()
+            ->where('phone', $phone)
+            ->where('purpose', 'auth')
+            ->whereNull('consumed_at')
+            ->latest('id')
+            ->first();
+
+        if ($otp === null || $otp->isExpired()) {
+            throw new \RuntimeException('OTP expired. Please request a new OTP.');
+        }
+        if ($otp->hasExceededAttempts()) {
+            throw new \RuntimeException('Too many wrong OTP attempts. Please request a new OTP.');
+        }
+        if (! Hash::check($code, $otp->code_hash)) {
+            $otp->increment('attempts');
+            throw new \RuntimeException('Invalid OTP code. Please check and try again.');
+        }
+
+        $otp->update(['consumed_at' => now()]);
+    }
+
+    private function sendEmailOtp(User $user, string $code): void
+    {
+        try {
+            $user->notify(new \App\Notifications\WelcomeAndVerifyEmailNotification($code, 15));
+        } catch (Throwable $e) {
+            Log::warning('Bot email OTP send failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function emailOtpKey(BotConversation $conversation, string $email): string
+    {
+        return 'bot:email-otp:'.md5($conversation->channel.'|'.$conversation->external_user_id.'|'.$email);
+    }
+
+    private function siteUrl(): string
+    {
+        $baseUrl = rtrim((string) config('app.url', 'https://vynixcore.top'), '/');
+
+        return (str_contains($baseUrl, '127.0.0.1') || str_contains($baseUrl, 'localhost'))
+            ? 'https://vynixcore.top'
+            : $baseUrl;
+    }
+
+    private function settingOrConfig(string $settingKey, string $configKey): string
+    {
+        if (Schema::hasTable('platform_settings')) {
+            $val = PlatformSetting::query()->where('key', $settingKey)->value('value');
+            if ($val !== null && trim((string) $val) !== '') {
+                return trim((string) $val);
+            }
+        }
+
+        return (string) config($configKey, '');
+    }
+}

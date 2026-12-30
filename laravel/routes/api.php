@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\EngagementController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LocalPresignedUploadController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\MessengerWebhookController;
 use App\Http\Controllers\Api\V1\OfflineDownloadController;
 use App\Http\Controllers\Api\V1\PasswordResetApiController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\V1\ReaderSessionController;
 use App\Http\Controllers\Api\V1\ReaderSyncController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SmsGatewayController;
+use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\SupportWebController;
@@ -108,6 +110,21 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/webhooks/payments/{driver}', [PaymentWebhookController::class, 'handle'])
         ->middleware('throttle:payments')
         ->name('api.v1.webhooks.payments');
+
+    // Meta Facebook Messenger & WhatsApp Cloud API AI Assistant Webhooks
+    Route::prefix('webhooks')->middleware('throttle:120,1')->group(function (): void {
+        Route::get('/messenger', [MessengerWebhookController::class, 'verify'])
+            ->name('api.v1.webhooks.messenger.verify');
+        Route::post('/messenger', [MessengerWebhookController::class, 'handle'])
+            ->middleware('meta.webhook')
+            ->name('api.v1.webhooks.messenger.handle');
+
+        Route::get('/whatsapp', [WhatsAppWebhookController::class, 'verify'])
+            ->name('api.v1.webhooks.whatsapp.verify');
+        Route::post('/whatsapp', [WhatsAppWebhookController::class, 'handle'])
+            ->middleware('meta.webhook')
+            ->name('api.v1.webhooks.whatsapp.handle');
+    });
 
     // Private Android SMS OTP & bKash/Nagad Payment Verification Gateway (HMAC-SHA256 authenticated)
     Route::prefix('gateway')

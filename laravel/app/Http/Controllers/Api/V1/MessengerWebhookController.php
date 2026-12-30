@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\ProcessBotMessageJob;
+use App\Models\BotConversation;
+use App\Models\BotMessage;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
+
+class MessengerWebhookController extends Controller
+{
+    public function verify(Request $request): Response
+    {
+        $mode = (string) ($request->query('hub_mode') ?? $request->query('hub.mode') ?? '');
+        $token = (string) ($request->query('hub_verify_token') ?? $request->query('hub.verify_token') ?? '');
+        $challenge = (string) ($request->query('hub_challenge') ?? $request->query('hub.challenge') ?? '');
+        $expected = (string) config('bot.meta.verify_token', '');
+
+        if ($expected !== '' && $mode === 'subscribe' && hash_equals($expected, $token)) {
+            return response($challenge, 200, ['Content-Type' => 'text/plain']);
+        }
+
+        return response('Forbidden', 403);
+    }
+
+    public function handle(Request $request): JsonResponse
+    {
+        $payload = $request->all();
+
+        if (($payload['object'] ?? '') !== 'page') {
+            return response()->json(['status' => 'ignored']);
+        }
+
+        $ourAppId = (string) config('bot.meta.app_id', '');
+
+        foreach ((array) ($payload['entry'] ?? []) as $entry) {
+            $pageId = (string) ($entry['id'] ?? config('bot.meta.page_id', ''));
+
+            foreach ((array) ($entry['messaging'] ?? []) as $event) {
+                if (! is_array($event)) {
+                    continue;
+                }
+
+                // 1. Handle Conversation Routing / Handover Protocol events
+                if (isset($event['pass_thread_control']) && is_array($event['pass_thread_control'])) {
+                    $senderId = (string) ($event['sender']['id'] ?? '');
+                    if ($senderId !== '') {
+                        $newOwner = (string) ($event['pass_thread_control']['new_owner_app_id'] ?? '');
+                        $conv = $this->findOrCreateConversation($senderId, $pageId);
+                        if ($ourAppId !== '' && $newOwner === $ourAppId) {
+                            $conv->forceFill(['mode' => BotConversation::MODE_BOT_ACTIVE])->save();
+                        } elseif ($newOwner !== '' && $newOwner !== $ourAppId) {
+                            $conv->forceFill([
+                                'mode' => BotConversation::MODE_HUMAN_HANDOFF,
+                                'handoff_at' => now(),
+                                'handoff_reason' => 'Thread control passed via Meta Conversation Routing',
+                            ])->save();
+                        }
+                    }
+
+                    continue;
+                }
+
+                // 2. Detect human agent replies sent directly from Meta Business Suite Page Inbox (is_echo=true)
+                if (! empty($event['message']['is_echo'])) {
+                    $recipientId = (string) ($event['recipient']['id'] ?? '');
+                    $echoAppId = (string) ($event['message']['app_id'] ?? '');
+                    $mid = (string) ($event['message']['mid'] ?? '');
+                    $text = trim((string) ($event['message']['text'] ?? ''));
+
+                    // Ignore our own bot's echoes; pause bot automatically if a human agent replies from Page Inbox.
+                    if ($recipientId !== '' && $ourAppId !== '' && $echoAppId !== $ourAppId) {
+                        $conv = $this->findOrCreateConversation($recipientId, $pageId);
+                        $conv->forceFill([
+                            'mode' => BotConversation::MODE_HUMAN_HANDOFF,
+                            'handoff_at' => now(),
+                            'handoff_reason' => 'Human agent replied from Meta Page Inbox',
+                        ])->save();
+
+                        if ($mid !== '' && ! BotMessage::query()->where('external_message_id', $mid)->exists()) {
+                            BotMessage::query()->create([
+                                'bot_conversation_id' => $conv->id,
+                                'external_message_id' => $mid,
+                                'direction' => BotMessage::DIRECTION_OUT,
+                                'sender_type' => BotMessage::SENDER_HUMAN_AGENT,
+                                'body' => $text !== '' ? $text : '[Human agent media reply]',
+                                'created_at' => now(),
+                            ]);
+                        }
+                    }
+
+                    continue;
+                }
+
+                $senderPsid = (string) ($event['sender']['id'] ?? '');
+                if ($senderPsid === '' || $senderPsid === $pageId) {
+                    continue;
+                }
+
+                // 3. Extract incoming text message, quick reply, or postback
+                $mid = null;
+                $text = null;
+
+                if (isset($event['message']) && is_array($event['message'])) {
+                    $mid = isset($event['message']['mid']) ? (string) $event['message']['mid'] : null;
+                    $quickPayload = trim((string) ($event['message']['quick_reply']['payload'] ?? ''));
+                    $msgText = trim((string) ($event['message']['text'] ?? ''));
+                    $text = $msgText !== '' ? $msgText : ($quickPayload !== '' ? $quickPayload : null);
+
+                    if ($text === null && ! empty($event['message']['attachments'])) {
+                        $text = '[Customer sent an image/attachment — kindly explain politely that you read text messages and TrxID numbers, or offer human support if they need to share a screenshot.]';
+                    }
+                } elseif (isset($event['postback']) && is_array($event['postback'])) {
+                    $mid = isset($event['postback']['mid']) ? (string) $event['postback']['mid'] : null;
+                    $text = trim((string) ($event['postback']['title'] ?? $event['postback']['payload'] ?? ''));
+                }
+
+                if ($text === null || $text === '') {
+                    continue;
+                }
+
+                // Strict webhook idempotency deduplication by Meta message ID (mid)
+                if ($mid !== null && $mid !== '' && BotMessage::query()->where('external_message_id', $mid)->exists()) {
+                    continue;
+                }
+
+                $conv = $this->findOrCreateConversation($senderPsid, $pageId);
+                $conv->forceFill(['last_user_message_at' => now()])->save();
+
+                $inMsg = BotMessage::query()->create([
+                    'bot_conversation_id' => $conv->id,
+                    'external_message_id' => $mid ?: null,
+                    'direction' => BotMessage::DIRECTION_IN,
+                    'sender_type' => BotMessage::SENDER_CUSTOMER,
+                    'body' => mb_substr($text, 0, 4000),
+                    'created_at' => now(),
+                ]);
+
+                if ($conv->isBotActive() && (bool) config('bot.enabled', true)) {
+                    ProcessBotMessageJob::dispatchAfterResponse($conv->id, $inMsg->id);
+                } else {
+                    Log::debug('Messenger message logged silently (bot paused/disabled)', ['conversation_id' => $conv->id]);
+                }
+            }
+        }
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    private function findOrCreateConversation(string $psid, string $pageId): BotConversation
+    {
+        return BotConversation::query()->firstOrCreate(
+            [
+                'channel' => BotConversation::CHANNEL_MESSENGER,
+                'external_user_id' => $psid,
+            ],
+            [
+                'page_or_phone_id' => $pageId,
+                'mode' => BotConversation::MODE_BOT_ACTIVE,
+                'locale' => 'bn',
+                'last_user_message_at' => now(),
+            ]
+        );
+    }
+}

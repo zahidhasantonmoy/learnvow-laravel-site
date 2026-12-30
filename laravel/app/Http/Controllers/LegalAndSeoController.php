@@ -20,7 +20,7 @@ use Throwable;
 
 class LegalAndSeoController extends Controller
 {
-    public const LEGAL_SLUGS = ['privacy', 'terms', 'refund', 'copyright'];
+    public const LEGAL_SLUGS = ['privacy', 'terms', 'refund', 'copyright', 'data-deletion'];
 
     public function legal(?string $locale = null, ?string $slug = null): View
     {
@@ -538,6 +538,27 @@ class LegalAndSeoController extends Controller
                         'body' => $isBn
                             ? 'অ্যাকাউন্ট ব্যালেন্স থেকে নগদ উত্তোলন (ক্যাশ-আউট) করা যায় না; এটি কেবল প্ল্যাটফর্মে বই বা সাবস্ক্রিপশন কেনার জন্য। ক্ষতিগ্রস্ত প্রিন্ট কপি পেলে ৭ দিনের মধ্যে ছবি সহ জানালে বিনামূল্যে পুনঃছাপা পাঠানো হবে।'
                             : 'Account Balance is a store ledger and cannot be cashed out. If a locally printed paperback arrives damaged or misprinted, report it with photos within 7 days for a free reprint replacement.',
+                    ],
+                ],
+            ],
+            'data-deletion' => [
+                'title' => $isBn ? 'ডেটা মুছে ফেলার নির্দেশনা (User Data Deletion)' : 'User Data Deletion Instructions',
+                'meta' => $isBn
+                    ? 'LearnVow ওয়েবসাইট, Facebook Messenger ও WhatsApp অ্যাসিস্ট্যান্ট থেকে আপনার ব্যক্তিগত ডেটা মুছে ফেলার নিয়ম।'
+                    : 'How to unlink your account and request permanent deletion of LearnVow website, Messenger, and WhatsApp bot data.',
+                'updated' => '2026-12-30',
+                'sections' => [
+                    [
+                        'heading' => $isBn ? '১. মেসেঞ্জার / হোয়াটসঅ্যাপ লিংক তাৎক্ষণিক বাতিল করুন' : '1. Unlink Messenger or WhatsApp Immediately',
+                        'body' => $isBn
+                            ? 'যেকোনো সময় আমাদের LearnVow Facebook Messenger বা WhatsApp চ্যাটে "unlink account" বা "আমার অ্যাকাউন্ট ডিসকানেক্ট করুন" লিখলে আপনার চ্যাট সেশন থেকে LearnVow অ্যাকাউন্টের সংযোগ তাৎক্ষণিকভাবে বিচ্ছিন্ন হয়ে যাবে।'
+                            : 'Send "unlink account" anytime inside the LearnVow Facebook Messenger or WhatsApp chat to immediately remove the verified link between your messaging profile and your LearnVow account.',
+                    ],
+                    [
+                        'heading' => $isBn ? '২. চ্যাট ইতিহাস ও অ্যাকাউন্ট ডেটা মুছে ফেলার আবেদন' : '2. Request Permanent Deletion of Chat & Account Data',
+                        'body' => $isBn
+                            ? 'আপনার সম্পূর্ণ অ্যাকাউন্ট মুছতে লগইন করে /account/profile পেজের "Delete Account" অপশন ব্যবহার করুন। শুধু Messenger/WhatsApp চ্যাট ইতিহাস ও মেটাডাটা মুছতে চাইলে নিবন্ধিত ফোন নম্বর বা ইমেইলসহ support@vynixcore.top-এ "Data Deletion Request" লিখে ইমেইল করুন। আমরা ৪৮ ঘণ্টার মধ্যে আপনার সব নন-আর্থিক ডেটা মুছে নিশ্চিত করব।'
+                            : 'To delete your entire LearnVow account, sign in and use the Delete Account control under /account/profile. To request removal of Messenger/WhatsApp chat transcripts and bot metadata, email support@vynixcore.top with subject "Data Deletion Request" and your account email/phone. Non-statutory data is permanently erased within 48 hours (payment audit ledgers are retained only as required by law).',
                     ],
                 ],
             ],

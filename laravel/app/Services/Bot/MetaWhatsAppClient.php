@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Services\Bot;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+class MetaWhatsAppClient
+{
+    private function baseUrl(): string
+    {
+        $version = trim((string) config('bot.meta.graph_version', 'v22.0'), '/');
+
+        return "https://graph.facebook.com/{$version}";
+    }
+
+    public function isConfigured(): bool
+    {
+        return (bool) config('bot.whatsapp.enabled', false)
+            && (string) config('bot.whatsapp.phone_number_id', '') !== ''
+            && (string) config('bot.whatsapp.access_token', '') !== '';
+    }
+
+    public function markAsRead(string $messageId): bool
+    {
+        if (! $this->isConfigured()) {
+            return false;
+        }
+
+        $phoneNumberId = (string) config('bot.whatsapp.phone_number_id');
+        $token = (string) config('bot.whatsapp.access_token');
+
+        try {
+            $resp = Http::timeout(8)
+                ->withToken($token)
+                ->post($this->baseUrl()."/{$phoneNumberId}/messages", [
+                    'messaging_product' => 'whatsapp',
+                    'status' => 'read',
+                    'message_id' => $messageId,
+                ]);
+
+            return $resp->successful();
+        } catch (Throwable $e) {
+            Log::debug('WhatsApp markAsRead failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    public function sendText(string $toPhone, string $text): bool
+    {
+        if (! $this->isConfigured()) {
+            Log::info('WhatsApp sendText skipped (not enabled/configured)', [
+                'to' => $toPhone,
+                'preview' => mb_substr($text, 0, 100),
+            ]);
+
+            return false;
+        }
+
+        $phoneNumberId = (string) config('bot.whatsapp.phone_number_id');
+        $token = (string) config('bot.whatsapp.access_token');
+        $chunks = app(MetaMessengerClient::class)->splitText($text, 3900);
+        $allOk = true;
+
+        foreach ($chunks as $chunk) {
+            try {
+                $resp = Http::timeout(12)
+                    ->withToken($token)
+                    ->post($this->baseUrl()."/{$phoneNumberId}/messages", [
+                        'messaging_product' => 'whatsapp',
+                        'recipient_type' => 'individual',
+                        'to' => $toPhone,
+                        'type' => 'text',
+                        'text' => [
+                            'preview_url' => true,
+                            'body' => $chunk,
+                        ],
+                    ]);
+
+                if (! $resp->successful()) {
+                    $allOk = false;
+                    Log::warning('WhatsApp sendText API error', [
+                        'to' => $toPhone,
+                        'status' => $resp->status(),
+                        'body' => mb_substr($resp->body(), 0, 500),
+                    ]);
+                }
+            } catch (Throwable $e) {
+                $allOk = false;
+                Log::warning('WhatsApp sendText exception', ['to' => $toPhone, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $allOk;
+    }
+}
