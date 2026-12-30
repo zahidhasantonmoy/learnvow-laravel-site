@@ -8,6 +8,7 @@ use App\Models\BotConversation;
 use App\Models\BotMessage;
 use App\Services\Bot\BotGuardrailService;
 use App\Services\Bot\MetaMessengerClient;
+use App\Services\Bot\TelegramAlertService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -186,6 +187,8 @@ class MessengerWebhookController extends Controller
 
                 if ($conv->isBotActive() && app(BotGuardrailService::class)->isGloballyEnabled()) {
                     ProcessBotMessageJob::dispatchAfterResponse($conv->id, $inMsg->id);
+                } elseif ($conv->mode === BotConversation::MODE_HUMAN_HANDOFF) {
+                    app(TelegramAlertService::class)->notifyHandoffFollowUp($conv, $text);
                 } else {
                     Log::debug('Messenger message logged silently (bot paused/disabled)', ['conversation_id' => $conv->id]);
                 }

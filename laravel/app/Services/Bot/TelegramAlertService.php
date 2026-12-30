@@ -257,6 +257,29 @@ class TelegramAlertService
         $this->sendPhotoAlert($pic, $html, [$this->quickLinksRow($conv)]);
     }
 
+    public function notifyHandoffFollowUp(BotConversation $conv, string $messageText): void
+    {
+        $who = $this->formatCustomerIdentity($conv);
+        $pic = $this->profilePic($conv);
+
+        $html = "💬 <b>NEW FOLLOW-UP (IN HANDOFF)</b>\n"
+            ."━━━━━━━━━━━━━━━━\n"
+            .'<b>Channel:</b> '.ucfirst($conv->channel)." | <b>Conv:</b> <code>#{$conv->id}</code>\n"
+            ."<b>Customer:</b> {$who}\n"
+            .'<b>Message:</b> '.e(mb_substr($messageText, 0, 500))."\n\n"
+            ."<i>Reply:</i> <code>/reply {$conv->id} আপনার মেসেজ</code>";
+
+        $buttons = [
+            [
+                ['text' => '▶ Resume Bot', 'callback_data' => "resume:{$conv->id}"],
+                ['text' => '🚫 Block Spammer', 'callback_data' => "block:{$conv->id}"],
+            ],
+            $this->quickLinksRow($conv),
+        ];
+
+        $this->sendPhotoAlert($pic, $html, $buttons);
+    }
+
     public function notifySystemAlert(string $key, string $title, string $details, int $dedupMinutes = 30): void
     {
         $cacheKey = 'bot:tg:sysalert:'.md5($key);

@@ -30,6 +30,7 @@ it('rejects invalid telegram webhook secret and ignores non-owner chat IDs', fun
 });
 
 it('allows owner on Telegram to reply straight to Messenger customer and resume bot via inline button', function (): void {
+    config()->set('bot.meta.use_handover_protocol', true);
     Http::fake([
         '*/me/messages*' => Http::response(['message_id' => 'm_owner_1'], 200),
         '*/me/take_thread_control*' => Http::response(['success' => true], 200),
@@ -112,6 +113,7 @@ it('serves /recent and /history commands with customer names to owner on Telegra
 });
 
 it('serves /handoffs and /search commands and wraps /reply with take/pass thread control', function (): void {
+    config()->set('bot.meta.use_handover_protocol', true);
     $calls = [];
     Http::fake(function ($req) use (&$calls) {
         if (str_contains($req->url(), 'take_thread_control')) {
@@ -155,6 +157,7 @@ it('serves /handoffs and /search commands and wraps /reply with take/pass thread
 
 it('lets a paused customer self-resume via RESUME_BOT postback', function (): void {
     config()->set('bot.meta.app_secret', 'test-secret');
+    config()->set('bot.meta.use_handover_protocol', true);
     Http::fake([
         '*/me/take_thread_control*' => Http::response(['success' => true], 200),
         '*/me/messages*' => Http::response(['message_id' => 'm_res'], 200),
@@ -189,4 +192,47 @@ it('lets a paused customer self-resume via RESUME_BOT postback', function (): vo
     expect($conv->fresh()->mode)->toBe(BotConversation::MODE_BOT_ACTIVE);
     Http::assertSent(fn ($req) => str_contains($req->url(), 'take_thread_control'));
     Http::assertSent(fn ($req) => str_contains($req->url(), '/me/messages'));
+});
+
+it('skips Meta pass_thread_control by default and forwards handoff follow-ups to Telegram', function (): void {
+    config()->set('bot.meta.app_secret', 'test-secret');
+    config()->set('bot.meta.use_handover_protocol', false);
+
+    Http::fake([
+        'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_NO_LOCK',
+        'customer_name' => 'Zahid Hasan Tonmoy',
+        'mode' => BotConversation::MODE_HUMAN_HANDOFF,
+        'handoff_at' => now(),
+        'last_user_message_at' => now(),
+    ]);
+
+    // Verify passThreadControlToInbox makes zero HTTP calls when disabled
+    expect(app(\App\Services\Bot\MetaMessengerClient::class)->passThreadControlToInbox('PSID_NO_LOCK', 'test'))->toBeTrue();
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'pass_thread_control'));
+
+    $body = json_encode([
+        'object' => 'page',
+        'entry' => [[
+            'id' => '734990249697122',
+            'messaging' => [[
+                'sender' => ['id' => 'PSID_NO_LOCK'],
+                'message' => ['mid' => 'm_followup_1', 'text' => 'হ্যালো, কেউ আছেন?'],
+            ]],
+        ]],
+    ]);
+    $sig = 'sha256='.hash_hmac('sha256', $body, 'test-secret');
+
+    $this->call('POST', '/api/v1/webhooks/messenger', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_HUB_SIGNATURE_256' => $sig,
+    ], $body)->assertOk();
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org')
+        && str_contains($req->data()['text'] ?? '', 'NEW FOLLOW-UP')
+        && str_contains($req->data()['text'] ?? '', 'হ্যালো, কেউ আছেন?'));
 });

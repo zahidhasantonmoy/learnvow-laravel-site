@@ -325,6 +325,7 @@ it('runs post-LLM handoff safety net even when Gemini skips tool calling', funct
 });
 
 it('always delivers Messenger handoff reply BEFORE calling pass_thread_control', function (): void {
+    config()->set('bot.meta.use_handover_protocol', true);
     $callOrder = [];
     Http::fake(function ($req) use (&$callOrder) {
         if (str_contains($req->url(), '/me/messages')) {

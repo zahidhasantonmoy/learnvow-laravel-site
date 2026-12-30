@@ -455,6 +455,10 @@ class MetaMessengerClient
      */
     public function passThreadControlToInbox(string $psid, string $metadata = 'human_handoff'): bool
     {
+        if (! (bool) config('bot.meta.use_handover_protocol', false)) {
+            return true;
+        }
+
         if (! $this->isConfigured()) {
             return false;
         }
@@ -489,6 +493,10 @@ class MetaMessengerClient
      */
     public function takeThreadControl(string $psid, string $metadata = 'bot_resumed'): bool
     {
+        if (! (bool) config('bot.meta.use_handover_protocol', false)) {
+            return true;
+        }
+
         if (! $this->isConfigured()) {
             return false;
         }

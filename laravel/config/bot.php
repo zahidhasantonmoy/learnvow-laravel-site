@@ -30,6 +30,9 @@ return [
         'page_access_token' => env('META_PAGE_ACCESS_TOKEN'),
         // Meta Business Suite Page Inbox app ID used for Conversation Routing / Handover Protocol.
         'page_inbox_app_id' => env('META_PAGE_INBOX_APP_ID', '263902037430900'),
+        // Keep false unless this app is configured as Primary Receiver in Meta Conversation Routing.
+        // Using DB-level human_handoff + is_echo avoids 24h Meta thread_owner lockouts!
+        'use_handover_protocol' => (bool) env('BOT_USE_META_HANDOVER', false),
         'require_signature' => (bool) env('META_REQUIRE_SIGNATURE', true),
     ],
 
