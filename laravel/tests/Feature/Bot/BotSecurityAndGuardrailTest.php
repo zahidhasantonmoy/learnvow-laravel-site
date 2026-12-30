@@ -228,3 +228,98 @@ it('alerts Telegram immediately on Strike 1 with exact spoken customer quote', f
         && str_contains($req->data()['caption'] ?? '', 'Zahid Hasan')
         && str_contains($req->data()['caption'] ?? '', 'বাংলাদেশের প্রধানমন্ত্রীর নাম কি'));
 });
+
+it('deterministically triggers human handoff and Telegram alert on explicit Bangla human request', function (): void {
+    Http::fake([
+        '*/me/messages*' => Http::response(['message_id' => 'm_h1'], 200),
+        '*/me/pass_thread_control*' => Http::response(['success' => true], 200),
+        'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_HD_DET',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    $in = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'আমি সরাসরি একটা মানুষের সাথে কথা বলতে চাচ্ছি',
+        'created_at' => now(),
+    ]);
+
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $in->id);
+
+    expect($conv->fresh()->mode)->toBe(BotConversation::MODE_HUMAN_HANDOFF);
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'generateContent'));
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'] ?? '', 'HUMAN HANDOFF NEEDED'));
+});
+
+it('deterministically blocks politics and keeps politics book searches allowed', function (): void {
+    $guardrails = app(BotGuardrailService::class);
+    expect($guardrails->detectObviousOffTopic('বাংলাদেশের রাজনীতির কী অবস্থা বল'))->toBe('off_topic')
+        ->and($guardrails->detectObviousOffTopic('রাজনীতির ভালো বই আছে?'))->toBeNull();
+
+    Http::fake([
+        '*/me/messages*' => Http::response(['message_id' => 'm_pol'], 200),
+        'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_POL_DET',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    $in = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'বাংলাদেশের রাজনীতির কী অবস্থা বল',
+        'created_at' => now(),
+    ]);
+
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $in->id);
+
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'generateContent'));
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'] ?? '', 'OFF-TOPIC ALERT'));
+});
+
+it('runs post-LLM handoff safety net even when Gemini skips tool calling', function (): void {
+    Http::fake([
+        '*/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+            'candidates' => [[
+                'content' => [
+                    'role' => 'model',
+                    'parts' => [['text' => 'অবশ্যই, আপনার সুবিধার্থে আমি আমাদের সাপোর্ট টিমের কাছে বিষয়টি পৌঁছে দিচ্ছি এবং একটি সাপোর্ট টিকিট তৈরি করে দিচ্ছি।']],
+                ],
+            ]],
+        ], 200),
+        '*/me/messages*' => Http::response(['message_id' => 'm_sn'], 200),
+        '*/me/pass_thread_control*' => Http::response(['success' => true], 200),
+        'https://api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    config()->set('bot.gemini.models', ['gemini-3.5-flash-lite']);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_SN_1',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+    $in = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'এখানে আমার সাথে কোনো সিনিয়র কথা বলুক',
+        'created_at' => now(),
+    ]);
+
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $in->id);
+
+    expect($conv->fresh()->mode)->toBe(BotConversation::MODE_HUMAN_HANDOFF);
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'api.telegram.org') && str_contains($req->data()['text'] ?? '', 'HUMAN HANDOFF NEEDED'));
+});

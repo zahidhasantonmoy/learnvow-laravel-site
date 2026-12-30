@@ -201,6 +201,58 @@ class BotGuardrailService
         return null;
     }
 
+    /**
+     * Deterministic zero-token detector for explicit human-support requests.
+     */
+    public function detectExplicitHumanHandoff(string $text): bool
+    {
+        $lower = mb_strtolower(trim($text));
+        if ($lower === '') {
+            return false;
+        }
+
+        $pattern = '/মানুষের সাথে কথা|একটা মানুষের সাথে|মানব প্রতিনিধি|সরাসরি কথা|কাস্টমার কেয়ার|কাস্টমার কেয়ার|এজেন্টের সাথে|অ্যাডমিনের সাথে|এডমিনের সাথে|রিয়েল হিউম্যান|রিয়েল হিউম্যান|সাপোর্ট টিমের সাথে|\b(real human|talk to (a )?human|human agent|live agent|live support|human support|customer care|speak to (an? )?agent|speak to (a )?person|talk to admin|manusher sathe|manuser sathe|admin er sathe|sorasori kotha|agent er sathe)\b/iu';
+
+        return preg_match($pattern, $lower) === 1;
+    }
+
+    /**
+     * Deterministic zero-token detector for obvious non-LearnVow topics (politics, weather, trivia, coding).
+     * Skips if the user explicitly mentions a book/LearnVow keyword (e.g. "রাজনীতির বই আছে?").
+     */
+    public function detectObviousOffTopic(string $text): ?string
+    {
+        $lower = mb_strtolower(trim($text));
+        if ($lower === '') {
+            return null;
+        }
+
+        // Allow genuine book searches about history/politics/etc.
+        if (preg_match('/(বই|কিতাব|ইবুক|অডিওবুক|লেখক|অর্ডার|সাবস্ক্রিপশন|প্রিমিয়াম|প্রিমিয়াম|পেমেন্ট|\b(book|books|ebook|audiobook|author|order|learnvow|premium|payment)\b)/iu', $lower) === 1) {
+            return null;
+        }
+
+        $pattern = '/(রাজনীতি|রাজনৈতিক|প্রধানমন্ত্রী|প্রধান উপদেষ্টা|রাষ্ট্রপতি|নির্বাচন|ভোট|সরকারের অবস্থা|আবহাওয়া|আবহাওয়া|ক্রিকেট ম্যাচ|ফুটবল ম্যাচ|\b(politics|political|prime minister|president|election|weather forecast|cricket score|football score|write python code|write javascript|solve this math)\b)/iu';
+
+        return preg_match($pattern, $lower) === 1 ? 'off_topic' : null;
+    }
+
+    /**
+     * Post-LLM safety net: detects when Gemini replied with a handoff promise without calling handoff_to_human.
+     */
+    public function replyIndicatesHandoff(string $replyText): bool
+    {
+        return preg_match('/(সাপোর্ট টিমের কাছে.*পৌঁছে|সাপোর্ট টিকিট তৈরি|মানব সাপোর্ট টিম|প্রতিনিধির কাছে.*পাঠিয়ে|transferring you to|connecting you with (a )?human|support ticket has been created|our support team will contact)/iu', $replyText) === 1;
+    }
+
+    /**
+     * Post-LLM safety net: detects when Gemini refused an off-topic message (incl. voice notes) without calling flag_off_topic_or_end.
+     */
+    public function replyIndicatesOffTopicRefusal(string $replyText): bool
+    {
+        return preg_match('/(আওতাভুক্ত নয়|আওতাভুক্ত নয়|মন্তব্য করতে পারি না|অপ্রাসঙ্গিক বিষয়|অপ্রাসঙ্গিক বিষয়|আলোচনা করা আমার কাজের|কেবল LearnVow|শুধুমাত্র LearnVow|only help with LearnVow|outside the scope of LearnVow)/iu', $replyText) === 1;
+    }
+
     public function isInStrikeCooldown(BotConversation $conversation): bool
     {
         return Cache::has($this->cooldownKey($conversation));

@@ -111,6 +111,40 @@ class BotOrchestratorService
             return;
         }
 
+        // 6b. Layer 1: Deterministic Explicit Human Handoff (0 LLM tokens, 100% guaranteed Telegram alert + pause!)
+        if ($this->guardrails->detectExplicitHumanHandoff($burstText)) {
+            $handoffRes = $this->tools->execute('handoff_to_human', [
+                'reason' => 'Customer requested human support',
+                'summary' => mb_substr($burstText, 0, 500),
+            ], $conversation);
+            $executedTools = [['name' => 'handoff_to_human', 'args' => ['deterministic' => true], 'ok' => (bool) ($handoffRes['ok'] ?? false)]];
+            $online = (bool) ($handoffRes['online_now'] ?? $this->guardrails->isSupportOnlineNow());
+            $ticketNo = $handoffRes['ticket_number'] ?? null;
+            $hoursBn = (string) config('bot.support.hours_bn', 'সকাল ১০টা – রাত ১০টা (বাংলাদেশ সময়)');
+            $phone = (string) config('bot.support.phone', '+880 1700-000000');
+            $email = (string) config('bot.support.email', 'support@vynixcore.top');
+
+            $reply = $online
+                ? "জি, আপনার অনুরোধটি আমাদের সাপোর্ট টিমের কাছে পৌঁছে দিয়েছি। একজন প্রতিনিধি শীঘ্রই আপনাকে এই চ্যাটে রিপ্লাই দেবেন।"
+                : "জি, আপনার অনুরোধটি আমাদের সাপোর্ট টিমের কাছে পৌঁছে দিয়েছি। আমাদের হিউম্যান সাপোর্ট এখন অফলাইনে আছে ({$hoursBn}), সকালে শুরু হলেই আপনাকে যোগাযোগ করা হবে।";
+            $reply .= "\n".($ticketNo ? "• টিকিট নম্বর: {$ticketNo}\n" : '')."• ফোন: {$phone}\n• ইমেইল: {$email}";
+
+            $this->persistAndSend($conversation, $reply, 'guardrail:handoff', $executedTools);
+
+            return;
+        }
+
+        // 6c. Layer 1: Deterministic Obvious Off-Topic Filter (0 LLM tokens, guaranteed Strike + Telegram alert!)
+        $offTopicRule = $this->guardrails->detectObviousOffTopic($burstText);
+        if ($offTopicRule !== null) {
+            $cooledDown = $this->guardrails->recordStrike($conversation, $offTopicRule);
+            $strikes = $this->guardrails->getStrikeCount($conversation);
+            $this->telegram->notifySecurityAlert($conversation, $offTopicRule, $burstText, $strikes, $cooledDown);
+            $this->persistAndSend($conversation, $this->guardrails->securityRefusalText($offTopicRule), 'guardrail:off_topic');
+
+            return;
+        }
+
         // 7. Layer 2: Per-minute & Per-user/Global Daily Quotas.
         $rateLimit = max(3, (int) config('bot.limits.per_user_per_minute', 8));
         $rateKey = "bot:msg:{$conversation->channel}:{$conversation->external_user_id}";
@@ -227,6 +261,25 @@ class BotOrchestratorService
         }
 
         $cleanReply = $this->guardrails->sanitizeOutgoingText($replyText);
+
+        // Layer B: Post-LLM Safety Nets (catches voice notes & unusual phrasing when Gemini forgets to invoke tools!)
+        $calledNames = array_column($executedToolTrace, 'name');
+        if (! in_array('handoff_to_human', $calledNames, true) && $this->guardrails->replyIndicatesHandoff($cleanReply)) {
+            $this->tools->execute('handoff_to_human', [
+                'reason' => 'Auto-escalated from assistant reply',
+                'summary' => mb_substr($burstText, 0, 500),
+            ], $conversation);
+            $executedToolTrace[] = ['name' => 'handoff_to_human', 'args' => ['safety_net' => true], 'ok' => true];
+        } elseif (! in_array('flag_off_topic_or_end', $calledNames, true) && $this->guardrails->replyIndicatesOffTopicRefusal($cleanReply)) {
+            $this->tools->execute('flag_off_topic_or_end', [
+                'event_type' => 'off_topic',
+                'severity' => 'off_topic',
+                'reason' => 'auto_detected_refusal',
+                'customer_quote' => mb_substr($burstText, 0, 450),
+            ], $conversation);
+            $executedToolTrace[] = ['name' => 'flag_off_topic_or_end', 'args' => ['safety_net' => true], 'ok' => true];
+        }
+
         $this->persistAndSend($conversation, $cleanReply, $modelUsed, $executedToolTrace, $visualActions);
     }
 
