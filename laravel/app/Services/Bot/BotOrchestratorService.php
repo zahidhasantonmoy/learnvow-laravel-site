@@ -17,6 +17,7 @@ class BotOrchestratorService
         private readonly BotToolRegistry $tools,
         private readonly MetaMessengerClient $messenger,
         private readonly MetaWhatsAppClient $whatsapp,
+        private readonly MetaInstagramClient $instagram,
         private readonly BotMediaFetcher $mediaFetcher,
         private readonly BotGuardrailService $guardrails,
         private readonly TelegramAlertService $telegram,
@@ -325,7 +326,7 @@ class BotOrchestratorService
             }
             if ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
                 $this->messenger->sendImage($conversation->external_user_id, $url);
-            } else {
+            } elseif ($conversation->channel === BotConversation::CHANNEL_WHATSAPP) {
                 $this->whatsapp->sendImage($conversation->external_user_id, $url, (string) ($img['caption'] ?? ''));
             }
         }
@@ -337,6 +338,8 @@ class BotOrchestratorService
             $this->messenger->sendButtonTemplate($conversation->external_user_id, $cleanText, $actionButtons);
         } elseif ($conversation->channel === BotConversation::CHANNEL_MESSENGER) {
             $this->messenger->sendText($conversation->external_user_id, $cleanText, $quickReplies);
+        } elseif ($conversation->channel === BotConversation::CHANNEL_INSTAGRAM) {
+            $this->instagram->sendText($conversation->external_user_id, $cleanText);
         } else {
             $this->whatsapp->sendText($conversation->external_user_id, $cleanText);
         }

@@ -45,6 +45,12 @@ class LearnVowKnowledgeService
 
         $meta = is_array($conversation->meta) ? $conversation->meta : [];
         $prefGenre = ! empty($meta['preferred_genre']) ? "Saved reading interest: {$meta['preferred_genre']}." : '';
+        $adCtx = is_array($meta['ad_context'] ?? null) ? $meta['ad_context'] : null;
+        $adHint = '';
+        if ($adCtx !== null && ! empty($adCtx['book_slug'])) {
+            $adHint = "\n- CLICK-TO-MESSENGER AD CONTEXT: Customer just clicked an ad for book \"{$adCtx['book_title']}\" (slug: {$adCtx['book_slug']}). Proactively help with this exact book first (call send_book_cover_preview if helpful)!"
+                .(! empty($adCtx['custom_welcome']) ? " Note: {$adCtx['custom_welcome']}" : '');
+        }
 
         $faqBlock = $this->buildLiveFaqBlock();
         $baseUrl = rtrim((string) config('app.url', 'https://vynixcore.top'), '/');
@@ -111,7 +117,7 @@ You are the warm, polite, human-like customer assistant for LearnVow (শেখ�
 
 ## 6. Current Session Context
 - Channel: {$conversation->channel}
-- {$nameHint} {$prefGenre}
+- {$nameHint} {$prefGenre}{$adHint}
 - Identity: {$authStatus}
 - Human Support Live Status: {$supportStatus}
 

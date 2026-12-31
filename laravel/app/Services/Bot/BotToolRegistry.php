@@ -756,6 +756,7 @@ class BotToolRegistry
             'NEW READER SIGNUP VIA BOT',
             "Name: {$user->name}\nPhone: {$phone}\nChannel: ".ucfirst($conversation->channel)."\nConv: #{$conversation->id}"
         );
+        \App\Jobs\SendMetaCapiEventJob::dispatchAfterResponse('CompleteRegistration', $user->id, 'bot_reg_'.$user->id, ['content_name' => 'Bot Registration']);
 
         return ['ok' => true, 'user_name' => $user->name, 'phone' => $phone, 'plan' => $user->plan, 'message' => 'New LearnVow Reader account created and linked!'];
     }
@@ -1002,6 +1003,11 @@ class BotToolRegistry
                 'AUTO-VERIFIED SALE VIA BOT',
                 "Customer: {$user->name}\nOrder: {$order->order_number}\nAmount: {$amountBdt} (".strtoupper($provider).")\nTrxID: {$trxId}"
             );
+            \App\Jobs\SendMetaCapiEventJob::dispatchAfterResponse('Purchase', $user->id, 'order_paid_'.$order->order_number, [
+                'currency' => 'BDT',
+                'value' => round(((int) $order->total_poisha) / 100, 2),
+                'order_id' => $order->order_number,
+            ]);
         } else {
             $this->telegram->notifyPaymentAlert(
                 $conversation,

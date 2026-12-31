@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Services\Bot\BookSocialPublisherService;
 use App\Support\BanglaTransliterator;
 use App\Support\CatalogCache;
 
@@ -36,6 +37,10 @@ class BookObserver
     public function saved(Book $book): void
     {
         CatalogCache::flush();
+
+        if ($book->status === 'published' && ($book->wasRecentlyCreated || $book->wasChanged('status'))) {
+            app(BookSocialPublisherService::class)->handleNewlyPublished($book);
+        }
     }
 
     public function deleted(Book $book): void

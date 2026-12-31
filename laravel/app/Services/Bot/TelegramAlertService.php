@@ -2,7 +2,9 @@
 
 namespace App\Services\Bot;
 
+use App\Models\Book;
 use App\Models\BotConversation;
+use App\Models\MetaCommentLog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -276,6 +278,62 @@ class TelegramAlertService
             ],
             $this->quickLinksRow($conv),
         ];
+
+        $this->sendPhotoAlert($pic, $html, $buttons);
+    }
+
+    public function notifyCommentAlert(MetaCommentLog $log, string $headline): void
+    {
+        $who = $log->sender_name ? e($log->sender_name) : 'Guest';
+        $hiddenNote = $log->is_hidden ? 'YES (Hidden)' : 'No';
+        $dmNote = $log->private_dm_sent ? 'YES' : 'No';
+
+        $html = '<b>'.e($headline)."</b>\n"
+            ."━━━━━━━━━━━━━━━━\n"
+            .'<b>Channel:</b> '.ucfirst($log->channel)." | <b>Log:</b> <code>#{$log->id}</code>\n"
+            ."<b>From:</b> {$who}\n"
+            .'<b>Comment:</b> <i>'.e(mb_substr($log->message, 0, 400))."</i>\n"
+            ."<b>Hidden:</b> {$hiddenNote} | <b>DM Sent:</b> {$dmNote}";
+
+        $buttons = [];
+        if ($log->is_hidden && $log->channel === 'facebook') {
+            $buttons[] = [['text' => '👁 Unhide Comment', 'callback_data' => "unhide_comment:{$log->id}"]];
+        }
+        $buttons[] = [
+            ['text' => '💬 Meta Inbox', 'url' => $this->metaInboxUrl()],
+            ['text' => '📂 Social Admin', 'url' => 'https://vynixcore.top/admin/meta-comment-logs'],
+        ];
+
+        $this->sendHtml($html, $buttons);
+    }
+
+    public function notifyPageReview(string $reviewerName, ?int $rating, string $reviewText): void
+    {
+        $stars = $rating ? str_repeat('⭐', max(1, min(5, $rating))) : 'Review';
+        $html = "⭐ <b>NEW FACEBOOK PAGE REVIEW</b>\n"
+            ."━━━━━━━━━━━━━━━━\n"
+            .'<b>From:</b> '.e($reviewerName ?: 'Facebook User')."\n"
+            ."<b>Rating:</b> {$stars}\n"
+            .'<b>Text:</b> <i>'.e(mb_substr($reviewText, 0, 500)).'</i>';
+
+        $this->sendHtml($html, [[['text' => '💬 Meta Inbox', 'url' => $this->metaInboxUrl()]]]);
+    }
+
+    public function notifyBookPublishApproval(Book $book, string $captionPreview): void
+    {
+        $covers = $book->coverUrls();
+        $pic = $covers['detail'] ?? $covers['card'] ?? $covers['thumb'] ?? null;
+
+        $html = "📢 <b>NEW BOOK PUBLISHED — POST TO FACEBOOK?</b>\n"
+            ."━━━━━━━━━━━━━━━━\n"
+            .'<b>Book:</b> '.e($book->title)."\n"
+            .'<b>Slug:</b> <code>'.e($book->slug)."</code>\n\n"
+            .e(mb_substr($captionPreview, 0, 550));
+
+        $buttons = [[
+            ['text' => '📢 Publish to FB', 'callback_data' => "pub_book:{$book->id}"],
+            ['text' => '❌ Skip', 'callback_data' => "skip_book:{$book->id}"],
+        ]];
 
         $this->sendPhotoAlert($pic, $html, $buttons);
     }

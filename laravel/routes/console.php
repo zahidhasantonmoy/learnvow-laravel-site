@@ -23,6 +23,9 @@ Schedule::command('learnvow:catalog-health')->dailyAt('03:30')->timezone($tz)->w
 // Monthly subscription author pool settlement (creates reviewable pending rows)
 Schedule::command('author:settle-subscription-pool')->monthlyOn(1, '04:30')->timezone($tz)->withoutOverlapping();
 
+// Nightly AI bot, comments, orders & revenue digest to owner on Telegram
+Schedule::command('bot:send-daily-digest')->dailyAt('22:05')->timezone($tz)->withoutOverlapping();
+
 // Daily cleanup of expired OTPs and old completed SMS outbox records
 Schedule::call(function (): void {
     OtpCode::query()->where('expires_at', '<', now()->subDay())->delete();

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DictionaryController;
 use App\Http\Controllers\Api\V1\EngagementController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\InstagramWebhookController;
 use App\Http\Controllers\Api\V1\LocalPresignedUploadController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\MessengerWebhookController;
@@ -125,6 +126,12 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/whatsapp', [WhatsAppWebhookController::class, 'handle'])
             ->middleware('meta.webhook')
             ->name('api.v1.webhooks.whatsapp.handle');
+
+        Route::get('/instagram', [InstagramWebhookController::class, 'verify'])
+            ->name('api.v1.webhooks.instagram.verify');
+        Route::post('/instagram', [InstagramWebhookController::class, 'handle'])
+            ->middleware('meta.webhook')
+            ->name('api.v1.webhooks.instagram.handle');
 
         Route::post('/telegram', [TelegramWebhookController::class, 'handle'])
             ->middleware('throttle:60,1')

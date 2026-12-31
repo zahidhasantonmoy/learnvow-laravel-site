@@ -226,6 +226,39 @@ class MetaMessengerClient
     }
 
     /**
+     * Send an approved Meta POST_PURCHASE_UPDATE receipt/notification even beyond the 24h window.
+     */
+    public function sendPostPurchaseUpdate(string $psid, string $text): bool
+    {
+        if (! $this->isConfigured() || $psid === '' || trim($text) === '') {
+            return false;
+        }
+
+        try {
+            $resp = Http::timeout(12)->post($this->baseUrl().'/me/messages?access_token='.urlencode($this->pageAccessToken()), [
+                'recipient' => ['id' => $psid],
+                'messaging_type' => 'MESSAGE_TAG',
+                'tag' => 'POST_PURCHASE_UPDATE',
+                'message' => ['text' => mb_substr(trim($text), 0, 1900)],
+            ]);
+
+            if (! $resp->successful()) {
+                Log::warning('Messenger POST_PURCHASE_UPDATE failed', [
+                    'psid' => $psid,
+                    'status' => $resp->status(),
+                    'body' => mb_substr($resp->body(), 0, 400),
+                ]);
+            }
+
+            return $resp->successful();
+        } catch (Throwable $e) {
+            Log::warning('Messenger POST_PURCHASE_UPDATE exception', ['psid' => $psid, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
      * Send a native Messenger Button Template (up to 3 persistent clickable buttons inside the bubble).
      * Automatically sends any overflow text first so Meta's 640-char Button Template limit is respected.
      *

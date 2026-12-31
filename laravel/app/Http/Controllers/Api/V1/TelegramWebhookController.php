@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Console\Commands\SendBotDailyDigestCommand;
 use App\Http\Controllers\Controller;
+use App\Models\Book;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\MetaCommentLog;
+use App\Services\Bot\BookSocialPublisherService;
 use App\Services\Bot\BotGuardrailService;
+use App\Services\Bot\MetaGraphSocialClient;
 use App\Services\Bot\MetaMessengerClient;
 use App\Services\Bot\MetaWhatsAppClient;
 use App\Services\Bot\TelegramAlertService;
@@ -52,6 +57,33 @@ class TelegramWebhookController extends Controller
                 $msg = $this->applyConversationAction($m[1], (int) $m[2], $messenger);
                 $telegram->answerCallback($cbId, $msg);
                 $telegram->sendHtml("✅ {$msg}", [], $ownerChatId);
+            } elseif (preg_match('/^pub_book:(\d+)$/', $data, $m)) {
+                $book = Book::query()->find((int) $m[1]);
+                if ($book === null) {
+                    $telegram->answerCallback($cbId, 'Book not found.');
+                } else {
+                    $res = app(BookSocialPublisherService::class)->publishBookToFacebook($book);
+                    $telegram->answerCallback($cbId, $res['ok'] ? 'Published to Facebook!' : 'Publish failed.');
+                    $telegram->sendHtml(
+                        $res['ok']
+                            ? '📢 <b>Published to Facebook!</b> '.e($book->title)."\n".e((string) ($res['post']?->post_url ?? ''))
+                            : '❌ Failed to publish <b>'.e($book->title).'</b>: '.e((string) $res['error']),
+                        [],
+                        $ownerChatId
+                    );
+                }
+            } elseif (preg_match('/^skip_book:(\d+)$/', $data, $m)) {
+                $telegram->answerCallback($cbId, 'Skipped FB post.');
+                $telegram->sendHtml("⏭ Skipped auto-post for Book #{$m[1]}. You can publish anytime with <code>/post &lt;slug&gt;</code>.", [], $ownerChatId);
+            } elseif (preg_match('/^unhide_comment:(\d+)$/', $data, $m)) {
+                $log = MetaCommentLog::query()->find((int) $m[1]);
+                if ($log !== null && app(MetaGraphSocialClient::class)->hideComment($log->comment_id, false)) {
+                    $log->forceFill(['is_hidden' => false, 'action_taken' => 'unhidden_by_owner'])->save();
+                    $telegram->answerCallback($cbId, 'Comment unhidden!');
+                    $telegram->sendHtml("👁 Comment #{$log->id} is now visible again.", [], $ownerChatId);
+                } else {
+                    $telegram->answerCallback($cbId, 'Could not unhide comment.');
+                }
             }
 
             return response()->json(['status' => 'ok']);
@@ -77,6 +109,9 @@ class TelegramWebhookController extends Controller
             $telegram->sendHtml(
                 "🤖 <b>LearnVow Agent Command Center Ready!</b>\n\n"
                 ."• <code>/status</code> — Live bot & gateway health\n"
+                ."• <code>/digest</code> — Today's sales, comments & AI summary\n"
+                ."• <code>/comments</code> — Last 5 FB/IG comments & actions\n"
+                ."• <code>/post &lt;slug&gt;</code> — Publish a book to Facebook Page\n"
                 ."• <code>/handoffs</code> — Active human handoffs queue\n"
                 ."• <code>/recent</code> — Last 5 conversations\n"
                 ."• <code>/search &lt;name/phone&gt;</code> — Find a customer\n"
@@ -141,6 +176,36 @@ class TelegramWebhookController extends Controller
                     $buttons[] = [['text' => '💬 Open '.mb_substr($name, 0, 16)." (#{$c->id})", 'url' => $telegram->directChatUrl($c)]];
                 }
                 $telegram->sendHtml(implode("\n", $lines), $buttons, $ownerChatId);
+            }
+        } elseif ($text === '/digest') {
+            $telegram->sendHtml(SendBotDailyDigestCommand::buildDigestHtml($guardrails), [], $ownerChatId);
+        } elseif ($text === '/comments') {
+            $logs = MetaCommentLog::query()->orderByDesc('id')->limit(5)->get();
+            if ($logs->isEmpty()) {
+                $telegram->sendHtml('No comment logs yet.', [], $ownerChatId);
+            } else {
+                $lines = ["🗣️ <b>Recent Comments</b>\n━━━━━━━━━━━━━━━━"];
+                foreach ($logs as $l) {
+                    $who = $l->sender_name ?: 'Guest';
+                    $dm = $l->private_dm_sent ? ' · DM✓' : '';
+                    $hid = $l->is_hidden ? ' · HIDDEN' : '';
+                    $lines[] = "<b>#{$l->id}</b> ".e($who)." (<code>{$l->action_taken}</code>{$dm}{$hid})\n   <i>".e(mb_substr($l->message, 0, 80)).'</i>';
+                }
+                $telegram->sendHtml(implode("\n", $lines), [], $ownerChatId);
+            }
+        } elseif (preg_match('/^\/post\s+([a-z0-9\-]+)$/i', $text, $m)) {
+            $book = Book::query()->published()->where('slug', $m[1])->first();
+            if ($book === null) {
+                $telegram->sendHtml("❌ Published book not found for slug <code>".e($m[1]).'</code>.', [], $ownerChatId);
+            } else {
+                $res = app(BookSocialPublisherService::class)->publishBookToFacebook($book);
+                $telegram->sendHtml(
+                    $res['ok']
+                        ? '📢 <b>Published to Facebook!</b> '.e($book->title)."\n".e((string) ($res['post']?->post_url ?? ''))
+                        : '❌ Failed to publish <b>'.e($book->title).'</b>: '.e((string) $res['error']),
+                    [],
+                    $ownerChatId
+                );
             }
         } elseif ($text === '/status') {
             $enabled = $guardrails->isGloballyEnabled() ? '🟢 ON' : '🔴 OFF';

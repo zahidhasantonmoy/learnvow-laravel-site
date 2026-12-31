@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessBotMessageJob;
+use App\Jobs\ProcessMetaCommentJob;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\MetaAdMapping;
 use App\Services\Bot\BotGuardrailService;
 use App\Services\Bot\MetaMessengerClient;
 use App\Services\Bot\TelegramAlertService;
@@ -43,6 +45,36 @@ class MessengerWebhookController extends Controller
 
         foreach ((array) ($payload['entry'] ?? []) as $entry) {
             $pageId = (string) ($entry['id'] ?? config('bot.meta.page_id', ''));
+
+            // 0. Handle Page Feed Comments (Comment-to-DM / Auto-Hide) & Page Reviews (ratings)
+            foreach ((array) ($entry['changes'] ?? []) as $change) {
+                if (! is_array($change)) {
+                    continue;
+                }
+                $field = (string) ($change['field'] ?? '');
+                $value = $change['value'] ?? null;
+                if (! is_array($value)) {
+                    continue;
+                }
+
+                if ($field === 'feed' && ($value['item'] ?? '') === 'comment' && ($value['verb'] ?? '') === 'add') {
+                    ProcessMetaCommentJob::dispatchAfterResponse([
+                        'channel' => 'facebook',
+                        'post_id' => (string) ($value['post_id'] ?? ''),
+                        'comment_id' => (string) ($value['comment_id'] ?? ''),
+                        'parent_comment_id' => isset($value['parent_id']) ? (string) $value['parent_id'] : null,
+                        'sender_id' => isset($value['from']['id']) ? (string) $value['from']['id'] : null,
+                        'sender_name' => isset($value['from']['name']) ? (string) $value['from']['name'] : null,
+                        'message' => (string) ($value['message'] ?? ''),
+                    ]);
+                } elseif ($field === 'ratings' && ($value['verb'] ?? '') === 'add') {
+                    app(TelegramAlertService::class)->notifyPageReview(
+                        (string) ($value['reviewer_name'] ?? 'Facebook User'),
+                        isset($value['rating']) ? (int) $value['rating'] : null,
+                        (string) ($value['review_text'] ?? $value['recommendation_type'] ?? 'New rating received')
+                    );
+                }
+            }
 
             foreach ((array) ($entry['messaging'] ?? []) as $event) {
                 if (! is_array($event)) {
@@ -103,6 +135,23 @@ class MessengerWebhookController extends Controller
                 $senderPsid = (string) ($event['sender']['id'] ?? '');
                 if ($senderPsid === '' || $senderPsid === $pageId) {
                     continue;
+                }
+
+                // 2b. Click-to-Messenger Ad referral context capture (referral.ad_id -> Book)
+                $referral = $event['referral'] ?? ($event['postback']['referral'] ?? null);
+                $adId = is_array($referral) ? trim((string) ($referral['ad_id'] ?? '')) : '';
+                if ($adId !== '' && $senderPsid !== '' && $senderPsid !== $pageId) {
+                    $adConv = $this->findOrCreateConversation($senderPsid, $pageId);
+                    $mapping = MetaAdMapping::query()->where('ad_id', $adId)->where('is_active', true)->with('book')->first();
+                    $meta = is_array($adConv->meta) ? $adConv->meta : [];
+                    $meta['ad_context'] = [
+                        'ad_id' => $adId,
+                        'book_slug' => $mapping?->book?->slug,
+                        'book_title' => $mapping?->book?->title,
+                        'custom_welcome' => $mapping?->custom_welcome_text,
+                        'captured_at' => now()->toIso8601String(),
+                    ];
+                    $adConv->forceFill(['meta' => $meta])->save();
                 }
 
                 // 3. Extract incoming text message, image attachments, quick reply, or postback

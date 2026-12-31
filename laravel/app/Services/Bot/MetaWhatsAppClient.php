@@ -131,4 +131,50 @@ class MetaWhatsAppClient
 
         return $allOk;
     }
+
+    /**
+     * Send an approved WhatsApp Cloud API utility template (e.g. OTP, order_confirmed).
+     *
+     * @param  list<string>  $bodyParameters
+     */
+    public function sendTemplate(string $toPhone, string $templateName, string $languageCode = 'bn', array $bodyParameters = []): bool
+    {
+        if (! $this->isConfigured() || $toPhone === '' || $templateName === '') {
+            return false;
+        }
+
+        $phoneNumberId = (string) config('bot.whatsapp.phone_number_id');
+        $token = (string) config('bot.whatsapp.access_token');
+
+        $template = [
+            'name' => $templateName,
+            'language' => ['code' => $languageCode],
+        ];
+        if ($bodyParameters !== []) {
+            $template['components'] = [[
+                'type' => 'body',
+                'parameters' => array_map(
+                    fn (string $val): array => ['type' => 'text', 'text' => mb_substr($val, 0, 200)],
+                    $bodyParameters
+                ),
+            ]];
+        }
+
+        try {
+            $resp = Http::timeout(12)
+                ->withToken($token)
+                ->post($this->baseUrl()."/{$phoneNumberId}/messages", [
+                    'messaging_product' => 'whatsapp',
+                    'to' => $toPhone,
+                    'type' => 'template',
+                    'template' => $template,
+                ]);
+
+            return $resp->successful();
+        } catch (Throwable $e) {
+            Log::warning('WhatsApp sendTemplate failed', ['to' => $toPhone, 'template' => $templateName, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
 }

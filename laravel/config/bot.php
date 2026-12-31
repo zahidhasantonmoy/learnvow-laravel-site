@@ -50,6 +50,33 @@ return [
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     ],
 
+    'comments' => [
+        'enabled' => (bool) env('BOT_COMMENTS_ENABLED', true),
+        'auto_hide_spam' => (bool) env('BOT_COMMENTS_AUTO_HIDE_SPAM', true),
+        'auto_hide_pii' => (bool) env('BOT_COMMENTS_AUTO_HIDE_PII', true),
+        'dm_on_buyer_intent' => (bool) env('BOT_COMMENTS_DM_ON_BUYER_INTENT', true),
+        'reply_to_questions' => (bool) env('BOT_COMMENTS_AI_QUESTIONS', true),
+    ],
+
+    'social_publish' => [
+        // approval (Telegram confirm buttons) | auto (publish immediately) | off
+        'auto_post_mode' => env('BOT_AUTO_POST_MODE', 'approval'),
+    ],
+
+    'capi' => [
+        'enabled' => (bool) env('META_CAPI_ENABLED', true),
+        'pixel_id' => env('META_PIXEL_ID'),
+        'access_token' => env('META_CAPI_ACCESS_TOKEN', env('META_PAGE_ACCESS_TOKEN')),
+        'test_event_code' => env('META_CAPI_TEST_EVENT_CODE'),
+    ],
+
+    'instagram' => [
+        'enabled' => (bool) env('INSTAGRAM_BOT_ENABLED', false),
+        'account_id' => env('INSTAGRAM_ACCOUNT_ID'),
+        'access_token' => env('INSTAGRAM_ACCESS_TOKEN', env('META_PAGE_ACCESS_TOKEN')),
+        'verify_token' => env('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', env('META_WEBHOOK_VERIFY_TOKEN')),
+    ],
+
     'support' => [
         'hours_en' => env('BOT_SUPPORT_HOURS_EN', '10:00 AM – 10:00 PM (BST, Bangladesh Time)'),
         'hours_bn' => env('BOT_SUPPORT_HOURS_BN', 'সকাল ১০টা – রাত ১০টা (বাংলাদেশ সময়)'),

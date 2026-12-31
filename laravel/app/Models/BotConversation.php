@@ -14,6 +14,8 @@ class BotConversation extends Model
 
     public const CHANNEL_WHATSAPP = 'whatsapp';
 
+    public const CHANNEL_INSTAGRAM = 'instagram';
+
     public const MODE_BOT_ACTIVE = 'bot_active';
 
     public const MODE_HUMAN_HANDOFF = 'human_handoff';
