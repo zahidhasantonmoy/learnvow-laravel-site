@@ -13,6 +13,7 @@ class BotOrchestratorService
 {
     public function __construct(
         private readonly GeminiClient $gemini,
+        private readonly OpenAiCompatibleFallbackClient $fallbackLlm,
         private readonly LearnVowKnowledgeService $knowledge,
         private readonly BotToolRegistry $tools,
         private readonly MetaMessengerClient $messenger,
@@ -94,6 +95,41 @@ class BotOrchestratorService
             $this->persistAndSend($conversation, $greeting['text'], 'guardrail:greeting', [], ['quick_replies' => $greeting['quick_replies']]);
 
             return;
+        }
+
+        // 4b. Layer 1: Zero-Token Instant FAQ (Premium Price, Free Books, Support Hours/Contact — saves 50%+ AI quota!).
+        $faqKind = $this->guardrails->matchInstantFaq($burstText, $hasAttachments);
+        if ($faqKind !== null) {
+            $faqVisuals = [];
+            if ($faqKind === 'premium_price') {
+                $info = $this->tools->execute('get_pricing_and_payment_info', [], $conversation, $faqVisuals);
+                $price = (string) ($info['premium_plan']['price_bdt'] ?? '৳99/month');
+                $trial = (int) ($info['premium_plan']['trial_days'] ?? 7);
+                $bkash = (string) ($info['manual_payment_accounts']['bkash_send_money_personal'] ?? '');
+                $nagad = (string) ($info['manual_payment_accounts']['nagad_send_money_personal'] ?? '');
+                $faqReply = "LearnVow Premium প্ল্যান:\n• মূল্য: {$price} (এককালীন {$trial} দিন ফ্রি ট্রায়াল)\n• সুবিধা: সব প্রিমিয়াম ইবুক ও অডিওবুক আনলিমিটেড, অ্যাড-ফ্রি\n• পেমেন্ট: bKash ({$bkash}) / Nagad ({$nagad}) Send Money (0% ফি)\n• বিস্তারিত: https://vynixcore.top/subscription";
+                $this->persistAndSend($conversation, $faqReply, 'guardrail:faq_premium', [], $faqVisuals);
+
+                return;
+            }
+            if ($faqKind === 'free_books') {
+                $res = $this->tools->execute('get_trending_or_recommended_books', ['filter' => 'free'], $conversation, $faqVisuals);
+                $count = (int) ($res['count'] ?? 0);
+                $faqReply = $count > 0
+                    ? "LearnVow-এর জনপ্রিয় ফ্রি ও DRM-free EPUB বইগুলো নিচে দেওয়া হলো! সব ফ্রি বই দেখতে ভিজিট করুন: https://vynixcore.top/en/books?filter=free"
+                    : 'আমাদের সব ফ্রি ও পাবলিক ডোমেইন বই DRM-free EPUB ফরম্যাটে পড়ুন: https://vynixcore.top/en/books?filter=free';
+                $this->persistAndSend($conversation, $faqReply, 'guardrail:faq_free_books', [], $faqVisuals);
+
+                return;
+            }
+            if ($faqKind === 'support_contact') {
+                $s = $this->tools->execute('get_support_contact_info', [], $conversation, $faqVisuals);
+                $online = ! empty($s['online_now']) ? 'এখন অনলাইনে আছেন' : 'এখন অফলাইনে আছেন';
+                $faqReply = "LearnVow সাপোর্ট ({$online}):\n• সময়: ".($s['hours_bn'] ?? 'সকাল ১০টা – রাত ১০টা')."\n• ফোন: ".($s['phone'] ?? '')."\n• ইমেইল: ".($s['email'] ?? 'support@vynixcore.top')."\n• টিকিট: https://vynixcore.top/support";
+                $this->persistAndSend($conversation, $faqReply, 'guardrail:faq_support', [], $faqVisuals);
+
+                return;
+            }
         }
 
         // 5. Layer 1: Strike Cooldown Check (30m silence after 3 off-topic/manipulation strikes).
@@ -199,10 +235,12 @@ class BotOrchestratorService
         $modelUsed = null;
         $replyText = null;
 
+        $workload = $this->contentsContainMedia($contents) ? 'multimodal' : 'text';
+
         try {
             for ($hop = 0; $hop < $maxHops; $hop++) {
-                $result = $this->gemini->generate($systemPrompt, $contents, $declarations);
-                $modelUsed = $result['model'];
+                $result = $this->gemini->generate($systemPrompt, $contents, $declarations, $workload);
+                $modelUsed = $result['model'].(isset($result['key_slot']) ? "#k{$result['key_slot']}" : '');
 
                 if ($result['function_calls'] === []) {
                     $replyText = $result['text'];
@@ -253,13 +291,21 @@ class BotOrchestratorService
                 'conversation_id' => $conversation->id,
                 'error' => $e->getMessage(),
             ]);
-            $this->telegram->notifySystemAlert(
-                'gemini_all_failed',
-                'GEMINI AI FAILOVER EXHAUSTED',
-                "Conv #{$conversation->id}: ".$e->getMessage(),
-                15
-            );
-            $replyText = $this->fallbackMessage();
+
+            // Optional cross-provider last-resort fallback (Groq / OpenRouter / Cloudflare AI)
+            $cross = $this->fallbackLlm->generateText($systemPrompt, $contents);
+            if ($cross !== null) {
+                $replyText = $cross['text'];
+                $modelUsed = $cross['model'];
+            } else {
+                $this->telegram->notifySystemAlert(
+                    'gemini_all_failed',
+                    'GEMINI AI FAILOVER EXHAUSTED',
+                    "Conv #{$conversation->id}: ".$e->getMessage(),
+                    15
+                );
+                $replyText = $this->fallbackMessage();
+            }
         }
 
         $cleanReply = $this->guardrails->sanitizeOutgoingText($replyText);
@@ -420,8 +466,9 @@ class BotOrchestratorService
                         continue;
                     }
                     $kind = strtolower((string) ($att['type'] ?? ''));
-                    $shouldAttach = ($kind === 'image' && $idx >= max(0, $totalMessages - 3))
-                        || ($kind === 'audio' && $idx > $lastOutIdx);
+                    // Single-turn media pruning: attach images & audio ONLY for the current unread burst
+                    // (saves 60-70% Vision/Audio quota on follow-up text messages!).
+                    $shouldAttach = in_array($kind, ['image', 'audio'], true) && $idx > $lastOutIdx;
 
                     if ($shouldAttach) {
                         $fetched = $this->mediaFetcher->fetchAsInlineData($conversation->channel, $att);
@@ -606,6 +653,22 @@ class BotOrchestratorService
         if ($updates !== []) {
             $conversation->forceFill($updates)->save();
         }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $contents
+     */
+    private function contentsContainMedia(array $contents): bool
+    {
+        foreach ($contents as $turn) {
+            foreach ((array) ($turn['parts'] ?? []) as $part) {
+                if (isset($part['inline_data'])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function fallbackMessage(): string

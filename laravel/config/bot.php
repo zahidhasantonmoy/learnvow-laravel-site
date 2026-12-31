@@ -5,6 +5,11 @@ return [
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
+        // Comma-separated pool of authorized Gemini API keys (primary + backups). Automatically merged with GEMINI_API_KEY.
+        'api_keys' => array_values(array_unique(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('GEMINI_API_KEYS', '').','.((string) env('GEMINI_API_KEY', '')))
+        )))),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         // Ordered 6-model free-tier failover chain (verified live against Gemini API; sub-2s Bangla + audio + vision + tool calling).
         'models' => array_values(array_filter(array_map(
@@ -14,11 +19,33 @@ return [
                 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite-preview,gemini-3-flash-preview,gemini-3.8-flash'
             ))
         ))),
+        'text_models' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env(
+                'GEMINI_TEXT_MODELS',
+                'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite-preview,gemini-3-flash-preview,gemini-3.8-flash'
+            ))
+        ))),
+        'multimodal_models' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env(
+                'GEMINI_MULTIMODAL_MODELS',
+                'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3-flash-preview,gemini-3.1-flash-lite-preview,gemini-3.8-flash'
+            ))
+        ))),
         'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 15),
         'cooldown_seconds' => (int) env('GEMINI_COOLDOWN_SECONDS', 60),
         'max_tool_hops' => (int) env('GEMINI_MAX_TOOL_HOPS', 5),
         'temperature' => (float) env('GEMINI_TEMPERATURE', 0.30),
         'max_output_tokens' => (int) env('GEMINI_MAX_OUTPUT_TOKENS', 450),
+    ],
+
+    // Optional OpenAI-compatible cross-provider fallback (Groq / OpenRouter / Cloudflare AI).
+    'fallback_llm' => [
+        'base_url' => env('BOT_FALLBACK_LLM_BASE_URL'),
+        'api_key' => env('BOT_FALLBACK_LLM_API_KEY'),
+        'model' => env('BOT_FALLBACK_LLM_MODEL'),
+        'timeout_seconds' => (int) env('BOT_FALLBACK_LLM_TIMEOUT', 15),
     ],
 
     'meta' => [

@@ -216,11 +216,14 @@ class TelegramWebhookController extends Controller
             $gw = $smsGateway->heartbeatInfo();
             $gwState = $gw['is_online'] ? '🟢 Online' : '⚪ Offline';
             $supportState = $guardrails->isSupportOnlineNow() ? '🟢 Online' : '🌙 After-Hours';
+            $pool = app(\App\Services\Bot\GeminiClient::class)->healthSummary();
 
             $telegram->sendHtml(
                 "📊 <b>LearnVow Bot Status</b>\n"
                 ."━━━━━━━━━━━━━━━━\n"
                 ."<b>AI Bot:</b> {$enabled}\n"
+                ."<b>Gemini Pool:</b> {$pool['active_keys']}/{$pool['total_keys']} keys active ({$pool['models_count']} models)\n"
+                ."<b>Cooldowns:</b> Text {$pool['text_cooldowns']} | Media {$pool['multimodal_cooldowns']}\n"
                 ."<b>Today AI Replies:</b> {$todayAi} / {$globalCap}\n"
                 ."<b>Active Handoffs:</b> {$handoffs}\n"
                 ."<b>Total Conversations:</b> {$totalConvs}\n"

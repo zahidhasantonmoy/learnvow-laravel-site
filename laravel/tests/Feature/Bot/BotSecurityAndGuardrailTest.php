@@ -439,3 +439,41 @@ it('syncs real Facebook name and direct conversation thread URL from Page Conver
         ->and($fresh->meta['direct_inbox_url'] ?? '')->toContain('selected_item_id=1567654506430688')
         ->and($fresh->meta['fb_inbox_url'] ?? '')->toContain('/734990249697122/inbox/1567654506430688/');
 });
+
+it('answers Premium price and free book quick replies with zero Gemini tokens', function (): void {
+    Http::fake(['*/me/messages*' => Http::response(['message_id' => 'm_faq'], 200)]);
+
+    $conv = BotConversation::query()->create([
+        'channel' => BotConversation::CHANNEL_MESSENGER,
+        'external_user_id' => 'PSID_FAQ_0',
+        'mode' => BotConversation::MODE_BOT_ACTIVE,
+        'last_user_message_at' => now(),
+    ]);
+
+    $m1 = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'LearnVow Premium এর দাম কত?',
+        'created_at' => now(),
+    ]);
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $m1->id);
+
+    $out1 = BotMessage::query()->where('direction', BotMessage::DIRECTION_OUT)->latest('id')->first();
+    expect($out1->model_used)->toBe('guardrail:faq_premium')
+        ->and($out1->body)->toContain('LearnVow Premium');
+
+    $m2 = BotMessage::query()->create([
+        'bot_conversation_id' => $conv->id,
+        'direction' => BotMessage::DIRECTION_IN,
+        'sender_type' => BotMessage::SENDER_CUSTOMER,
+        'body' => 'ফ্রি বই দেখুন',
+        'created_at' => now(),
+    ]);
+    app(BotOrchestratorService::class)->handleIncomingMessage($conv->id, $m2->id);
+
+    $out2 = BotMessage::query()->where('direction', BotMessage::DIRECTION_OUT)->latest('id')->first();
+    expect($out2->model_used)->toBe('guardrail:faq_free_books');
+
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'generateContent'));
+});

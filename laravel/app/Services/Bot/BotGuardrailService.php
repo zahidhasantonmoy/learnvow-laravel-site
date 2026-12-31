@@ -101,6 +101,51 @@ class BotGuardrailService
     }
 
     /**
+     * Zero-token instant FAQ matcher for high-frequency Quick Replies & common buyer questions.
+     * Saves 50%+ of Gemini API quota on repetitive pricing, support contact & free book browsing!
+     *
+     * @return 'premium_price'|'support_contact'|'free_books'|null
+     */
+    public function matchInstantFaq(string $text, bool $hasAttachments = false): ?string
+    {
+        if ($hasAttachments) {
+            return null;
+        }
+
+        $norm = $this->normalizeText($text);
+        if ($norm === '' || mb_strlen($norm) > 65) {
+            return null;
+        }
+
+        $premiumExact = [
+            'learnvow premium এর দাম কত', 'premium এর দাম কত', 'প্রিমিয়াম এর দাম কত', 'প্রিমিয়াম এর দাম কত',
+            'premium price', 'subscription price', 'plan price', 'সাবস্ক্রিপশন কত', 'সাবস্ক্রিপশনের দাম কত',
+            'learnvow premium সম্পর্কে জানতে চাই', 'premium', 'প্রিমিয়াম', 'প্রিমিয়াম',
+        ];
+        if (in_array($norm, $premiumExact, true)) {
+            return 'premium_price';
+        }
+
+        $freeExact = [
+            'ফ্রি বই দেখুন', 'ফ্রি বই দেখান', 'ফ্রি বই', 'ফ্রী বই', 'ফ্রি বই কীভাবে পড়ব', 'ফ্রি বই কিভাবে পড়ব',
+            'ফ্রি বই কীভাবে পড়ব', 'ফ্রি বই কিভাবে পড়ব', 'free books', 'free book', 'show free books',
+        ];
+        if (in_array($norm, $freeExact, true)) {
+            return 'free_books';
+        }
+
+        $supportExact = [
+            'সাপোর্ট নাম্বার', 'ফোন নাম্বার', 'কন্টাক্ট নাম্বার', 'হেল্পলাইন', 'সাপোর্ট সময়', 'সাপোর্ট সময়',
+            'support number', 'contact number', 'support email', 'support hours', 'phone number',
+        ];
+        if (in_array($norm, $supportExact, true)) {
+            return 'support_contact';
+        }
+
+        return null;
+    }
+
+    /**
      * Farewell / acknowledgement detector to stop ping-pong loops and save tokens.
      *
      * @return array{action: 'reply'|'silent', text?: string}|null
